@@ -8,6 +8,15 @@ Constrains that apply to all of them: `docs/performance-pitfalls.md`.
 Priorities: **P0** = must exist for the app to be useful; **P1** = strong differentiators;
 **P2** = nice to have, later.
 
+## Ratified scope (owner, 2026-11-30)
+
+- **v0 (read-only):** all of P0 + from P1: **chaining targets** and **hospital/jail quick
+  view**. No actions in v0 — API-possible actions researched for v2.
+- **v1:** in-app browser (on-demand) + scoped userscript runtime — this unlocks actions
+  *and* the community-script ecosystem (FFScouter V2, …). See the design in
+  `possible-implementation.md` → "In-app web browser (v1) — design".
+- UI: **Jetpack Compose**.
+
 ## P0 — core loop
 
 | Use case | Notes | Torn PDA source |
@@ -45,17 +54,22 @@ Priorities: **P0** = must exist for the app to be useful; **P1** = strong differ
 
 ## Deliberately NOT doing (and why)
 
-| Idea (from Torn PDA) | Reason to exclude |
+| Idea (from Torn PDA) | Reason to exclude / re-scope |
 |---|---|
-| In-app full browser (tabs, stacks, PiP browser) | WebView is the #1 slowness/memory source we're avoiding (pitfall #3). The system browser is the escape hatch. |
-| Userscripts system | JS injection into Torn pages = complexity + performance tail; conflicts with "fluid and light". |
-| Own cloud backend (alerts servers, stock sync, FFScooter, chat) | Extra hop, extra infra, third-party dependency (pitfall #5). We stay a thin client. |
-| FFScooter / Loot Rangers integrations | Third-party services; not core to playing Torn. |
+| In-app *full* browser (tab stacks, PiP, kept-alive webviews) | PDA's always-on webview bill is a top slowness source (pitfall #3). **Re-scoped (v1):** single on-demand browser, destroyed when hidden — see `possible-implementation.md`. System browser remains the zero-cost fallback. |
+| Userscript *manager* | Re-scoped (v1): a **minimal runtime** (import/enable, `PDA_httpGet/Post` + `GM_xmlhttpRequest` bridge, `@require`, document-start injection) — no script store, no background host, no isolated worlds. |
+| Own cloud backend (alerts servers, stock sync, chat) | Extra hop, extra infra, third-party dependency (pitfall #5). We stay a thin client. |
+| FFScooter / Loot Rangers *direct* integration | Not needed: the **FFScouter V2 userscript** already targets `ffscouter.com` and will run in our v1 runtime (it even detects PDA-style hosts via `window.PDA_httpGet/Post`, which we implement). |
 | Full inventory / vault browser | Heavy UI, rarely the bottleneck of play. Capacity-at-a-glance covers 90 % of the need. |
 | Firebase suite (auth, messaging, analytics, crashlytics…) | Startup/memory cost; a private single-device-first app doesn't need it. |
 
-## Open questions for the owner
+## Decisions recorded (owner, 2026-11-30)
 
-1. Which P1 features matter most for *your* playstyle?
-2. Actions (land, revive, register) vs read-only: how far do we go on actions in v0?
-3. Dark mode from day one, or after core? (Recommend: theme from day one, it's cheap with a proper theme setup.)
+1. P1 picks: **chaining targets** + **hospital/jail quick view** (rest deferred).
+2. **v0 is read-only**; API-possible actions researched later (v2).
+3. **Compose** for the UI.
+4. Torn's anti-automation stance pushes the architecture toward the **hybrid option (C)**:
+   on-demand in-app browser (v1) for actions + community scripts.
+
+*Still open:* dark mode from day one (recommendation: yes — cheap with a proper Compose
+theme setup).

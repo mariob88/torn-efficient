@@ -49,9 +49,13 @@ JS into Torn pages. Several "actions" are performed by loading full Torn web pag
 are far slower than rendering a small JSON payload natively, and keeping WebViews alive
 steals RAM from the native UI.
 
-**Rule for us:** the core loop is **100 % native rendering of API data**. No WebView in the
-startup path or in any frequently-used screen. A WebView, if ever needed, is an explicit
-on-demand escape hatch for pages the API cannot cover (see `possible-implementation.md`).
+**Rule for us:** the core loop is **100 % native rendering of API data**. The PDA pattern
+(always-on browsers, tab stacks, kept-alive webviews, userscript sprawl) is forbidden.
+**Owner decision 2026-11-30:** because Torn keeps the API read-centric (anti-automation),
+v1 adds a *strictly scoped* on-demand in-app browser (single instance, destroyed when
+hidden, scoped userscript runtime) — the design and its hard limits are in
+`possible-implementation.md` → "In-app web browser (v1) — design". The browser is a *door*,
+never a *room*.
 
 ### 4. Monolithic files and generated mega-models
 `lib/models/api_v2/torn_v2.swagger.dart` is **1.6 MB** of generated code;
@@ -99,7 +103,7 @@ calls/min it adds, how much UI surface, how much it adds to startup.
 | 2 | One API client: priority queue + in-flight coalescing + batching. No shared FIFO for everything. |
 | 3 | No fixed 1-second polling loops. Event-driven refresh + adaptive intervals for known countdowns only. |
 | 4 | Respect the Torn rate limit: client-side governor (~15 calls/min, configurable), exponential backoff on error, never retry-loop. |
-| 5 | No WebView in the core loop; native rendering only. WebView is an on-demand escape hatch at most. |
+| 5 | No WebView in the core loop; native rendering for the core. The v1 on-demand browser follows the scoped design (single instance, destroyed when hidden, scoped userscript runtime) — `possible-implementation.md`. |
 | 6 | Model only the endpoints we use. No mega-generated models. |
 | 7 | Short dependency list; every new dependency needs a written justification. |
 | 8 | No backend of our own; the app is a thin, fast client for Torn. |
