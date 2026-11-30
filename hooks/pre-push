@@ -1,0 +1,24 @@
+#!/bin/sh
+# Reject direct pushes to protected branches (main, develop).
+# All changes must go through pull requests — see docs/gitflow.md.
+# Enable per clone with: git config core.hooksPath hooks
+
+PROTECTED="refs/heads/main refs/heads/develop"
+fail=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case " $PROTECTED " in
+    *" $remote_ref "*)
+      echo ""
+      echo "x Rejected: direct push to $remote_ref is not allowed."
+      echo "  All changes go through pull requests (docs/gitflow.md)."
+      echo "  Push your feature branch and open a PR targeting the branch."
+      echo "  Sole authorized bypass: the back-merge from main (git push --no-verify),"
+      echo "  see the release flow in docs/gitflow.md."
+      echo ""
+      fail=1
+      ;;
+  esac
+done
+
+exit "$fail"

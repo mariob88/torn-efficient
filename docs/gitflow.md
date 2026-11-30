@@ -16,7 +16,7 @@ All agents and contributors MUST follow this — it is also enforced by branch p
 
 ## The rules
 
-1. **Never push directly to `main` or `develop`.** Every change goes in through a pull request. This is enforced server-side (direct pushes are rejected).
+1. **Never push directly to `main` or `develop`.** Every change goes in through a pull request. Enforced by the `hooks/pre-push` hook (enable with `git config core.hooksPath hooks`) and the CI `Push guard` workflow (GitHub Free cannot require PRs server-side on private repos, so follow this rule regardless of tooling).
 2. All changes enter through **PRs**: branch → commit → push → PR → review + CI → merge.
 3. PRs from `feature/*` / `fix/*` / `release/*` target **`develop`**.
 4. PRs from `hotfix/*` target **`main`**, then are merged back into `develop`.
@@ -49,7 +49,10 @@ git checkout main && git pull
 git tag -a v1.0.0 -m "release v1.0.0"
 git push origin v1.0.0
 # 3. sync main back into develop
-git checkout develop && git merge main --no-ff && git push
+#    (the back-merge is the ONE authorized --no-verify: it carries already-
+#     merged, reviewed commits)
+git checkout develop && git merge main --no-ff
+git push --no-verify origin develop
 ```
 
 ## Hotfix flow
