@@ -14,8 +14,14 @@ Private Android application (Kotlin).
 ./gradlew lintDebug                  # lint
 ```
 
+## Contributing setup
+```bash
+git clone <repo> && cd torn-efficient
+git config core.hooksPath hooks   # enables the "no direct push" guard
+```
+
 ## Repository
 - **Branching:** git flow — see [docs/gitflow.md](docs/gitflow.md)
-- **Changes:** only through pull requests (enforced by branch protection)
+- **Changes:** only through pull requests. Enforced by `hooks/pre-push` + the CI `Push guard` workflow (GitHub Free cannot require PRs on private repos, so this is the best-effort guard set)
 - **Contributor/agent guidelines:** [AGENTS.md](AGENTS.md)
-- **CI:** [.github/workflows/ci.yml](.github/workflows/ci.yml) — required check for any merge
+- **CI:** [.github/workflows/ci.yml](.github/workflows/ci.yml) (build gate) and [.github/workflows/push-guard.yml](.github/workflows/push-guard.yml) (direct-push guard)

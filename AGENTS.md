@@ -5,10 +5,13 @@ Read this **before** making any change. When in doubt, ask before acting.
 
 ## 1. Branching & PRs — mandatory
 - This repo follows **git flow**: read [docs/gitflow.md](docs/gitflow.md) and follow it exactly.
-- **All changes are admitted only through pull requests.** Never push directly to `main` or `develop`; direct pushes are rejected server-side.
+- **All changes are admitted only through pull requests.** Never push directly to `main` or `develop`.
+  - Enforcement (GitHub Free plan, best effort): the pre-push hook `hooks/pre-push` blocks direct pushes locally, and the CI `Push guard` workflow fails on any non-merge commit landed on `main`/`develop`. Treat this as an absolute rule regardless of tooling.
+- After cloning, enable the guard hook once: `git config core.hooksPath hooks`.
 - Work happens on short-lived branches: `feature/*`, `fix/*`, `chore/*` (from `develop`), `hotfix/*` (from `main`).
 - PRs target `develop` (releases and hotfixes target `main`), and must be green on CI + reviewed before merging.
 - Do not merge or force-push on behalf of the user unless explicitly asked.
+- The **only** authorized `--no-verify` bypass of the push hook is the back-merge from `main` into `develop` (see the release flow in [docs/gitflow.md](docs/gitflow.md)).
 
 ## 2. Commits
 - **Conventional Commits** only: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`.

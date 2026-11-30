@@ -1,0 +1,38 @@
+name: Push guard
+
+# Best-effort enforcement of "PRs only" (GitHub Free cannot require PRs on
+# private repos). Flags direct pushes to main/develop: anything landed there
+# must be a merge commit (2 parents) or a squash merge (message ends with (#N)).
+
+on:
+  push:
+    branches: [main, develop]
+
+jobs:
+  guard:
+    name: Direct push check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check that the push came from a merge (PR)
+        run: |
+          before="${{ github.event.before }}"
+          after="${{ github.event.after }}"
+          zero=0000000000000000000000000000000000000000
+          if [ "$before" = "$zero" ]; then
+            echo "Branch bootstrap — nothing to check."
+            exit 0
+          fi
+          suspicious=$(git log --format='%P|%s' "$before..$after" | \
+            awk -F'|' '{ n = split($1, a, " "); if (n < 2 && $2 !~ /\(#[0-9]+\)$/) print "SUSPECT: " $0 }')
+          if [ -n "$suspicious" ]; then
+            echo "::error::Direct push detected on ${{ github.ref_name }}:
+            $suspicious
+
+            Direct pushes to main/develop are not allowed. Open a pull request instead (docs/gitflow.md)."
+            exit 1
+          fi
+          echo "OK: all commits landed via merge (PR)."
