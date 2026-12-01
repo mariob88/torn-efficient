@@ -8,9 +8,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.ui.Modifier
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.ui.AppRoot
 import com.torn.efficient.ui.theme.TornEfficientTheme
@@ -29,12 +26,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             TornEfficientTheme {
-                Scaffold(modifier = Modifier) { innerPadding ->
-                    AppRoot(
-                        modifier = Modifier.padding(innerPadding),
-                        container = container,
-                    )
-                }
+                AppRoot(container = container)
             }
         }
 

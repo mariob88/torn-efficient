@@ -28,7 +28,9 @@ fun SectionCard(
                 style = MaterialTheme.typography.titleMedium,
                 color = tint ?: MaterialTheme.colorScheme.onSurface,
             )
-            content()
+            Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                content()
+            }
         }
     }
 }

@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -18,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -31,6 +33,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.data.db.ChainTargetEntity
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.ui.components.EmptyState
+import com.torn.efficient.ui.components.SectionCard
 
 @Composable
 fun ChainScreen(
@@ -43,44 +47,35 @@ fun ChainScreen(
     var notes by remember { mutableStateOf("") }
 
     Column(
-        modifier = modifier.fillMaxSize(),
+        modifier = modifier
+            .fillMaxSize()
+            .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Chaining", modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.headlineSmall)
-
-        Card(Modifier.padding(horizontal = 16.dp)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    "Current position",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Text("x${state.currentPosition}", style = MaterialTheme.typography.headlineSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Button(onClick = { vm.advance() }, enabled = state.targets.isNotEmpty()) {
-                        Text("Advance")
-                    }
-                    OutlinedButton(onClick = { vm.reset() }) { Text("Reset") }
+        SectionCard(title = "Current position") {
+            Text("x${state.currentPosition}", style = MaterialTheme.typography.headlineSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Button(onClick = { vm.advance() }, enabled = state.targets.isNotEmpty()) {
+                    Text("Advance")
                 }
-                Text(
-                    "Advance when you finish a target; the counter tracks how far along you are.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                OutlinedButton(onClick = { vm.reset() }) { Text("Reset") }
             }
+            Text(
+                "Advance when you finish a target; the counter tracks how far along you are.",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         if (state.targets.isEmpty()) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Add targets to chain on, in the order you'll fight them.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            EmptyState(
+                icon = Icons.Filled.Build,
+                title = "No targets yet",
+                text = "Add the targets you'll chain on, in the order you'll fight them.",
+            )
         } else {
             LazyColumn(
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                    start = 16.dp, end = 16.dp, bottom = 16.dp,
-                ),
+                contentPadding = PaddingValues(bottom = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(state.targets, key = { it.id }) { target ->
@@ -94,12 +89,7 @@ fun ChainScreen(
             }
         }
 
-        Column(
-            Modifier
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
+        SectionCard(title = "New target") {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
@@ -120,7 +110,6 @@ fun ChainScreen(
                     name = ""; notes = ""
                 },
                 enabled = name.isNotBlank(),
-                modifier = Modifier.fillMaxWidth(),
             ) { Text("Add target") }
         }
     }
