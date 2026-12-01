@@ -1,0 +1,20 @@
+package com.torn.efficient.ui.theme
+
+import androidx.compose.ui.graphics.Color
+
+// Torn-inspired palette: dark, with a crimson accent.
+internal val Crimson = Color(0xFFB00020)
+internal val CrimsonDark = Color(0xFF7A0016)
+
+internal val DarkBackground = Color(0xFF10100F)
+internal val DarkSurface = Color(0xFF1B1B1A)
+internal val DarkSurfaceVariant = Color(0xFF2A2A28)
+internal val LightBackground = Color(0xFFF7F3F2)
+internal val LightSurface = Color(0xFFFFFFFF)
+internal val LightSurfaceVariant = Color(0xFFF0E7E5)
+
+// Bar colors for status meters.
+val EnergyColor = Color(0xFFE0A100)
+val NerveColor = Color(0xFF8E44AD)
+val HealthColor = Color(0xFF2E7D32)
+val HappyColor = Color(0xFFF06292)

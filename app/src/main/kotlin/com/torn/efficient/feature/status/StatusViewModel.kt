@@ -1,0 +1,99 @@
+package com.torn.efficient.feature.status
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.torn.efficient.core.api.ApiException
+import com.torn.efficient.core.api.DailyLimitException
+import com.torn.efficient.core.api.InvalidKeyException
+import com.torn.efficient.core.api.NetworkException
+import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.core.model.Detention
+import com.torn.efficient.core.model.DetentionInfo
+import com.torn.efficient.core.model.DetentionKind
+import com.torn.efficient.core.model.UserStatus
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+sealed interface StatusUiState {
+    data object NotSignedIn : StatusUiState
+    data object Loading : StatusUiState
+    data class Ready(
+        val status: UserStatus?,
+        val detention: DetentionInfo?,
+        val refreshing: Boolean,
+        val error: String?,
+    ) : StatusUiState
+}
+
+class StatusViewModel(
+    private val container: ServiceContainer,
+) : ViewModel() {
+
+    private val repo = container.statusRepository()
+
+    private val _state = MutableStateFlow<StatusUiState>(StatusUiState.Loading)
+    val state: StateFlow<StatusUiState> = _state
+
+    init {
+        if (container.settingsRepository().hasKey) {
+            // Cache-first: render whatever is in Room immediately, refresh behind it.
+            viewModelScope.launch {
+                repo.observe().collect { status ->
+                    _state.update { current ->
+                        val cur = current as? StatusUiState.Ready
+                        render(status, refreshing = cur?.refreshing ?: false, error = cur?.error)
+                    }
+                }
+            }
+            refresh()
+        } else {
+            _state.value = StatusUiState.NotSignedIn
+        }
+    }
+
+    fun refresh() {
+        if (!container.settingsRepository().hasKey) return
+        _state.update { markRefreshing(it, true) }
+        viewModelScope.launch {
+            val fallback = repo.current()
+            repo.refresh().fold(
+                onSuccess = { status ->
+                    container.notificationScheduler().evaluate(status)
+                    _state.update { markRefreshing(it, false) }
+                },
+                onFailure = { e ->
+                    _state.update { st ->
+                        val cur = st as? StatusUiState.Ready
+                        val base = cur ?: render(fallback, refreshing = false, error = null)
+                        if (base is StatusUiState.Ready) base.copy(refreshing = false, error = describe(e)) else st
+                    }
+                },
+            )
+        }
+    }
+
+    private fun markRefreshing(st: StatusUiState, refreshing: Boolean): StatusUiState {
+        val cur = st as? StatusUiState.Ready ?: return st
+        return cur.copy(refreshing = refreshing)
+    }
+
+    private fun render(status: UserStatus?, refreshing: Boolean, error: String?): StatusUiState {
+        val detention = status?.let { s ->
+            val kind = Detention.classify(s.status)
+            if (kind == DetentionKind.NONE) null
+            else DetentionInfo(kind = kind, status = s.status ?: "", releaseAt = null)
+        }
+        return StatusUiState.Ready(status = status, detention = detention, refreshing = refreshing, error = error)
+    }
+
+    private fun describe(e: Throwable): String =
+        when (e) {
+            is InvalidKeyException -> "API key invalid or expired — check the Account tab."
+            is NetworkException -> "Couldn't reach Torn. Showing cached data."
+            is DailyLimitException -> "Torn daily read limit reached. Try again later."
+            is ApiException -> e.message ?: "API error"
+            else -> e.message ?: "Refresh failed"
+        }
+}
