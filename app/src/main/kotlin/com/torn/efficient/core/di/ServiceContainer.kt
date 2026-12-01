@@ -1,0 +1,70 @@
+package com.torn.efficient.core.di
+
+import android.content.Context
+import com.torn.efficient.core.api.RateGovernor
+import com.torn.efficient.core.api.TornApi
+import com.torn.efficient.core.api.TornApiV2
+import com.torn.efficient.core.data.db.TornDatabase
+import com.torn.efficient.core.data.prefs.SettingsRepository
+import com.torn.efficient.core.data.repo.ChainRepository
+import com.torn.efficient.core.data.repo.EventsRepository
+import com.torn.efficient.core.data.repo.StatusRepository
+import com.torn.efficient.core.notif.NotificationScheduler
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/**
+ * Manual dependency injection (no Hilt in v0 — possible-implementation.md).
+ * One instance per process, created by [com.torn.efficient.TornApp] and reachable
+ * from ViewModels and the WorkManager worker via [get].
+ */
+class ServiceContainer(context: Context) {
+
+    private val appContext: Context = context.applicationContext
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val database: TornDatabase = TornDatabase.build(appContext)
+
+    private val governor: RateGovernor = RateGovernor(
+        callsPerMinute = RateGovernor.DEFAULT_CALLS_PER_MINUTE,
+        scope = appScope,
+    ).also { it.start() }
+
+    private val api: TornApi = TornApiV2(
+        keyProvider = { settings.apiKey() },
+        governor = governor,
+        scope = appScope,
+    )
+
+    private val settings: SettingsRepository = SettingsRepository(appContext, api)
+
+    private val statusRepository = StatusRepository(api, database.statusDao())
+    private val eventsRepository = EventsRepository(api, database.eventDao())
+    private val chainRepository = ChainRepository(database.chainDao())
+
+    private val notificationScheduler = NotificationScheduler(appContext)
+
+    // Public accessors ------------------------------------------------------
+
+    fun statusRepository(): StatusRepository = statusRepository
+    fun eventsRepository(): EventsRepository = eventsRepository
+    fun chainRepository(): ChainRepository = chainRepository
+    fun settingsRepository(): SettingsRepository = settings
+    fun notificationScheduler(): NotificationScheduler = notificationScheduler
+    fun scope(): CoroutineScope = appScope
+    fun appContext(): Context = appContext
+
+    companion object {
+        @Volatile
+        private var instance: ServiceContainer? = null
+
+        fun init(context: Context): ServiceContainer =
+            instance ?: synchronized(this) {
+                instance ?: ServiceContainer(context).also { instance = it }
+            }
+
+        fun get(): ServiceContainer = instance
+            ?: error("ServiceContainer not initialised — call init() in Application.onCreate()")
+    }
+}
