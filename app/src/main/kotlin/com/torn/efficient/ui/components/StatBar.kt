@@ -1,9 +1,9 @@
 package com.torn.efficient.ui.components
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
@@ -17,7 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -65,7 +66,7 @@ fun StatBar(
             )
         }
         Spacer(Modifier.height(6.dp))
-        WaveBar(ratio = ratio, color = color, animate = !full)
+        WaveBar(ratio = ratio, color = color, animate = !full, fillAt = fillAt)
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             when {
@@ -100,19 +101,33 @@ fun StatBar(
 }
 
 @Composable
-private fun WaveBar(ratio: Float, color: Color, animate: Boolean) {
-    val animatedRatio by animateFloatAsState(
-        targetValue = ratio,
-        animationSpec = tween(durationMillis = 650),
-        label = "barFill",
-    )
+private fun WaveBar(ratio: Float, color: Color, animate: Boolean, fillAt: Long?) {
     val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
 
+    // Regen is linear, so grow the fill at a constant rate over the whole
+    // time-to-full instead of easing a 650 ms jump at each regen tick. The
+    // animation only restarts when the snapshot (fillAt / ratio) changes.
+    val fill = remember { Animatable(ratio) }
+    LaunchedEffect(fillAt, ratio) {
+        val remainingMs = fillAt
+            ?.let { (it * 1000L - System.currentTimeMillis()).coerceAtLeast(0L) }
+            ?: 0L
+        if (fillAt != null && ratio < 1f && remainingMs > 0L) {
+            // A refresh can lower the value (e.g. energy spent): drop at once,
+            // never display more than the server says.
+            if (fill.value > ratio + 0.001f) fill.snapTo(ratio)
+            fill.animateTo(1f, tween(durationMillis = remainingMs.toInt(), easing = LinearEasing))
+        } else {
+            fill.snapTo(ratio)
+        }
+    }
+
     // Conditional group: when the bar is full the transition leaves composition,
-    // which stops the frame loop entirely.
+    // which stops the frame loop entirely. The phase is read inside the draw
+    // scope so the wave invalidates drawing only, not composition, every frame.
     val phase = if (animate) {
         val transition = rememberInfiniteTransition(label = "wave")
-        val value by transition.animateFloat(
+        transition.animateFloat(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
@@ -121,9 +136,8 @@ private fun WaveBar(ratio: Float, color: Color, animate: Boolean) {
             ),
             label = "wavePhase",
         )
-        value
     } else {
-        0f
+        null
     }
 
     Canvas(
@@ -132,6 +146,7 @@ private fun WaveBar(ratio: Float, color: Color, animate: Boolean) {
             .height(30.dp)
             .clip(RoundedCornerShape(percent = 50)),
     ) {
+        val animatedRatio = if (fillAt != null) fill.value else ratio
         val radius = CornerRadius(size.height / 2f)
         drawRoundRect(color = track, cornerRadius = radius)
 
@@ -148,16 +163,23 @@ private fun WaveBar(ratio: Float, color: Color, animate: Boolean) {
         )
 
         if (animate) {
+            val phaseValue = phase?.value ?: 0f
             clipRect(right = fillWidth) {
                 val amplitude = size.height * 0.16f
                 val midY = size.height * 0.52f
                 val wavelength = size.width * 0.55f
                 val path = Path()
-                var x = -wavelength + phase * wavelength
-                path.moveTo(x, midY)
-                while (x <= fillWidth + wavelength) {
-                    path.lineTo(x, midY + amplitude * sin((x / wavelength) * 2.0 * PI).toFloat())
+                // Sample at fixed x positions and move the phase inside the
+                // sine: shifting the whole path by one wavelength at the loop
+                // boundary would land on a different 3 px grid and shimmer.
+                var x = 0f
+                path.moveTo(x, midY + amplitude * sin(phaseValue * 2.0 * PI).toFloat())
+                while (x <= fillWidth) {
                     x += 3f
+                    path.lineTo(
+                        x,
+                        midY + amplitude * sin((x / wavelength + phaseValue) * 2.0 * PI).toFloat(),
+                    )
                 }
                 drawPath(
                     path = path,
