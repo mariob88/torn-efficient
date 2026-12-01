@@ -42,7 +42,8 @@ app/src/main/kotlin/com/torn/efficient/
     notif/                   Local notifications + WorkManager refresh
     di/                      ServiceContainer (manual DI, no Hilt)
   feature/
-    status/                  Quick status (energy/nerve/health, money, job, travel)
+    status/                  Live status: animated bars, sliding job/travel/cooldown/
+                             faction/bank cards, battle stats
     events/                  Recent events feed (cursor deltas)
     chaining/                Chaining targets + live chain counter (P1)
     session/                 API key entry + validation (Android Keystore-backed)

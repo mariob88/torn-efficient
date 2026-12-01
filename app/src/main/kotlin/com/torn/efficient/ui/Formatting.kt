@@ -27,13 +27,25 @@ object Formatting {
         val target = epochSeconds ?: return null
         val diffMs = target * 1000L - nowMs
         if (diffMs < 0) return null
-        val totalSeconds = diffMs / 1000
-        val h = TimeUnit.MILLISECONDS.toHours(diffMs)
-        val m = TimeUnit.MILLISECONDS.toMinutes(diffMs) % 60
-        val s = TimeUnit.MILLISECONDS.toSeconds(diffMs) % 60
-        return if (h > 0) "${h}h ${m}m"
-        else if (m > 0) "${m}m ${s}s"
-        else "${s}s"
+        return duration(diffMs / 1000L)
+    }
+
+    /**
+     * Compact duration for a span of seconds: "13d 5h", "3h 32m", "2m 5s", "45s".
+     * Two units at most — enough for a countdown, short enough for a bar label.
+     */
+    fun duration(seconds: Long): String {
+        val s = seconds.coerceAtLeast(0)
+        val d = s / 86_400
+        val h = (s % 86_400) / 3_600
+        val m = (s % 3_600) / 60
+        val sec = s % 60
+        return when {
+            d > 0 -> "${d}d ${h}h"
+            h > 0 -> "${h}h ${m}m"
+            m > 0 -> "${m}m ${sec}s"
+            else -> "${sec}s"
+        }
     }
 
     /** Relative "x ago" for event timestamps. */

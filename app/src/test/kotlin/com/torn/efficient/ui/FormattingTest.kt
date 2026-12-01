@@ -31,6 +31,21 @@ class FormattingTest {
     }
 
     @Test
+    fun `countdown includes days for long timers`() {
+        val days = 13L * 86_400 + 5 * 3_600
+        assertEquals("13d 5h", Formatting.duration(days))
+        assertEquals("13d 5h", Formatting.countdownFrom(days, 0L))
+    }
+
+    @Test
+    fun `duration formats short spans`() {
+        assertEquals("3h 32m", Formatting.duration(3 * 3_600 + 32 * 60))
+        assertEquals("2m 5s", Formatting.duration(125))
+        assertEquals("45s", Formatting.duration(45))
+        assertEquals("0s", Formatting.duration(-10))
+    }
+
+    @Test
     fun `relative time ago`() {
         val now = 2_000_000L // 2000 seconds of device time
         assertEquals("5m ago", Formatting.relative(1700L, now))
