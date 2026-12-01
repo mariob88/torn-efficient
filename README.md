@@ -27,6 +27,37 @@ git config core.hooksPath hooks   # enables the "no direct push" guard
 - [docs/performance-pitfalls.md](docs/performance-pitfalls.md) — **read before implementing any feature** (anti-patterns learned from Torn PDA)
 - [docs/gitflow.md](docs/gitflow.md) — branching workflow
 
+## Architecture (v0 — native read-only core)
+Offline-first, Jetpack Compose, **zero WebView**. The UI renders instantly from a
+single Room cache; the network refreshes it in the background (stale-while-revalidate).
+
+```
+app/src/main/kotlin/com/torn/efficient/
+  TornApp.kt                 Application: DI init, notification channels, periodic refresh
+  MainActivity.kt            Compose host (ComponentActivity)
+  core/
+    api/                     TornApi (v1 multi-select), RateGovernor, lenient models
+    data/                    Room (status/events/chain), repositories, secure key store
+    model/                   UI domain models + GameRules (regen constants)
+    notif/                   Local notifications + WorkManager refresh
+    di/                      ServiceContainer (manual DI, no Hilt)
+  feature/
+    status/                  Quick status (energy/nerve/health, money, job, travel)
+    events/                  Recent events feed (cursor deltas)
+    chaining/                Chaining targets + live chain counter (P1)
+    session/                 API key entry + validation (Android Keystore-backed)
+  ui/                        Theme (dark mode day one), shared components, tab shell
+```
+
+**Rules honoured** (see `docs/performance-pitfalls.md`): one API client with
+priority + in-flight coalescing + batching; a client-side rate governor; event-driven
+refresh (no 1s loops — only a local display clock for countdowns); single Room store;
+hand-picked endpoint models (lenient decode); short dependency list (each addition is
+justified in the PR).
+
+**Status:** v0 feature set implemented (P0 + chaining + hospital/jail quick view).
+v1 (on-demand in-app browser + scoped userscript runtime) and v2 (actions) are later.
+
 ## Repository
 - **Branching:** git flow — see [docs/gitflow.md](docs/gitflow.md)
 - **Changes:** only through pull requests. Enforced by `hooks/pre-push` + the CI `Push guard` workflow (GitHub Free cannot require PRs on private repos, so this is the best-effort guard set)
