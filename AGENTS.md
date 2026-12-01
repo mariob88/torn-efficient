@@ -36,4 +36,4 @@ Read this **before** making any change. When in doubt, ask before acting.
 
 ## 6. Owner's extra rules
 <!-- The owner adds their own rules below. Respect them as mandatory. -->
-- (none yet)
+- Do not merge PRs without the explicit consent or the review of the owner before.
