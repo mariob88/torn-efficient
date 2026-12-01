@@ -20,6 +20,8 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
@@ -29,9 +31,11 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -42,15 +46,18 @@ import androidx.compose.ui.unit.dp
 import com.torn.efficient.core.model.JobInfo
 import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.ui.Formatting
+import com.torn.efficient.ui.components.SectionHeader
 import com.torn.efficient.ui.theme.BankColor
 import com.torn.efficient.ui.theme.FactionColor
 import com.torn.efficient.ui.theme.JobColor
 import com.torn.efficient.ui.theme.TimerColor
 import com.torn.efficient.ui.theme.TravelColor
+import kotlinx.coroutines.launch
 
 /**
- * The sliding secondary-status boxes: Job, Travel, Cooldowns, Faction and the
- * city bank. A snap fling gives the carousel its Jetcaster feel.
+ * The sliding secondary-status boxes: Travel, Job, Cooldowns, Faction and the
+ * city bank. A snap fling gives the carousel its Jetcaster feel; the arrow
+ * controls keep it usable with a mouse, where Android does not drag-scroll.
  */
 @Composable
 fun SecondaryCards(
@@ -59,18 +66,64 @@ fun SecondaryCards(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
-    LazyRow(
-        state = listState,
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp),
-        flingBehavior = rememberSnapFlingBehavior(listState),
-    ) {
-        item { JobCard(status.job) }
-        item { TravelCard(status, nowMs) }
-        item { CooldownsCard(status, nowMs) }
-        item { FactionCard(status, nowMs) }
-        item { BankCard(status, nowMs) }
+    val scope = rememberCoroutineScope()
+
+    Column(modifier) {
+        SectionHeader(
+            title = "At a glance",
+            modifier = Modifier.padding(horizontal = 16.dp),
+            trailing = {
+                Row {
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                listState.animateScrollToItem(
+                                    (listState.firstVisibleItemIndex - 1).coerceAtLeast(0),
+                                )
+                            }
+                        },
+                        enabled = listState.canScrollBackward,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                            contentDescription = "Previous card",
+                        )
+                    }
+                    IconButton(
+                        onClick = {
+                            scope.launch {
+                                val lastIndex = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+                                listState.animateScrollToItem(
+                                    (listState.firstVisibleItemIndex + 1).coerceAtMost(lastIndex),
+                                )
+                            }
+                        },
+                        enabled = listState.canScrollForward,
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                            contentDescription = "Next card",
+                        )
+                    }
+                }
+            },
+        )
+        Spacer(Modifier.height(12.dp))
+        LazyRow(
+            state = listState,
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp),
+            flingBehavior = rememberSnapFlingBehavior(listState),
+        ) {
+            item { TravelCard(status, nowMs) }
+            item { JobCard(status.job) }
+            item { CooldownsCard(status, nowMs) }
+            item { FactionCard(status, nowMs) }
+            item { BankCard(status, nowMs) }
+        }
     }
 }
 

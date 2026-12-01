@@ -172,9 +172,6 @@ private fun StatusBody(st: Ready, onRetry: () -> Unit) {
         }
 
         item {
-            SectionHeader("At a glance", Modifier.padding(horizontal = 16.dp))
-        }
-        item {
             SecondaryCards(status = status, nowMs = now)
         }
 
