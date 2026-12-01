@@ -4,9 +4,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -18,6 +22,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.TornEvent
 import com.torn.efficient.ui.Formatting
+import com.torn.efficient.ui.components.EmptyState
 
 @Composable
 fun EventsScreen(
@@ -28,47 +33,48 @@ fun EventsScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val now = Formatting.nowMs()
 
-    Column(modifier = modifier.fillMaxSize()) {
-        Text(
-            "Events",
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+    if (!container.settingsRepository().hasKey) {
+        EmptyState(
+            icon = Icons.Filled.Notifications,
+            title = "Not signed in",
+            text = "Sign in with your Torn API key to see your recent events.",
+            modifier = modifier,
         )
+        return
+    }
 
-        if (!container.settingsRepository().hasKey) {
-            Column(Modifier.padding(16.dp)) {
-                Text("Sign in to see your recent events.", style = MaterialTheme.typography.bodyLarge)
-            }
-            return
-        }
+    if (state.events.isEmpty() && !state.refreshing) {
+        EmptyState(
+            icon = Icons.Filled.Notifications,
+            title = "No events yet",
+            text = "Your recent events will appear here after a sync.",
+            modifier = modifier,
+        )
+        return
+    }
 
-        if (state.events.isEmpty() && !state.refreshing) {
-            Column(Modifier.padding(16.dp)) {
-                Text("No events yet. Pull down on the status screen to sync.", style = MaterialTheme.typography.bodyLarge)
-            }
-            return
-        }
-
-        LazyColumn(
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            items(state.events, key = { it.id }) { event ->
-                EventRow(event = event, nowMs = now)
-            }
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(state.events, key = { it.id }) { event ->
+            EventRow(event = event, nowMs = now)
         }
     }
 }
 
 @Composable
 private fun EventRow(event: TornEvent, nowMs: Long) {
-    Column(Modifier.padding(vertical = 4.dp)) {
-        Text(event.text, style = MaterialTheme.typography.bodyLarge)
-        Text(
-            Formatting.relative(event.timestamp, nowMs),
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp),
-        )
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(12.dp)) {
+            Text(event.text, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                Formatting.relative(event.timestamp, nowMs),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
     }
 }

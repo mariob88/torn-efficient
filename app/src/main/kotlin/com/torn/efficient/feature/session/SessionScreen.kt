@@ -21,12 +21,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.ui.components.KeyValueRow
+import com.torn.efficient.ui.components.SectionCard
 
 @Composable
 fun SessionScreen(
@@ -44,44 +45,45 @@ fun SessionScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        Text("Account", style = MaterialTheme.typography.headlineSmall)
-
         if (!state.hasKey) {
-            Text(
-                "Torn-efficient talks to the official Torn API. Paste your API key to get started. " +
-                    "You can create one under your Torn account settings.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it },
-                label = { Text("API key") },
-                singleLine = true,
-                modifier = Modifier.fillMaxSize(),
-            )
-            Button(onClick = { vm.saveKey(input); input = "" }, enabled = input.isNotBlank()) {
-                Text("Save key")
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SectionCard(title = "Connect to Torn") {
                 Text(
-                    "Key",
+                    "Paste your Torn API key to get started. You can create one under your " +
+                        "account settings on the Torn website.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                Text(state.maskedKey, style = MaterialTheme.typography.bodyLarge)
-                ValidityRow(state = state)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(
-                    onClick = { vm.validate() },
-                    enabled = !state.validating,
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { input = it },
+                    label = { Text("API key") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = { vm.saveKey(input); input = "" },
+                    enabled = input.isNotBlank(),
                 ) {
-                    if (state.validating) CircularProgressIndicator(Modifier.height(16.dp), strokeWidth = 2.dp)
-                    else Text("Re-validate")
+                    Text("Save key")
                 }
-                TextButton(onClick = { vm.clearKey() }) { Text("Remove") }
+            }
+        } else {
+            SectionCard(title = "API key") {
+                KeyValueRow("Key", state.maskedKey)
+                ValidityRow(state = state)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(
+                        onClick = { vm.validate() },
+                        enabled = !state.validating,
+                    ) {
+                        if (state.validating) {
+                            CircularProgressIndicator(Modifier.height(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Text("Re-validate")
+                        }
+                    }
+                    TextButton(onClick = { vm.clearKey() }) { Text("Remove") }
+                }
             }
         }
 
@@ -90,7 +92,7 @@ fun SessionScreen(
         }
 
         Text(
-            "Your key is stored encrypted in your device's Android Keystore — it is never " +
+            "Your key is stored encrypted with your device's Android Keystore — it is never " +
                 "sent anywhere except api.torn.com and never written to plain storage.",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
