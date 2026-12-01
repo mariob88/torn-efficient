@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
-import com.torn.efficient.core.model.GameRules
 import com.torn.efficient.core.model.DetentionKind
 import com.torn.efficient.feature.status.StatusUiState.Ready
 import com.torn.efficient.feature.status.StatusUiState.NotSignedIn
@@ -101,8 +100,8 @@ private fun StatusBody(st: Ready, onRetry: () -> Unit) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             StatBar("Energy", status.energy, status.maxEnergy, EnergyColor, trailing = energyCountdown(st, now))
             StatBar("Nerve", status.nerve, status.maxNerve, NerveColor, trailing = nerveCountdown(st, now))
-            StatBar("Health", status.health, 100, HealthColor)
-            StatBar("Happy", status.happy, 100, HappyColor)
+            StatBar("Health", status.health, status.maxHealth, HealthColor)
+            StatBar("Happy", status.happy, status.maxHappy, HappyColor)
         }
     }
 
@@ -142,16 +141,7 @@ private fun StatusBody(st: Ready, onRetry: () -> Unit) {
         SectionCard(title = "Job") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 job.name?.let { KeyValueRow("Current", it) }
-                job.remainingSeconds?.let { remaining ->
-                    val ms = remaining * 1000L
-                    val done = ms <= 0
-                    KeyValueRow(
-                        "Finishes",
-                        if (done) "Ready now" else (Formatting.countdownFrom(
-                            (now / 1000) + remaining, now,
-                        ) ?: "soon"),
-                    )
-                }
+                job.position?.let { KeyValueRow("Position", it) }
             }
         }
     }
@@ -187,7 +177,6 @@ private fun StatusBody(st: Ready, onRetry: () -> Unit) {
 private fun hasActiveCountdown(st: Ready): Boolean {
     val s = st.status ?: return false
     return (s.energy < s.maxEnergy) || (s.nerve < s.maxNerve) ||
-        (s.job?.remainingSeconds ?: 0L) > 0L ||
         (s.travel?.arrived ?: 0L) > 0L
 }
 
@@ -196,7 +185,7 @@ private fun energyCountdown(st: Ready, now: Long): String? {
     val s = st.status ?: return null
     if (s.energy >= s.maxEnergy) return "full"
     val missing = s.maxEnergy - s.energy
-    val seconds = missing.toLong() * GameRules.ENERGY_REGEN_SECONDS
+    val seconds = missing.toLong() * s.energySecondsPerPoint
     return Formatting.countdownFrom((now / 1000) + seconds, now)
 }
 
@@ -205,7 +194,7 @@ private fun nerveCountdown(st: Ready, now: Long): String? {
     val s = st.status ?: return null
     if (s.nerve >= s.maxNerve) return "full"
     val missing = s.maxNerve - s.nerve
-    val seconds = missing.toLong() * GameRules.NERVE_REGEN_SECONDS
+    val seconds = missing.toLong() * s.nerveSecondsPerPoint
     return Formatting.countdownFrom((now / 1000) + seconds, now)
 }
 

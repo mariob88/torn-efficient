@@ -28,7 +28,11 @@ class MappersTest {
             chain = 1,
             maxEnergy = 12,
             maxNerve = 10,
-            job = JobInfo(name = "Courier", startedAt = 111, remainingSeconds = 30),
+            maxHealth = 100,
+            maxHappy = 100,
+            energySecondsPerPoint = 300,
+            nerveSecondsPerPoint = 1800,
+            job = JobInfo(name = "Courier", position = "Major"),
             travel = TravelInfo(destination = "Los Santos", departed = 100, arrived = 200),
             lastUpdated = 12345L,
         )
@@ -55,7 +59,9 @@ class MappersTest {
         val status = UserStatus(
             playerId = 1, name = "n", level = 1, rank = null, status = null,
             energy = 0, nerve = 0, health = 0, happy = 0, money = 0, chain = 0,
-            maxEnergy = 1, maxNerve = 1, job = null, travel = null, lastUpdated = 1,
+            maxEnergy = 1, maxNerve = 1, maxHealth = 1, maxHappy = 1,
+            energySecondsPerPoint = 300, nerveSecondsPerPoint = 1800,
+            job = null, travel = null, lastUpdated = 1,
         )
         val entity = status.toEntity()
         assertNull(entity.jobName)

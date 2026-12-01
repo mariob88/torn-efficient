@@ -3,7 +3,7 @@ package com.torn.efficient.core.di
 import android.content.Context
 import com.torn.efficient.core.api.RateGovernor
 import com.torn.efficient.core.api.TornApi
-import com.torn.efficient.core.api.TornApiV1
+import com.torn.efficient.core.api.TornApiV2
 import com.torn.efficient.core.data.db.TornDatabase
 import com.torn.efficient.core.data.prefs.SettingsRepository
 import com.torn.efficient.core.data.repo.ChainRepository
@@ -31,7 +31,7 @@ class ServiceContainer(context: Context) {
         scope = appScope,
     ).also { it.start() }
 
-    private val api: TornApi = TornApiV1(
+    private val api: TornApi = TornApiV2(
         keyProvider = { settings.apiKey() },
         governor = governor,
         scope = appScope,

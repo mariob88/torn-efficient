@@ -1,35 +1,34 @@
 package com.torn.efficient.core.model
 
 /**
- * Game constants used to compute countdowns locally from cached state
- * (docs/performance-pitfalls.md #2/#3: notifications are computed locally,
- * zero extra API spend).
+ * Fallback bar caps and regen estimates.
  *
- * ⚠️ Verify against the live API / game before relying on these — Torn balances
- * change. They are isolated here so tuning is a one-line change.
+ * ⚠️ These are **fallbacks only**. The real values depend on the player's level,
+ * donator status, property and per-bar modifiers — the API reports the
+ * authoritative numbers in `bars.*.maximum` and `bars.*.{increment,interval}`,
+ * which [com.torn.efficient.core.api.TornApiV2] uses. The values here are only
+ * used when the API omits a bar so the UI still has *something* to render
+ * (docs/performance-pitfalls.md #2/#3: countdowns are computed locally, zero
+ * extra API spend). Torn balances change, so treat these as rough estimates —
+ * they are isolated here so tuning is a one-line change.
  */
 object GameRules {
-    /** Max health / happiness. */
+    /** Fallback max health / happiness (real cap from `bars.life/happy.maximum`). */
     const val MAX_HEALTH = 100
     const val MAX_HAPPY = 100
 
-    /** Base max nerve; Torn raises it with level in some ranges. */
+    /** Fallback max nerve (real cap from `bars.nerve.maximum`). */
     const val BASE_MAX_NERVE = 10
 
-    /** Energy regen: +1 every [ENERGY_REGEN_SECONDS] seconds. */
+    /** Fallback seconds per energy point (real value from `interval/increment`). */
     const val ENERGY_REGEN_SECONDS = 300
 
-    /** Nerve regen: +1 every [NERVE_REGEN_SECONDS] seconds. */
+    /** Fallback seconds per nerve point (real value from `interval/increment`). */
     const val NERVE_REGEN_SECONDS = 1800
 
-    /**
-     * Max energy. In Torn, max energy tracks the player's level.
-     * Kept as a function so the rule lives in one place.
-     */
+    /** Fallback max energy: roughly tracks the player's level. */
     fun maxEnergy(level: Int): Int = level.coerceAtLeast(1)
 
-    /**
-     * Max nerve. Base value today; bump if the live API reports a higher cap.
-     */
+    /** Fallback max nerve. */
     fun maxNerve(level: Int): Int = BASE_MAX_NERVE
 }

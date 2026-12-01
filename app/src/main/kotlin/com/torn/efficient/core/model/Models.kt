@@ -17,8 +17,14 @@ data class UserStatus(
     val happy: Int,
     val money: Long,
     val chain: Int,
+    /** Bar caps sourced from the API (`bars.*.maximum`); GameRules fallbacks if absent. */
     val maxEnergy: Int,
     val maxNerve: Int,
+    val maxHealth: Int,
+    val maxHappy: Int,
+    /** Local seconds-per-point regen (API `interval/increment`); GameRules fallback if absent. */
+    val energySecondsPerPoint: Int,
+    val nerveSecondsPerPoint: Int,
     val job: JobInfo?,
     val travel: TravelInfo?,
     /** Wall-clock ms when this snapshot was fetched (cache timestamp). */
@@ -27,10 +33,8 @@ data class UserStatus(
 
 data class JobInfo(
     val name: String?,
-    /** When the current job started (epoch seconds), if known. */
-    val startedAt: Long?,
-    /** Seconds remaining until the job pays out, if reported. */
-    val remainingSeconds: Long?,
+    /** Job position (e.g. "Major" in the Army) — also used as the player's rank. */
+    val position: String?,
 )
 
 data class TravelInfo(

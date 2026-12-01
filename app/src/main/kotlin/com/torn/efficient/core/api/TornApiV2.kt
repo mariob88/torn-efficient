@@ -1,11 +1,11 @@
 package com.torn.efficient.core.api
 
 import com.torn.efficient.core.api.model.ApiErrorDto
+import com.torn.efficient.core.api.model.BarDto
 import com.torn.efficient.core.api.model.BarsDto
-import com.torn.efficient.core.api.model.BasicDto
-import com.torn.efficient.core.api.model.CooldownsDto
 import com.torn.efficient.core.api.model.EventsDto
 import com.torn.efficient.core.api.model.JobDto
+import com.torn.efficient.core.api.model.ProfileDto
 import com.torn.efficient.core.api.model.TravelDto
 import com.torn.efficient.core.api.model.UserStatusDto
 import com.torn.efficient.core.model.GameRules
@@ -28,13 +28,20 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CoroutineScope
 
 /**
- * Torn API v1 client (multi-select `user` endpoint) — the batching-friendly,
+ * Torn API **v2** client (multi-select `user` endpoint) — the batching-friendly,
  * read-centric API. Every request is funnelled through a single [RateGovernor].
+ *
+ * A single `getStatus` call requests `basic,bars,travel,job,money` and maps the
+ * response back to [UserStatus]. Bar **caps** come from the live API
+ * (`bars.*.maximum`, chain `max`) — the real values depend on level, donator
+ * status, property and modifiers — so [GameRules] figures are only a fallback
+ * when the API omits a bar. Regen is derived from each bar's
+ * `interval/increment` (seconds per point) with [GameRules] as a fallback.
  *
  * The API key is read lazily from [keyProvider] so a key change takes effect
  * without rebuilding the client. The key is never logged or persisted here.
  */
-class TornApiV1(
+class TornApiV2(
     private val keyProvider: suspend () -> String?,
     private val governor: RateGovernor,
     private val scope: CoroutineScope,
@@ -45,7 +52,7 @@ class TornApiV1(
         val json = request(
             path = "user",
             parameters = mapOf(
-                "selections" to "basic,bars,cooldowns,travel,job",
+                "selections" to "basic,bars,travel,job,money",
                 "comment" to "torn-efficient",
             ),
         )
@@ -63,13 +70,14 @@ class TornApiV1(
             }
             val json = request("user", params)
             val dto = TornJson.decodeFromString<EventsDto>(json)
-            dto.events.orEmpty().mapIndexedNotNull { index, e ->
-                val text = e.event ?: return@mapIndexedNotNull null
+            dto.events.orEmpty().mapNotNull { e ->
+                val text = e.event ?: return@mapNotNull null
                 TornEvent(
-                    id = "${e.timestamp ?: 0}:${index}:${text.hashCode()}",
+                    // v2 `events[].id` is a stable string — use it verbatim.
+                    id = e.id ?: "${e.timestamp ?: 0L}:${text.hashCode()}",
                     text = text,
                     timestamp = e.timestamp ?: 0L,
-                    data = e.data,
+                    data = null, // v0 does not consume event data payloads.
                 )
             }
         }
@@ -88,7 +96,7 @@ class TornApiV1(
     private suspend fun request(path: String, parameters: Map<String, String>): String {
         val key = keyProvider() ?: throw InvalidKeyException("No API key configured")
         val response: HttpResponse = try {
-            client.get("https://api.torn.com/$path") {
+            client.get("https://api.torn.com/v2/$path") {
                 parameter("key", key)
                 parameters.forEach { (k, v) -> parameter(k, v) }
             }
@@ -133,46 +141,59 @@ class TornApiV1(
         }
 
     private fun UserStatusDto.toDomain(): UserStatus {
-        val basic = basic ?: BasicDto()
+        val profile = profile ?: ProfileDto()
         val bars = bars ?: BarsDto()
-        val cooldowns = cooldowns
-        val level = basic.level ?: 1
+        val level = profile.level ?: 1
+        val job = job?.toDomain()
         return UserStatus(
-            playerId = basic.player_id ?: 0L,
-            name = basic.name ?: "Unknown",
+            playerId = profile.id ?: 0L,
+            name = profile.name ?: "Unknown",
             level = level,
-            rank = basic.rank,
-            status = basic.status,
-            energy = bars.energy ?: 0,
-            nerve = bars.nerve ?: 0,
-            health = bars.health ?: 0,
-            happy = bars.happy ?: 0,
-            money = bars.money ?: 0L,
-            chain = bars.chain ?: 0,
-            maxEnergy = GameRules.maxEnergy(level),
-            maxNerve = GameRules.maxNerve(level),
-            job = job?.toDomain(cooldowns),
+            // v2 `profile` has no rank field; the closest is the job position.
+            rank = job?.position,
+            status = profile.status?.description,
+            energy = bars.energy?.current ?: 0,
+            nerve = bars.nerve?.current ?: 0,
+            health = bars.life?.current ?: 0,
+            happy = bars.happy?.current ?: 0,
+            money = money?.wallet ?: 0L,
+            chain = bars.chain?.current ?: 0,
+            maxEnergy = bars.energy?.maximum ?: GameRules.maxEnergy(level),
+            maxNerve = bars.nerve?.maximum ?: GameRules.maxNerve(level),
+            maxHealth = bars.life?.maximum ?: GameRules.MAX_HEALTH,
+            maxHappy = bars.happy?.maximum ?: GameRules.MAX_HAPPY,
+            energySecondsPerPoint = secondsPerPoint(bars.energy) ?: GameRules.ENERGY_REGEN_SECONDS,
+            nerveSecondsPerPoint = secondsPerPoint(bars.nerve) ?: GameRules.NERVE_REGEN_SECONDS,
+            job = job,
             travel = travel?.toDomain(),
             lastUpdated = System.currentTimeMillis(),
         )
     }
 
-    private fun JobDto.toDomain(cooldowns: CooldownsDto?): JobInfo? {
-        val name = job_name ?: return null
-        return JobInfo(
-            name = name,
-            startedAt = job_last_updated,
-            remainingSeconds = job_remaining,
-        )
+    /**
+     * Seconds per single point of regen, from a bar's `increment`/`interval`
+     * (e.g. energy +5 every 600s → 120s per point). Null when the API does not
+     * report both, or the increment is non-positive.
+     */
+    private fun secondsPerPoint(bar: BarDto?): Int? {
+        val increment = bar?.increment ?: return null
+        val interval = bar?.interval ?: return null
+        if (increment <= 0) return null
+        return interval / increment
+    }
+
+    private fun JobDto.toDomain(): JobInfo? {
+        val name = name ?: return null
+        return JobInfo(name = name, position = position)
     }
 
     private fun TravelDto.toDomain(): TravelInfo? {
-        val departed = departed ?: return null
-        if (departed == 0L && (arrived == null || arrived == 0L)) return null
+        val departed = departed_at ?: return null
+        if (departed == 0L && (arrival_at == null || arrival_at == 0L)) return null
         return TravelInfo(
             destination = destination,
             departed = departed.takeIf { it != 0L },
-            arrived = arrived?.takeIf { it != 0L },
+            arrived = arrival_at?.takeIf { it != 0L },
         )
     }
 

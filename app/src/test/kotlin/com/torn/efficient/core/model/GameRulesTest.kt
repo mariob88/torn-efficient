@@ -4,6 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+/** GameRules values are fallbacks only — the API (`bars.*.maximum`, `interval/increment`) is authoritative. */
 class GameRulesTest {
 
     @Test
