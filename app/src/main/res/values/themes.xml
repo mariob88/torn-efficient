@@ -1,4 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.TornEfficient" parent="Theme.Material3.DayNight.NoActionBar" />
+    <!--
+      Base activity theme (window chrome before the first Compose frame).
+      Kept minimal and platform-based so we don't need the Material Components
+      XML library — all real theming happens in Jetpack Compose (ui/theme).
+    -->
+    <style name="Theme.TornEfficient" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/torn_background_light</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">true</item>
+    </style>
 </resources>
