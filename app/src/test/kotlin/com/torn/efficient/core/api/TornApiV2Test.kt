@@ -30,8 +30,8 @@ class TornApiV2Test {
     }
 
     /**
-     * A real (redacted) v2 `user` response for `selections=basic,bars,travel,job,money`
-     * — same shapes as live captures from the API.
+     * A real (redacted) v2 `user` response for the full status selection —
+     * same shapes as live captures from the API.
      */
     private val v2StatusJson = """
         {
@@ -62,14 +62,90 @@ class TornApiV2Test {
             "time_left": 953973
           },
           "job": {"type": "job", "name": "Army", "position": "Major"},
-          "money": {"points": 903129, "wallet": 4572930, "city_bank": {"amount": 155716194}}
+          "money": {
+            "points": 903129,
+            "wallet": 4572930,
+            "city_bank": {
+              "amount": 155716194,
+              "profit": 23686184,
+              "duration": 90,
+              "interest_rate": 48.5,
+              "invested_at": 1794928359,
+              "until": 1802704359
+            }
+          },
+          "jobpoints": {
+            "jobs": {"army": 0, "casino": 5, "education": 5, "grocer": 5, "law": 5, "medical": 5},
+            "companies": []
+          },
+          "workstats": {"endurance": 2485, "intelligence": 2030, "manual_labor": 4044, "total": 8559},
+          "cooldowns": {"drug": 26308, "medical": 0, "booster": 0},
+          "education": {"complete": [14, 15], "current": {"id": 16, "until": 1797314829}},
+          "battlestats": {
+            "strength": {"value": 240081, "modifier": -20, "modifiers": [{"effect": "-25% to Strength from Drug", "value": -25, "type": "Drug"}]},
+            "defense": {"value": 220670, "modifier": -20, "modifiers": []},
+            "speed": {"value": 226715, "modifier": -20, "modifiers": []},
+            "dexterity": {"value": 233042, "modifier": 5, "modifiers": []},
+            "total": 920508
+          },
+          "organizedcrimes": [
+            {"id": 1, "name": "Old Crime", "difficulty": 5, "status": "Completed", "ready_at": null, "expired_at": 4102444800},
+            {"id": 2, "name": "Honey Trap", "difficulty": 5, "status": "Recruiting", "created_at": 1796149352, "planning_at": null, "executed_at": null, "ready_at": null, "expired_at": 4102444800},
+            {"id": 3, "name": "Best of the Lot", "difficulty": 2, "status": "Recruiting", "created_at": 1796149345, "planning_at": 1796123017, "executed_at": null, "ready_at": 4102440000, "expired_at": 4102444800}
+          ],
+          "faction": {"id": 49319, "name": "Reprisal", "tag": "RPSL", "position": "Cadre", "days_in_faction": 141},
+          "hof": {
+            "attacks": {"value": 1131, "rank": 83144},
+            "defends": {"value": 39, "rank": 170648},
+            "battle_stats": {"value": 920508, "rank": 92224}
+          }
         }
     """.trimIndent()
+
+    private val rankedWarsJson = """
+        {
+          "rankedwars": [
+            {
+              "id": 1, "start": 1700000000, "end": 1700086400, "target": 1000, "winner": 111,
+              "template": {"mode": "Tug of War", "rules": []},
+              "factions": [
+                {"id": 111, "name": "Us", "score": 1200, "chain": 0},
+                {"id": 222, "name": "Them", "score": 900, "chain": 0}
+              ]
+            },
+            {
+              "id": 2, "start": 4102444800, "end": 0, "target": 6800, "winner": null,
+              "template": {"mode": "Tug of War", "rules": ["Day War"]},
+              "factions": [
+                {"id": 111, "name": "Us", "score": 0, "chain": 0},
+                {"id": 222, "name": "ODYSSEY", "score": 0, "chain": 0}
+              ]
+            }
+          ]
+        }
+    """.trimIndent()
+
+    private val educationCoursesJson = """
+        {
+          "education": [
+            {
+              "name": "History",
+              "courses": [
+                {"id": 14, "code": "HIS1140", "name": "Introduction to History", "duration": 604800},
+                {"id": 16, "code": "HIS2160", "name": "Ancient Japanese History", "duration": 1814400}
+              ]
+            }
+          ]
+        }
+    """.trimIndent()
+
+    private fun newGovernor(scope: kotlinx.coroutines.CoroutineScope) =
+        RateGovernor(callsPerMinute = 600, scope = scope, clock = { 0L })
 
     @Test
     fun `decodes a combined v2 status payload`() = runTest {
         val scope = backgroundScope
-        val governor = RateGovernor(callsPerMinute = 600, scope = scope, clock = { 0L })
+        val governor = newGovernor(scope)
         governor.start()
         try {
             val api = TornApiV2(
@@ -107,9 +183,112 @@ class TornApiV2Test {
     }
 
     @Test
+    fun `decodes job points, work stats, cooldowns, education and battle stats`() = runTest {
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        try {
+            val api = TornApiV2(
+                keyProvider = { "secret-key" },
+                governor = governor,
+                scope = scope,
+                client = mockClient(v2StatusJson),
+            )
+            val status = api.getStatus()
+
+            // Job points are keyed by the lowercase job name ("Army" -> "army").
+            assertEquals(0, status.job?.points)
+            assertEquals(2485, status.job?.workStats?.endurance)
+            assertEquals(2030, status.job?.workStats?.intelligence)
+            assertEquals(4044, status.job?.workStats?.manualLabor)
+            assertEquals(8559, status.job?.workStats?.total)
+
+            // Cooldowns arrive as seconds remaining; they are stored as epoch seconds.
+            val drugUntil = status.cooldowns?.drugUntil
+            assertTrue(drugUntil != null && drugUntil > System.currentTimeMillis() / 1000L)
+            assertNull(status.cooldowns?.medicalUntil) // 0 = ready
+            assertNull(status.cooldowns?.boosterUntil)
+
+            assertEquals(16, status.education?.courseId)
+            assertEquals(1797314829L, status.education?.until)
+            assertNull(status.education?.courseName) // resolved by the repository
+
+            assertEquals(240081L, status.battleStats?.strength?.value)
+            assertEquals(-20, status.battleStats?.strength?.modifier)
+            assertEquals(233042L, status.battleStats?.dexterity?.value)
+            assertEquals(5, status.battleStats?.dexterity?.modifier)
+            assertEquals(920508L, status.battleStats?.total)
+
+            // The soonest planned crime wins; completed crimes are ignored.
+            assertEquals("Best of the Lot", status.organizedCrime?.name)
+            assertEquals(4102440000L, status.organizedCrime?.readyAt)
+
+            assertEquals(49319L, status.faction?.id)
+            assertEquals("Reprisal", status.faction?.name)
+            assertEquals("Cadre", status.faction?.position)
+            assertNull(status.war) // filled by StatusRepository, not getStatus
+
+            assertEquals(155716194L, status.bank?.amount)
+            assertEquals(23686184L, status.bank?.profit)
+            assertEquals(1802704359L, status.bank?.until)
+            assertEquals(48.5, status.bank?.interestRate ?: 0.0, 0.0)
+
+            assertEquals(1131L, status.hof?.attacks)
+            assertEquals(39L, status.hof?.defends)
+        } finally {
+            governor.stop()
+        }
+    }
+
+    @Test
+    fun `decodes the active ranked war for our faction`() = runTest {
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        try {
+            val api = TornApiV2(
+                keyProvider = { "secret-key" },
+                governor = governor,
+                scope = scope,
+                client = mockClient(rankedWarsJson),
+            )
+            val war = api.getRankedWar(factionId = 111)
+            assertEquals("ODYSSEY", war?.opponentName)
+            assertEquals("Tug of War", war?.mode)
+            assertEquals(0L, war?.ourScore)
+            assertEquals(0L, war?.theirScore)
+            assertEquals(6800L, war?.target)
+            assertEquals(4102444800L, war?.start)
+            assertNull(war?.end) // still running / scheduled
+        } finally {
+            governor.stop()
+        }
+    }
+
+    @Test
+    fun `resolves education course names`() = runTest {
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        try {
+            val api = TornApiV2(
+                keyProvider = { "secret-key" },
+                governor = governor,
+                scope = scope,
+                client = mockClient(educationCoursesJson),
+            )
+            val names = api.getEducationCourseNames()
+            assertEquals("Ancient Japanese History", names[16])
+            assertEquals("Introduction to History", names[14])
+        } finally {
+            governor.stop()
+        }
+    }
+
+    @Test
     fun `falls back to GameRules caps when bars are absent`() = runTest {
         val scope = backgroundScope
-        val governor = RateGovernor(callsPerMinute = 600, scope = scope, clock = { 0L })
+        val governor = newGovernor(scope)
         governor.start()
         try {
             val api = TornApiV2(
@@ -123,6 +302,14 @@ class TornApiV2Test {
             assertEquals(10, status.maxNerve) // GameRules.maxNerve
             assertNull(status.job)
             assertNull(status.travel)
+            assertNull(status.cooldowns)
+            assertNull(status.education)
+            assertNull(status.battleStats)
+            assertNull(status.organizedCrime)
+            assertNull(status.faction)
+            assertNull(status.war)
+            assertNull(status.bank)
+            assertNull(status.hof)
         } finally {
             governor.stop()
         }
@@ -132,7 +319,7 @@ class TornApiV2Test {
     fun `maps an API error body (code 2) to InvalidKeyException`() = runTest {
         val json = """{"error": {"code": 2, "error": "Incorrect key"}}"""
         val scope = backgroundScope
-        val governor = RateGovernor(callsPerMinute = 600, scope = scope, clock = { 0L })
+        val governor = newGovernor(scope)
         governor.start()
         try {
             val api = TornApiV2(
@@ -158,7 +345,7 @@ class TornApiV2Test {
             ]}
         """.trimIndent()
         val scope = backgroundScope
-        val governor = RateGovernor(callsPerMinute = 600, scope = scope, clock = { 0L })
+        val governor = newGovernor(scope)
         governor.start()
         try {
             val api = TornApiV2(
@@ -182,7 +369,7 @@ class TornApiV2Test {
     @Test
     fun `throws InvalidKeyException when no key is configured`() = runTest {
         val scope = backgroundScope
-        val governor = RateGovernor(callsPerMinute = 600, scope = scope, clock = { 0L })
+        val governor = newGovernor(scope)
         governor.start()
         try {
             val api = TornApiV2(

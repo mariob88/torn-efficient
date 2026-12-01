@@ -8,8 +8,11 @@ import kotlinx.serialization.Serializable
  * (docs/performance-pitfalls.md #6, possible-implementation.md risk #4).
  *
  * A single `v2/user` multi-select call returns one object whose keys are the
- * requested selections: request `basic,bars,travel,job,money`, get back
- * `profile`, `bars`, `travel`, `job`, `money` (note: `basic` maps to `profile`).
+ * requested selections: request `basic,bars,travel,job,money,jobpoints,
+ * workstats,cooldowns,education,battlestats,organizedcrimes,faction,hof`, get
+ * back `profile`, `bars`, `travel`, `job`, `money`, … (note: `basic` maps to
+ * `profile`). Every selection is optional so a key without access to one block
+ * still renders the rest.
  *
  * Shapes were verified against the live API (level-34 account), e.g.:
  * ```json
@@ -23,6 +26,14 @@ data class UserStatusDto(
     val travel: TravelDto? = null,
     val job: JobDto? = null,
     val money: MoneyDto? = null,
+    val jobpoints: JobPointsDto? = null,
+    val workstats: WorkStatsDto? = null,
+    val cooldowns: CooldownsDto? = null,
+    val education: EducationDto? = null,
+    val battlestats: BattleStatsDto? = null,
+    val organizedcrimes: List<OrganizedCrimeDto>? = null,
+    val faction: FactionDto? = null,
+    val hof: HofDto? = null,
 )
 
 @Serializable
@@ -118,6 +129,157 @@ data class CityBankDto(
     val interest_rate: Double? = null,
     val invested_at: Long? = null,
     val until: Long? = null,
+)
+
+/** Per-job point totals (`jobpoints`). Keys are lowercase job names ("army", "law", …). */
+@Serializable
+data class JobPointsDto(
+    val jobs: Map<String, Int>? = null,
+)
+
+/** Working stats (`workstats`). */
+@Serializable
+data class WorkStatsDto(
+    val endurance: Int? = null,
+    val intelligence: Int? = null,
+    val manual_labor: Int? = null,
+    val total: Int? = null,
+)
+
+/**
+ * Cooldown block (`cooldowns`). Values are **seconds remaining** (0 = ready),
+ * *not* epoch timestamps — unlike most other v2 timers.
+ */
+@Serializable
+data class CooldownsDto(
+    val drug: Long? = null,
+    val medical: Long? = null,
+    val booster: Long? = null,
+)
+
+@Serializable
+data class EducationDto(
+    val complete: List<Int>? = null,
+    val current: EducationCurrentDto? = null,
+)
+
+@Serializable
+data class EducationCurrentDto(
+    val id: Int? = null,
+    /** Epoch seconds when the course completes. */
+    val until: Long? = null,
+)
+
+/** Battle stats (`battlestats`) — note v2 calls accuracy **dexterity**. */
+@Serializable
+data class BattleStatsDto(
+    val strength: BattleStatDto? = null,
+    val defense: BattleStatDto? = null,
+    val speed: BattleStatDto? = null,
+    val dexterity: BattleStatDto? = null,
+    val total: Long? = null,
+)
+
+@Serializable
+data class BattleStatDto(
+    val value: Long? = null,
+    /** Net percentage modifier currently applied to the stat (e.g. -20). */
+    val modifier: Int? = null,
+    val modifiers: List<BattleStatModifierDto>? = null,
+)
+
+@Serializable
+data class BattleStatModifierDto(
+    val effect: String? = null,
+    val value: Int? = null,
+    val type: String? = null,
+)
+
+@Serializable
+data class OrganizedCrimeDto(
+    val id: Long? = null,
+    val name: String? = null,
+    val difficulty: Int? = null,
+    val status: String? = null,
+    val created_at: Long? = null,
+    val planning_at: Long? = null,
+    val executed_at: Long? = null,
+    val ready_at: Long? = null,
+    val expired_at: Long? = null,
+)
+
+@Serializable
+data class FactionDto(
+    val id: Long? = null,
+    val name: String? = null,
+    val tag: String? = null,
+    val position: String? = null,
+    val days_in_faction: Int? = null,
+)
+
+/** Hall-of-fame ranks (`hof`). Only the two entries the status screen shows. */
+@Serializable
+data class HofDto(
+    val attacks: HofEntryDto? = null,
+    val defends: HofEntryDto? = null,
+)
+
+@Serializable
+data class HofEntryDto(
+    val value: Long? = null,
+    val rank: Long? = null,
+)
+
+/** `v2/faction?selections=rankedwars` envelope. */
+@Serializable
+data class RankedWarsDto(
+    val rankedwars: List<RankedWarDto>? = null,
+)
+
+@Serializable
+data class RankedWarDto(
+    val id: Long? = null,
+    val start: Long? = null,
+    /** 0 while the war is still running (or scheduled). */
+    val end: Long? = null,
+    val target: Long? = null,
+    val winner: Long? = null,
+    val template: RankedWarTemplateDto? = null,
+    val factions: List<RankedWarFactionDto>? = null,
+)
+
+@Serializable
+data class RankedWarTemplateDto(
+    val mode: String? = null,
+    val rules: List<String>? = null,
+)
+
+@Serializable
+data class RankedWarFactionDto(
+    val id: Long? = null,
+    val name: String? = null,
+    val score: Long? = null,
+    val chain: Long? = null,
+)
+
+/** `v2/torn/education` envelope — used to resolve a course id to its name. */
+@Serializable
+data class EducationCoursesDto(
+    val education: List<EducationSubjectDto>? = null,
+)
+
+@Serializable
+data class EducationSubjectDto(
+    val name: String? = null,
+    val courses: List<EducationCourseDto>? = null,
+)
+
+@Serializable
+data class EducationCourseDto(
+    val id: Int? = null,
+    val code: String? = null,
+    val name: String? = null,
+    val duration: Long? = null,
 )
 
 /**
