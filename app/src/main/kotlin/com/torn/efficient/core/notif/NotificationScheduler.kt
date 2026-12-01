@@ -2,12 +2,15 @@ package com.torn.efficient.core.notif
 
 import android.Manifest
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import com.torn.efficient.MainActivity
 import com.torn.efficient.R
 import com.torn.efficient.core.model.UserStatus
 
@@ -52,27 +55,47 @@ class NotificationScheduler(private val context: Context) {
         val hasArrived = arrived != null && arrived > 0 && arrived * 1000 <= System.currentTimeMillis()
         val lastNotified = prefs.getLong(KEY_TRAVEL_LAST, 0L)
         if (hasArrived && arrived != lastNotified) {
+            val where = travel.destination ?: "your destination"
             notify(
-                NotificationChannels.TRAVEL,
-                ID_TRAVEL,
-                "Arrived in ${travel.destination ?: "destination"}",
-                "You have landed. Tap to open the app.",
+                channel = NotificationChannels.TRAVEL,
+                id = ID_TRAVEL,
+                title = "Arrived in $where",
+                text = "You have landed.",
+                bigText = "You have arrived in $where. Tap to open torn-efficient.",
             )
             prefs.edit().putLong(KEY_TRAVEL_LAST, arrived).apply()
         }
     }
 
-    private fun notify(channel: String, id: Int, title: String, text: String) {
+    private fun notify(
+        channel: String,
+        id: Int,
+        title: String,
+        text: String,
+        bigText: String? = null,
+    ) {
         if (!hasPermission()) return
-        val notification = NotificationCompat.Builder(context, channel)
+        val openApp = PendingIntent.getActivity(
+            context,
+            id,
+            Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            },
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+        )
+        val builder = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_torn)
             .setContentTitle(title)
             .setContentText(text)
+            .setContentIntent(openApp)
+            .setShowWhen(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setAutoCancel(true)
-            .build()
+        if (bigText != null) {
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
+        }
         try {
-            manager.notify(id, notification)
+            manager.notify(id, builder.build())
         } catch (_: SecurityException) {
             // Permission revoked between the check above and the post — ignore.
         }
