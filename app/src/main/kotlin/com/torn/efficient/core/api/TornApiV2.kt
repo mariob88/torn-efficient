@@ -361,7 +361,13 @@ class TornApiV2(
 
     private fun HofDto.toDomain(): HofInfo? {
         val attacks = attacks?.value ?: return null
-        return HofInfo(attacks = attacks, defends = defends?.value ?: 0L)
+        return HofInfo(
+            attacks = attacks,
+            defends = defends?.value ?: 0L,
+            battleStatsPosition = battle_stats?.rank?.takeIf { it > 0 },
+            rankPosition = rank?.rank?.takeIf { it > 0 },
+            levelPosition = level?.rank?.takeIf { it > 0 },
+        )
     }
 
     private fun RankedWarDto.toDomain(ourFactionId: Long): WarInfo? {

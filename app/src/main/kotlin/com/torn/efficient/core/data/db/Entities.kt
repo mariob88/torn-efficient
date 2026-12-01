@@ -81,6 +81,9 @@ data class StatusEntity(
     // Hall of fame.
     val hofAttacks: Long? = null,
     val hofDefends: Long? = null,
+    val hofBattleStatsPosition: Long? = null,
+    val hofRankPosition: Long? = null,
+    val hofLevelPosition: Long? = null,
 ) {
     companion object {
         const val SINGLETON_ID = 1

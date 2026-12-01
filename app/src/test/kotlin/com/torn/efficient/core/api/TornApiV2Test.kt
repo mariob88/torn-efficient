@@ -97,7 +97,9 @@ class TornApiV2Test {
           "hof": {
             "attacks": {"value": 1131, "rank": 83144},
             "defends": {"value": 39, "rank": 170648},
-            "battle_stats": {"value": 920508, "rank": 92224}
+            "battle_stats": {"value": 920508, "rank": 92224},
+            "rank": {"value": 15, "rank": 88989},
+            "level": {"value": 34, "rank": 98844}
           }
         }
     """.trimIndent()
@@ -235,6 +237,9 @@ class TornApiV2Test {
 
             assertEquals(1131L, status.hof?.attacks)
             assertEquals(39L, status.hof?.defends)
+            assertEquals(92224L, status.hof?.battleStatsPosition)
+            assertEquals(88989L, status.hof?.rankPosition)
+            assertEquals(98844L, status.hof?.levelPosition)
         } finally {
             governor.stop()
         }

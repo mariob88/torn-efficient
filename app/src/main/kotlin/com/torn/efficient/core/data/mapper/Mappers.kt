@@ -83,6 +83,9 @@ internal fun StatusEntity.toDomain(): UserStatus = UserStatus(
     hof = if (hofAttacks != null || hofDefends != null) HofInfo(
         attacks = hofAttacks ?: 0L,
         defends = hofDefends ?: 0L,
+        battleStatsPosition = hofBattleStatsPosition,
+        rankPosition = hofRankPosition,
+        levelPosition = hofLevelPosition,
     ) else null,
     lastUpdated = lastUpdated,
 )
@@ -181,6 +184,9 @@ internal fun UserStatus.toEntity(): StatusEntity = StatusEntity(
     bankRate = bank?.interestRate,
     hofAttacks = hof?.attacks,
     hofDefends = hof?.defends,
+    hofBattleStatsPosition = hof?.battleStatsPosition,
+    hofRankPosition = hof?.rankPosition,
+    hofLevelPosition = hof?.levelPosition,
     lastUpdated = lastUpdated,
 )
 

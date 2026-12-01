@@ -217,11 +217,14 @@ data class FactionDto(
     val days_in_faction: Int? = null,
 )
 
-/** Hall-of-fame ranks (`hof`). Only the two entries the status screen shows. */
+/** Hall-of-fame ranks (`hof`). Only the entries the status screen shows. */
 @Serializable
 data class HofDto(
     val attacks: HofEntryDto? = null,
     val defends: HofEntryDto? = null,
+    val battle_stats: HofEntryDto? = null,
+    val rank: HofEntryDto? = null,
+    val level: HofEntryDto? = null,
 )
 
 @Serializable

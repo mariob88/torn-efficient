@@ -128,6 +128,10 @@ data class BankInfo(
 data class HofInfo(
     val attacks: Long,
     val defends: Long,
+    /** Hall-of-fame placement (1 = best) on the battle-stats, rank and level boards. */
+    val battleStatsPosition: Long? = null,
+    val rankPosition: Long? = null,
+    val levelPosition: Long? = null,
 )
 
 data class TravelInfo(

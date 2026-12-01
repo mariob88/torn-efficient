@@ -96,6 +96,19 @@ fun BattleStatsCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                val positions = listOfNotNull(
+                    it.battleStatsPosition?.let { rank -> "Battle stats #${Formatting.number(rank)}" },
+                    it.rankPosition?.let { rank -> "Rank #${Formatting.number(rank)}" },
+                    it.levelPosition?.let { rank -> "Level #${Formatting.number(rank)}" },
+                )
+                if (positions.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        positions.joinToString(" · "),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
     }

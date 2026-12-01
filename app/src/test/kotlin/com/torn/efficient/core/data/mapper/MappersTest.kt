@@ -85,7 +85,13 @@ class MappersTest {
                 end = null,
             ),
             bank = BankInfo(amount = 1000, profit = 50, until = 9000, interestRate = 48.5),
-            hof = HofInfo(attacks = 1131, defends = 39),
+            hof = HofInfo(
+                attacks = 1131,
+                defends = 39,
+                battleStatsPosition = 92224,
+                rankPosition = 88989,
+                levelPosition = 98844,
+            ),
             lastUpdated = 12345L,
         )
         val entity = status.toEntity()
@@ -104,6 +110,9 @@ class MappersTest {
         assertEquals("ODYSSEY", entity.warOpponent)
         assertEquals(1000L, entity.bankAmount)
         assertEquals(1131L, entity.hofAttacks)
+        assertEquals(92224L, entity.hofBattleStatsPosition)
+        assertEquals(88989L, entity.hofRankPosition)
+        assertEquals(98844L, entity.hofLevelPosition)
 
         val roundTrip = entity.toDomain()
         assertEquals(status, roundTrip)
