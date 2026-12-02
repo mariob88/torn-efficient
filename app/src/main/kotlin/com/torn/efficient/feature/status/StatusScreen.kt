@@ -401,12 +401,14 @@ private fun DetentionBanner(
                     color = MaterialTheme.colorScheme.error,
                 )
                 Text(detention.status, style = MaterialTheme.typography.bodyMedium)
-                Formatting.countdownFrom(detention.releaseAt, nowMs)?.let {
-                    Text(
-                        "Released in $it",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                detention.releaseAt?.let { releaseAt ->
+                    Formatting.countdownFrom(releaseAt, nowMs)?.let { left ->
+                        Text(
+                            "Released in $left · ${Formatting.dateTime(releaseAt, nowMs)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

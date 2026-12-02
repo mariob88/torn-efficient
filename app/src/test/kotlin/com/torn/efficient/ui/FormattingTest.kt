@@ -3,6 +3,10 @@ package com.torn.efficient.ui
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
 
 class FormattingTest {
 
@@ -65,4 +69,32 @@ class FormattingTest {
         assertEquals(0, Formatting.percent(5, 0))
         assertEquals(100, Formatting.percent(10, 10))
     }
+
+    @Test
+    fun `dateTime names the day relative to now`() {
+        val now = local(2026, Calendar.DECEMBER, 2, 12, 0) * 1000L
+        assertEquals("Today 03:44", Formatting.dateTime(local(2026, Calendar.DECEMBER, 2, 3, 44), now))
+        assertEquals("Tomorrow 03:44", Formatting.dateTime(local(2026, Calendar.DECEMBER, 3, 3, 44), now))
+        assertEquals("Yesterday 23:10", Formatting.dateTime(local(2026, Calendar.DECEMBER, 1, 23, 10), now))
+    }
+
+    @Test
+    fun `dateTime shows a date for other days and adds the year when it differs`() {
+        val now = local(2026, Calendar.DECEMBER, 2, 12, 0) * 1000L
+        val sameYear = local(2026, Calendar.DECEMBER, 20, 9, 5)
+        val nextYear = local(2027, Calendar.JANUARY, 4, 9, 5)
+
+        assertEquals(format("d MMM HH:mm", sameYear), Formatting.dateTime(sameYear, now))
+        assertEquals(format("d MMM yyyy HH:mm", nextYear), Formatting.dateTime(nextYear, now))
+    }
+
+    /** Epoch seconds for a wall-clock time in the device's default zone. */
+    private fun local(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
+        Calendar.getInstance().apply {
+            clear()
+            set(year, month, day, hour, minute, 0)
+        }.timeInMillis / 1000L
+
+    private fun format(pattern: String, epochSeconds: Long): String =
+        SimpleDateFormat(pattern, Locale.getDefault()).format(Date(epochSeconds * 1000L))
 }

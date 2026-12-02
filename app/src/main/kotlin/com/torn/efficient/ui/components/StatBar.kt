@@ -84,7 +84,7 @@ fun StatBar(
                     )
                     Spacer(Modifier.weight(1f))
                     Text(
-                        "→ ${Formatting.clock(fillAt)}",
+                        "→ ${Formatting.dateTime(fillAt, nowMs)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = color,
                     )

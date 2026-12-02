@@ -201,7 +201,7 @@ private fun TravelCard(status: UserStatus, nowMs: Long) {
         )
         Spacer(Modifier.height(14.dp))
         InfoLine("Time left", Formatting.duration(leftMs / 1000L))
-        InfoLine("Arrives", Formatting.clock(arrival))
+        InfoLine("Arrives", Formatting.dateTime(arrival, nowMs))
     }
 }
 
@@ -281,7 +281,7 @@ private fun FactionCard(status: UserStatus, nowMs: Long) {
             war.end != null -> InfoLine("Status", "Finished")
             start != null && start * 1000L > nowMs -> {
                 InfoLine("Starts in", Formatting.countdownFrom(start, nowMs) ?: "soon")
-                InfoLine("Start", Formatting.clock(start))
+                InfoLine("Start", Formatting.dateTime(start, nowMs))
             }
             else -> {
                 InfoLine(
@@ -319,7 +319,7 @@ private fun BankCard(status: UserStatus, nowMs: Long) {
         bank.interestRate?.let { InfoLine("Interest", "$it%") }
         bank.until?.let { until ->
             InfoLine("Matures in", Formatting.countdownFrom(until, nowMs) ?: "now")
-            InfoLine("Matures at", Formatting.clock(until))
+            InfoLine("Matures at", Formatting.dateTime(until, nowMs))
         }
     }
 }
@@ -425,7 +425,7 @@ private fun TimerLine(row: TimerRow, nowMs: Long) {
                 color = TimerColor,
             )
             Text(
-                "→ ${Formatting.clock(row.until)}",
+                "→ ${Formatting.dateTime(row.until, nowMs)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
