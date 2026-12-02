@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Same rationale as backup_rules.xml: Keystore-encrypted preferences cannot be
+  decrypted after a restore, so keep them out of cloud backup and device-to-device
+  transfer.
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="torn_secure_prefs.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="torn_secure_prefs.xml" />
+    </device-transfer>
+</data-extraction-rules>
