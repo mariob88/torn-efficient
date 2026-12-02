@@ -54,7 +54,8 @@ class SessionViewModel(
         val trimmed = key.trim()
         if (trimmed.isEmpty()) return
         settings.saveKey(trimmed)
-        _state.update { it.copy(hasKey = true, maskedKey = mask(trimmed), message = "Key saved.") }
+        refreshLocal() // New key: validity resets to "not verified".
+        _state.update { it.copy(message = "Key saved.") }
         // Kick off an immediate refresh so the status screen populates without waiting.
         RefreshScheduler.refreshNow(context)
         validate()
