@@ -2,7 +2,6 @@ package com.torn.efficient.feature.session
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.torn.efficient.core.api.InvalidKeyException
 import com.torn.efficient.core.api.NetworkException
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.notif.RefreshScheduler
@@ -100,8 +99,7 @@ class SessionViewModel(
     private fun describeValidationFailure(error: Throwable): String =
         when (error) {
             is NetworkException -> "Couldn't reach Torn. Your key is saved — verify again when you're back online."
-            is InvalidKeyException -> "Key was rejected by Torn."
-            else -> "Couldn't verify the key (${error.message ?: "unknown error"}). It remains saved."
+            else -> "Couldn't verify the key. It remains saved — try again later."
         }
 
     private fun mask(key: String?): String {
