@@ -55,8 +55,8 @@ import com.torn.efficient.ui.theme.TravelColor
 import kotlinx.coroutines.launch
 
 /**
- * The sliding secondary-status boxes: Travel, Job, Cooldowns, Faction and the
- * city bank. A snap fling gives the carousel its Jetcaster feel; the arrow
+ * The sliding secondary-status boxes: Travel, Cooldowns, Faction, City bank and
+ * the job. A snap fling gives the carousel its Jetcaster feel; the arrow
  * controls keep it usable with a mouse, where Android does not drag-scroll.
  */
 @Composable
@@ -119,10 +119,10 @@ fun SecondaryCards(
             flingBehavior = rememberSnapFlingBehavior(listState),
         ) {
             item { TravelCard(status, nowMs) }
-            item { JobCard(status.job) }
             item { CooldownsCard(status, nowMs) }
             item { FactionCard(status, nowMs) }
             item { BankCard(status, nowMs) }
+            item { JobCard(status.job) }
         }
     }
 }
