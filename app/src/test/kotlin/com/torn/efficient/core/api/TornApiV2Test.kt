@@ -372,6 +372,53 @@ class TornApiV2Test {
     }
 
     @Test
+    fun `validateKey returns false when the API rejects the key`() = runTest {
+        val json = """{"error": {"code": 2, "error": "Incorrect key"}}"""
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        try {
+            val api = TornApiV2(
+                keyProvider = { "bad" },
+                governor = governor,
+                scope = scope,
+                client = mockClient(json),
+            )
+            assertEquals(false, api.validateKey())
+        } finally {
+            governor.stop()
+        }
+    }
+
+    @Test
+    fun `validateKey propagates a network failure as NetworkException`() = runTest {
+        // Contract callers (e.g. SessionViewModel) rely on: only an explicit
+        // key rejection is a `false` — transport failures surface as
+        // `NetworkException` so the caller can show a retry-able message
+        // instead of treating the key as invalid.
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        try {
+            val api = TornApiV2(
+                keyProvider = { "k" },
+                governor = governor,
+                scope = scope,
+                client = HttpClient(MockEngine) {
+                    engine {
+                        addHandler { throw java.io.IOException("no route to host") }
+                    }
+                },
+            )
+            val result = runCatching { api.validateKey() }
+            assertTrue(result.isFailure)
+            assertTrue(result.exceptionOrNull() is NetworkException)
+        } finally {
+            governor.stop()
+        }
+    }
+
+    @Test
     fun `throws InvalidKeyException when no key is configured`() = runTest {
         val scope = backgroundScope
         val governor = newGovernor(scope)
