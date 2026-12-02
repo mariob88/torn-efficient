@@ -2,6 +2,7 @@ package com.torn.efficient.core.api
 
 import com.torn.efficient.core.model.TornEvent
 import com.torn.efficient.core.model.UserStatus
+import com.torn.efficient.core.model.WarInfo
 
 /**
  * The single Torn API surface used by repositories. All calls go through the
@@ -9,8 +10,21 @@ import com.torn.efficient.core.model.UserStatus
  */
 interface TornApi {
 
-    /** Combined status snapshot (basic + bars + cooldowns + travel + job) in ONE call. */
+    /**
+     * Combined status snapshot (basic, bars, travel, job, money, job points,
+     * work stats, cooldowns, education, battle stats, organized crimes, faction
+     * and hall-of-fame ranks) in ONE call.
+     */
     suspend fun getStatus(): UserStatus
+
+    /**
+     * The faction's active or next ranked war, if any.
+     * @param factionId the player's faction — used to tell "our" side from the opponent.
+     */
+    suspend fun getRankedWar(factionId: Long): WarInfo?
+
+    /** Course id → course name for education display (in-memory cached). */
+    suspend fun getEducationCourseNames(): Map<Int, String>
 
     /**
      * Recent events, newest first.

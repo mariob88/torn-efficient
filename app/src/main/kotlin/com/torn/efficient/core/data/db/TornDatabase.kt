@@ -12,7 +12,7 @@ import androidx.room.RoomDatabase
         ChainTargetEntity::class,
         ChainStateEntity::class,
     ],
-    version = 1,
+    version = 3,
     exportSchema = false,
 )
 abstract class TornDatabase : RoomDatabase() {

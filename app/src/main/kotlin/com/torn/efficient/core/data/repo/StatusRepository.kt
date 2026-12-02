@@ -11,6 +11,11 @@ import kotlinx.coroutines.flow.map
 /**
  * Cache is the source of truth for the UI (pitfall rule #1/#5): screens observe
  * Room and render instantly; [refresh] updates the cache in the background.
+ *
+ * A refresh makes one combined `user` call, then two optional enrichment calls:
+ * the faction's ranked war (needs a faction id) and the education course name
+ * (needs a course id). Both are best-effort — a missing selection or a failed
+ * call leaves those cards hidden instead of failing the whole snapshot.
  */
 class StatusRepository(
     private val api: TornApi,
@@ -22,8 +27,26 @@ class StatusRepository(
 
     /** Fetch a fresh snapshot and write through to cache. */
     suspend fun refresh(): Result<UserStatus> = runCatching {
-        val status = api.getStatus()
+        val base = api.getStatus()
+        // On a cold start, render the core snapshot immediately: enrichment
+        // (war, education name) costs extra calls and must not delay first paint.
+        // Warm refreshes keep the previous cache visible until enrichment lands.
+        if (dao.get() == null) dao.upsert(base.toEntity())
+        val status = enrich(base)
         dao.upsert(status.toEntity())
         status
+    }
+
+    private suspend fun enrich(status: UserStatus): UserStatus {
+        val war = status.faction?.id?.let { factionId ->
+            runCatching { api.getRankedWar(factionId) }.getOrNull()
+        }
+        val courseName = status.education?.courseId?.let { courseId ->
+            runCatching { api.getEducationCourseNames()[courseId] }.getOrNull()
+        }
+        return status.copy(
+            war = war,
+            education = status.education?.copy(courseName = courseName),
+        )
     }
 }

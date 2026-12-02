@@ -19,6 +19,9 @@ class SettingsRepository(
 
     val hasKey: Boolean get() = !secure.apiKey.isNullOrBlank()
 
+    /** False when the device Keystore is unusable and the key is session-only. */
+    val secureStorageAvailable: Boolean get() = secure.isAvailable
+
     fun apiKey(): String? = secure.apiKey
 
     fun saveKey(key: String) {

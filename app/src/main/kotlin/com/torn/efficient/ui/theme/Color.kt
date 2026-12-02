@@ -18,3 +18,11 @@ val EnergyColor = Color(0xFFE0A100)
 val NerveColor = Color(0xFF8E44AD)
 val HealthColor = Color(0xFF2E7D32)
 val HappyColor = Color(0xFFF06292)
+
+// Accents for the secondary status cards (job / travel / timers / faction).
+val JobColor = Color(0xFF5C9CE6)
+val TravelColor = Color(0xFF4DB6AC)
+val TimerColor = Color(0xFFE0A100)
+val FactionColor = Color(0xFFEF5350)
+val BattleColor = Color(0xFFAB47BC)
+val BankColor = Color(0xFF66BB6A)

@@ -27,6 +27,15 @@ data class UserStatus(
     val nerveSecondsPerPoint: Int,
     val job: JobInfo?,
     val travel: TravelInfo?,
+    /** All optional blocks are null when the key lacks access or the API omits them. */
+    val cooldowns: Cooldowns? = null,
+    val education: EducationInfo? = null,
+    val battleStats: BattleStats? = null,
+    val organizedCrime: OrganizedCrimeInfo? = null,
+    val faction: FactionInfo? = null,
+    val war: WarInfo? = null,
+    val bank: BankInfo? = null,
+    val hof: HofInfo? = null,
     /** Wall-clock ms when this snapshot was fetched (cache timestamp). */
     val lastUpdated: Long,
 )
@@ -35,6 +44,94 @@ data class JobInfo(
     val name: String?,
     /** Job position (e.g. "Major" in the Army) — also used as the player's rank. */
     val position: String?,
+    /** Points earned in the current job (v2 `jobpoints.jobs[job.name]`). */
+    val points: Int? = null,
+    val workStats: WorkStats? = null,
+)
+
+data class WorkStats(
+    val endurance: Int,
+    val intelligence: Int,
+    val manualLabor: Int,
+    val total: Int,
+)
+
+/** Active cooldowns as epoch seconds (already converted from the API's remaining seconds). */
+data class Cooldowns(
+    val drugUntil: Long? = null,
+    val medicalUntil: Long? = null,
+    val boosterUntil: Long? = null,
+)
+
+data class EducationInfo(
+    val courseId: Int?,
+    /** Resolved lazily via `v2/torn/education`; null falls back to the course id. */
+    val courseName: String? = null,
+    /** Epoch seconds when the course completes. */
+    val until: Long? = null,
+)
+
+data class BattleStat(
+    val value: Long,
+    /** Net percentage modifier currently applied (e.g. -20 from drugs). */
+    val modifier: Int = 0,
+)
+
+data class BattleStats(
+    val strength: BattleStat,
+    val defense: BattleStat,
+    val speed: BattleStat,
+    val dexterity: BattleStat,
+    val total: Long,
+) {
+    fun all(): List<BattleStat> = listOf(strength, defense, speed, dexterity)
+}
+
+data class OrganizedCrimeInfo(
+    val name: String,
+    val difficulty: Int,
+    val status: String,
+    /** Epoch seconds when the crime is ready to execute, if planned. */
+    val readyAt: Long? = null,
+    /** Epoch seconds when the recruiting window closes. */
+    val expiresAt: Long? = null,
+)
+
+data class FactionInfo(
+    val id: Long,
+    val name: String,
+    val tag: String?,
+    val position: String?,
+)
+
+/** The faction's active or next ranked war. */
+data class WarInfo(
+    val opponentName: String?,
+    val mode: String?,
+    val ourScore: Long,
+    val theirScore: Long,
+    val target: Long?,
+    /** Epoch seconds; may be in the future (war scheduled but not started). */
+    val start: Long?,
+    /** Epoch seconds; null while the war is still running. */
+    val end: Long?,
+)
+
+data class BankInfo(
+    val amount: Long,
+    val profit: Long,
+    /** Epoch seconds when the investment matures. */
+    val until: Long?,
+    val interestRate: Double?,
+)
+
+data class HofInfo(
+    val attacks: Long,
+    val defends: Long,
+    /** Hall-of-fame placement (1 = best) on the battle-stats, rank and level boards. */
+    val battleStatsPosition: Long? = null,
+    val rankPosition: Long? = null,
+    val levelPosition: Long? = null,
 )
 
 data class TravelInfo(

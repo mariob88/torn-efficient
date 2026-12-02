@@ -16,6 +16,7 @@ data class SessionUiState(
     val validating: Boolean = false,
     val lastValidatedAt: Long = 0,
     val message: String? = null,
+    val secureStorageAvailable: Boolean = true,
 )
 
 class SessionViewModel(
@@ -42,6 +43,7 @@ class SessionViewModel(
                 maskedKey = mask(settings.apiKey()),
                 validity = settings.keyValid,
                 lastValidatedAt = settings.lastValidatedAt,
+                secureStorageAvailable = settings.secureStorageAvailable,
             )
         }
     }

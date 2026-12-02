@@ -2,10 +2,20 @@ package com.torn.efficient.core.data.mapper
 
 import com.torn.efficient.core.data.db.EventEntity
 import com.torn.efficient.core.data.db.StatusEntity
+import com.torn.efficient.core.model.BankInfo
+import com.torn.efficient.core.model.BattleStat
+import com.torn.efficient.core.model.BattleStats
+import com.torn.efficient.core.model.Cooldowns
+import com.torn.efficient.core.model.EducationInfo
+import com.torn.efficient.core.model.FactionInfo
+import com.torn.efficient.core.model.HofInfo
 import com.torn.efficient.core.model.JobInfo
+import com.torn.efficient.core.model.OrganizedCrimeInfo
 import com.torn.efficient.core.model.TornEvent
 import com.torn.efficient.core.model.TravelInfo
 import com.torn.efficient.core.model.UserStatus
+import com.torn.efficient.core.model.WarInfo
+import com.torn.efficient.core.model.WorkStats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -32,8 +42,56 @@ class MappersTest {
             maxHappy = 100,
             energySecondsPerPoint = 300,
             nerveSecondsPerPoint = 1800,
-            job = JobInfo(name = "Courier", position = "Major"),
+            job = JobInfo(
+                name = "Courier",
+                position = "Major",
+                points = 12,
+                workStats = WorkStats(
+                    endurance = 10,
+                    intelligence = 20,
+                    manualLabor = 30,
+                    total = 60,
+                ),
+            ),
             travel = TravelInfo(destination = "Los Santos", departed = 100, arrived = 200),
+            cooldowns = Cooldowns(drugUntil = 1000, medicalUntil = null, boosterUntil = 2000),
+            education = EducationInfo(
+                courseId = 16,
+                courseName = "Ancient Japanese History",
+                until = 5000,
+            ),
+            battleStats = BattleStats(
+                strength = BattleStat(100, -20),
+                defense = BattleStat(90, 0),
+                speed = BattleStat(80, 5),
+                dexterity = BattleStat(70, 0),
+                total = 340,
+            ),
+            organizedCrime = OrganizedCrimeInfo(
+                name = "Honey Trap",
+                difficulty = 5,
+                status = "Recruiting",
+                readyAt = 6000,
+                expiresAt = 7000,
+            ),
+            faction = FactionInfo(id = 49319, name = "Reprisal", tag = "RPSL", position = "Cadre"),
+            war = WarInfo(
+                opponentName = "ODYSSEY",
+                mode = "Tug of War",
+                ourScore = 10,
+                theirScore = 20,
+                target = 6800,
+                start = 8000,
+                end = null,
+            ),
+            bank = BankInfo(amount = 1000, profit = 50, until = 9000, interestRate = 48.5),
+            hof = HofInfo(
+                attacks = 1131,
+                defends = 39,
+                battleStatsPosition = 92224,
+                rankPosition = 88989,
+                levelPosition = 98844,
+            ),
             lastUpdated = 12345L,
         )
         val entity = status.toEntity()
@@ -41,6 +99,20 @@ class MappersTest {
         assertEquals("Zoe", entity.name)
         assertEquals("Courier", entity.jobName)
         assertEquals("Los Santos", entity.travelDestination)
+        assertEquals(12, entity.jobPoints)
+        assertEquals(60, entity.workTotal)
+        assertEquals(1000L, entity.drugUntil)
+        assertEquals("Ancient Japanese History", entity.educationCourseName)
+        assertEquals(100L, entity.battleStrength)
+        assertEquals(-20, entity.battleStrengthModifier)
+        assertEquals("Honey Trap", entity.ocName)
+        assertEquals(49319L, entity.factionId)
+        assertEquals("ODYSSEY", entity.warOpponent)
+        assertEquals(1000L, entity.bankAmount)
+        assertEquals(1131L, entity.hofAttacks)
+        assertEquals(92224L, entity.hofBattleStatsPosition)
+        assertEquals(88989L, entity.hofRankPosition)
+        assertEquals(98844L, entity.hofLevelPosition)
 
         val roundTrip = entity.toDomain()
         assertEquals(status, roundTrip)
@@ -66,7 +138,16 @@ class MappersTest {
         val entity = status.toEntity()
         assertNull(entity.jobName)
         assertNull(entity.travelDestination)
-        assertNull(entity.toDomain().job)
-        assertNull(entity.toDomain().travel)
+        val roundTrip = entity.toDomain()
+        assertNull(roundTrip.job)
+        assertNull(roundTrip.travel)
+        assertNull(roundTrip.cooldowns)
+        assertNull(roundTrip.education)
+        assertNull(roundTrip.battleStats)
+        assertNull(roundTrip.organizedCrime)
+        assertNull(roundTrip.faction)
+        assertNull(roundTrip.war)
+        assertNull(roundTrip.bank)
+        assertNull(roundTrip.hof)
     }
 }

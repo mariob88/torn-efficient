@@ -1,7 +1,11 @@
 package com.torn.efficient.ui
 
 import java.text.NumberFormat
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
 /** Local formatting helpers (no network, no state). */
@@ -27,13 +31,25 @@ object Formatting {
         val target = epochSeconds ?: return null
         val diffMs = target * 1000L - nowMs
         if (diffMs < 0) return null
-        val totalSeconds = diffMs / 1000
-        val h = TimeUnit.MILLISECONDS.toHours(diffMs)
-        val m = TimeUnit.MILLISECONDS.toMinutes(diffMs) % 60
-        val s = TimeUnit.MILLISECONDS.toSeconds(diffMs) % 60
-        return if (h > 0) "${h}h ${m}m"
-        else if (m > 0) "${m}m ${s}s"
-        else "${s}s"
+        return duration(diffMs / 1000L)
+    }
+
+    /**
+     * Compact duration for a span of seconds: "13d 5h", "3h 32m", "2m 5s", "45s".
+     * Two units at most — enough for a countdown, short enough for a bar label.
+     */
+    fun duration(seconds: Long): String {
+        val s = seconds.coerceAtLeast(0)
+        val d = s / 86_400
+        val h = (s % 86_400) / 3_600
+        val m = (s % 3_600) / 60
+        val sec = s % 60
+        return when {
+            d > 0 -> "${d}d ${h}h"
+            h > 0 -> "${h}h ${m}m"
+            m > 0 -> "${m}m ${sec}s"
+            else -> "${sec}s"
+        }
     }
 
     /** Relative "x ago" for event timestamps. */
@@ -51,7 +67,38 @@ object Formatting {
 
     /** Clock time for a timestamp (local device zone). */
     fun clock(epochSeconds: Long): String {
-        val sdf = java.text.SimpleDateFormat("HH:mm", Locale.getDefault())
-        return sdf.format(java.util.Date(epochSeconds * 1000L))
+        val sdf = SimpleDateFormat("HH:mm", Locale.getDefault())
+        return sdf.format(Date(epochSeconds * 1000L))
     }
+
+    /**
+     * Date and time for a timestamp (local device zone), never a bare hour:
+     * "Today 03:44", "Tomorrow 03:44", "Yesterday 21:10", "4 Dec 03:44",
+     * with the year added when it differs from [nowMs]'s year.
+     */
+    fun dateTime(epochSeconds: Long, nowMs: Long): String {
+        val zone = TimeZone.getDefault()
+        val target = Calendar.getInstance(zone).apply { timeInMillis = epochSeconds * 1000L }
+        val now = Calendar.getInstance(zone).apply { timeInMillis = nowMs }
+        val time = clock(epochSeconds)
+        val day = when {
+            sameDay(target, now) -> "Today"
+            sameDay(target, dayFrom(now, 1)) -> "Tomorrow"
+            sameDay(target, dayFrom(now, -1)) -> "Yesterday"
+            else -> null
+        }
+        if (day != null) return "$day $time"
+        val pattern =
+            if (target.get(Calendar.YEAR) == now.get(Calendar.YEAR)) "d MMM HH:mm"
+            else "d MMM yyyy HH:mm"
+        return SimpleDateFormat(pattern, Locale.getDefault()).format(target.time)
+    }
+
+    private fun dayFrom(now: Calendar, offset: Int): Calendar =
+        (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, offset) }
+
+    private fun sameDay(a: Calendar, b: Calendar): Boolean =
+        a.get(Calendar.ERA) == b.get(Calendar.ERA) &&
+            a.get(Calendar.YEAR) == b.get(Calendar.YEAR) &&
+            a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
 }

@@ -42,12 +42,20 @@ app/src/main/kotlin/com/torn/efficient/
     notif/                   Local notifications + WorkManager refresh
     di/                      ServiceContainer (manual DI, no Hilt)
   feature/
-    status/                  Quick status (energy/nerve/health, money, job, travel)
+    status/                  Live status: animated bars, sliding job/travel/cooldown/
+                             faction/bank cards, battle stats
     events/                  Recent events feed (cursor deltas)
     chaining/                Chaining targets + live chain counter (P1)
-    session/                 API key entry + validation (Android Keystore-backed)
+    session/                 API key entry + validation (Android Keystore-backed, self-healing)
   ui/                        Theme (dark mode day one), shared components, tab shell
 ```
+
+**API key storage:** `EncryptedSharedPreferences` with an Android Keystore master key.
+The prefs file is excluded from Auto Backup and device transfer (its ciphertext is
+useless without the Keystore key). If the Keystore key no longer matches the stored
+data — an OS update, a restore, or a ROM whose Keystore is unusable — the stale file
+and key alias are discarded and recreated instead of crashing at launch; when the
+Keystore cannot work at all, the key is kept in memory for the session and the UI says so.
 
 **Rules honoured** (see `docs/performance-pitfalls.md`): one API client with
 priority + in-flight coalescing + batching; a client-side rate governor; event-driven

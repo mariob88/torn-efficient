@@ -91,9 +91,22 @@ fun SessionScreen(
             Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
+        if (!state.secureStorageAvailable) {
+            Text(
+                "Secure storage is unavailable on this device. The API key will be kept " +
+                    "only until the app closes.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+
         Text(
-            "Your key is stored encrypted with your device's Android Keystore — it is never " +
-                "sent anywhere except api.torn.com and never written to plain storage.",
+            if (state.secureStorageAvailable) {
+                "Your key is stored encrypted with your device's Android Keystore — it is never " +
+                    "sent anywhere except api.torn.com and never written to plain storage."
+            } else {
+                "The API key is kept in memory only on this device and will be lost when the app closes."
+            },
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

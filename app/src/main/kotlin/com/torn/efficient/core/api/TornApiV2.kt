@@ -3,16 +3,38 @@ package com.torn.efficient.core.api
 import com.torn.efficient.core.api.model.ApiErrorDto
 import com.torn.efficient.core.api.model.BarDto
 import com.torn.efficient.core.api.model.BarsDto
+import com.torn.efficient.core.api.model.BattleStatDto
+import com.torn.efficient.core.api.model.BattleStatsDto
+import com.torn.efficient.core.api.model.CityBankDto
+import com.torn.efficient.core.api.model.CooldownsDto
+import com.torn.efficient.core.api.model.EducationCoursesDto
+import com.torn.efficient.core.api.model.EducationDto
 import com.torn.efficient.core.api.model.EventsDto
+import com.torn.efficient.core.api.model.FactionDto
+import com.torn.efficient.core.api.model.HofDto
 import com.torn.efficient.core.api.model.JobDto
+import com.torn.efficient.core.api.model.OrganizedCrimeDto
 import com.torn.efficient.core.api.model.ProfileDto
+import com.torn.efficient.core.api.model.RankedWarDto
+import com.torn.efficient.core.api.model.RankedWarsDto
 import com.torn.efficient.core.api.model.TravelDto
 import com.torn.efficient.core.api.model.UserStatusDto
+import com.torn.efficient.core.api.model.WorkStatsDto
+import com.torn.efficient.core.model.BankInfo
+import com.torn.efficient.core.model.BattleStat
+import com.torn.efficient.core.model.BattleStats
+import com.torn.efficient.core.model.Cooldowns
+import com.torn.efficient.core.model.EducationInfo
+import com.torn.efficient.core.model.FactionInfo
 import com.torn.efficient.core.model.GameRules
+import com.torn.efficient.core.model.HofInfo
 import com.torn.efficient.core.model.JobInfo
+import com.torn.efficient.core.model.OrganizedCrimeInfo
 import com.torn.efficient.core.model.TornEvent
 import com.torn.efficient.core.model.TravelInfo
 import com.torn.efficient.core.model.UserStatus
+import com.torn.efficient.core.model.WarInfo
+import com.torn.efficient.core.model.WorkStats
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -26,17 +48,24 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CoroutineScope
+import java.util.Locale
 
 /**
  * Torn API **v2** client (multi-select `user` endpoint) — the batching-friendly,
  * read-centric API. Every request is funnelled through a single [RateGovernor].
  *
- * A single `getStatus` call requests `basic,bars,travel,job,money` and maps the
- * response back to [UserStatus]. Bar **caps** come from the live API
- * (`bars.*.maximum`, chain `max`) — the real values depend on level, donator
- * status, property and modifiers — so [GameRules] figures are only a fallback
- * when the API omits a bar. Regen is derived from each bar's
- * `interval/increment` (seconds per point) with [GameRules] as a fallback.
+ * A single `getStatus` call requests every user block the status screen needs
+ * (`basic,bars,travel,job,money,jobpoints,workstats,cooldowns,education,
+ * battlestats,organizedcrimes,faction,hof`) and maps the response back to
+ * [UserStatus]. Bar **caps** come from the live API (`bars.*.maximum`, chain
+ * `max`) — the real values depend on level, donator status, property and
+ * modifiers — so [GameRules] figures are only a fallback when the API omits a
+ * bar. Regen is derived from each bar's `interval/increment` (seconds per point)
+ * with [GameRules] as a fallback.
+ *
+ * Ranked-war state and education course names live behind separate endpoints;
+ * [StatusRepository][com.torn.efficient.core.data.repo.StatusRepository]
+ * orchestrates those two optional calls and merges them into the snapshot.
  *
  * The API key is read lazily from [keyProvider] so a key change takes effect
  * without rebuilding the client. The key is never logged or persisted here.
@@ -48,16 +77,57 @@ class TornApiV2(
     private val client: HttpClient = defaultClient(),
 ) : TornApi {
 
+    /** Course id → name; the reference list is static, so one fetch per process is enough. */
+    @Volatile
+    private var educationCourseNames: Map<Int, String>? = null
+
     override suspend fun getStatus(): UserStatus = governor.call(ApiPriority.USER, key = "status") {
         val json = request(
             path = "user",
             parameters = mapOf(
-                "selections" to "basic,bars,travel,job,money",
+                "selections" to STATUS_SELECTIONS,
                 "comment" to "torn-efficient",
             ),
         )
         val dto = TornJson.decodeFromString<UserStatusDto>(json)
         dto.toDomain()
+    }
+
+    override suspend fun getRankedWar(factionId: Long): WarInfo? =
+        governor.call(ApiPriority.COOLDOWN, key = "rankedwar:$factionId") {
+            val json = request(
+                path = "faction",
+                parameters = mapOf(
+                    "selections" to "rankedwars",
+                    "comment" to "torn-efficient",
+                ),
+            )
+            val dto = TornJson.decodeFromString<RankedWarsDto>(json)
+            // `end == 0` means running or scheduled; finished wars are history.
+            dto.rankedwars.orEmpty()
+                .filter { (it.end ?: 0L) == 0L }
+                .minByOrNull { it.start ?: Long.MAX_VALUE }
+                ?.toDomain(factionId)
+        }
+
+    override suspend fun getEducationCourseNames(): Map<Int, String> {
+        educationCourseNames?.let { return it }
+        return governor.call(ApiPriority.BACKGROUND, key = "education:courses") {
+            educationCourseNames ?: run {
+                val json = request("torn/education", mapOf("comment" to "torn-efficient"))
+                val dto = TornJson.decodeFromString<EducationCoursesDto>(json)
+                val names = dto.education.orEmpty()
+                    .flatMap { it.courses.orEmpty() }
+                    .mapNotNull { course ->
+                        val id = course.id ?: return@mapNotNull null
+                        val name = course.name ?: return@mapNotNull null
+                        id to name
+                    }
+                    .toMap()
+                if (names.isNotEmpty()) educationCourseNames = names
+                names
+            }
+        }
     }
 
     override suspend fun getEvents(from: Long?, limit: Int): List<TornEvent> =
@@ -144,13 +214,19 @@ class TornApiV2(
         val profile = profile ?: ProfileDto()
         val bars = bars ?: BarsDto()
         val level = profile.level ?: 1
-        val job = job?.toDomain()
+        val nowMs = System.currentTimeMillis()
+        val work = workstats?.toDomain()
+        val jobName = job?.name
+        val jobInfo = job?.toDomain(
+            points = jobName?.let { jobpoints?.jobs?.get(it.lowercase(Locale.ROOT)) },
+            workStats = work,
+        )
         return UserStatus(
             playerId = profile.id ?: 0L,
             name = profile.name ?: "Unknown",
             level = level,
             // v2 `profile` has no rank field; the closest is the job position.
-            rank = job?.position,
+            rank = jobInfo?.position,
             status = profile.status?.description,
             energy = bars.energy?.current ?: 0,
             nerve = bars.nerve?.current ?: 0,
@@ -164,9 +240,18 @@ class TornApiV2(
             maxHappy = bars.happy?.maximum ?: GameRules.MAX_HAPPY,
             energySecondsPerPoint = secondsPerPoint(bars.energy) ?: GameRules.ENERGY_REGEN_SECONDS,
             nerveSecondsPerPoint = secondsPerPoint(bars.nerve) ?: GameRules.NERVE_REGEN_SECONDS,
-            job = job,
+            job = jobInfo,
             travel = travel?.toDomain(),
-            lastUpdated = System.currentTimeMillis(),
+            cooldowns = cooldowns?.toDomain(nowMs),
+            education = education?.toDomain(),
+            battleStats = battlestats?.toDomain(),
+            organizedCrime = organizedcrimes.toDomain(nowMs),
+            faction = faction?.toDomain(),
+            // Filled by StatusRepository from the separate faction endpoint.
+            war = null,
+            bank = money?.city_bank?.toDomain(),
+            hof = hof?.toDomain(),
+            lastUpdated = nowMs,
         )
     }
 
@@ -182,9 +267,122 @@ class TornApiV2(
         return interval / increment
     }
 
-    private fun JobDto.toDomain(): JobInfo? {
+    private fun JobDto.toDomain(points: Int?, workStats: WorkStats?): JobInfo? {
         val name = name ?: return null
-        return JobInfo(name = name, position = position)
+        return JobInfo(name = name, position = position, points = points, workStats = workStats)
+    }
+
+    private fun WorkStatsDto.toDomain(): WorkStats? {
+        val endurance = endurance ?: return null
+        val intelligence = intelligence ?: return null
+        val manualLabor = manual_labor ?: return null
+        return WorkStats(
+            endurance = endurance,
+            intelligence = intelligence,
+            manualLabor = manualLabor,
+            total = total ?: (endurance + intelligence + manualLabor),
+        )
+    }
+
+    /** `cooldowns.*` are seconds remaining — convert to epoch seconds for the UI. */
+    private fun CooldownsDto.toDomain(nowMs: Long): Cooldowns {
+        val nowSeconds = nowMs / 1000L
+        fun until(remaining: Long?): Long? =
+            remaining?.takeIf { it > 0 }?.let { nowSeconds + it }
+        return Cooldowns(
+            drugUntil = until(drug),
+            medicalUntil = until(medical),
+            boosterUntil = until(booster),
+        )
+    }
+
+    private fun EducationDto.toDomain(): EducationInfo? {
+        val current = current ?: return null
+        val id = current.id ?: return null
+        return EducationInfo(
+            courseId = id,
+            courseName = null, // resolved by the repository from `v2/torn/education`
+            until = current.until?.takeIf { it > 0 },
+        )
+    }
+
+    private fun BattleStatsDto.toDomain(): BattleStats? {
+        val strength = strength ?: return null
+        val defense = defense ?: return null
+        val speed = speed ?: return null
+        val dexterity = dexterity ?: return null
+        return BattleStats(
+            strength = strength.toStat(),
+            defense = defense.toStat(),
+            speed = speed.toStat(),
+            dexterity = dexterity.toStat(),
+            total = total ?: 0L,
+        )
+    }
+
+    private fun BattleStatDto.toStat(): BattleStat =
+        BattleStat(value = value ?: 0L, modifier = modifier ?: 0)
+
+    /**
+     * Pick the most relevant organized crime: the soonest planned/ready one,
+     * else the soonest-expiring recruiting one. Completed/expired crimes are ignored.
+     */
+    private fun List<OrganizedCrimeDto>?.toDomain(nowMs: Long): OrganizedCrimeInfo? {
+        val best = orEmpty()
+            .filter { it.name != null && it.status != "Completed" }
+            .filter { it.expired_at == null || it.expired_at * 1000L > nowMs }
+            .minByOrNull { it.ready_at ?: it.expired_at ?: Long.MAX_VALUE }
+            ?: return null
+        return OrganizedCrimeInfo(
+            name = best.name ?: return null,
+            difficulty = best.difficulty ?: 0,
+            status = best.status ?: "Unknown",
+            readyAt = best.ready_at?.takeIf { it > 0 },
+            expiresAt = best.expired_at?.takeIf { it > 0 },
+        )
+    }
+
+    private fun FactionDto.toDomain(): FactionInfo? {
+        val id = id ?: return null
+        val name = name ?: return null
+        return FactionInfo(id = id, name = name, tag = tag, position = position)
+    }
+
+    private fun CityBankDto.toDomain(): BankInfo? {
+        val amount = amount ?: return null
+        if (amount <= 0) return null
+        return BankInfo(
+            amount = amount,
+            profit = profit ?: 0L,
+            until = until?.takeIf { it > 0 },
+            interestRate = interest_rate,
+        )
+    }
+
+    private fun HofDto.toDomain(): HofInfo? {
+        val attacks = attacks?.value ?: return null
+        return HofInfo(
+            attacks = attacks,
+            defends = defends?.value ?: 0L,
+            battleStatsPosition = battle_stats?.rank?.takeIf { it > 0 },
+            rankPosition = rank?.rank?.takeIf { it > 0 },
+            levelPosition = level?.rank?.takeIf { it > 0 },
+        )
+    }
+
+    private fun RankedWarDto.toDomain(ourFactionId: Long): WarInfo? {
+        val sides = factions.orEmpty()
+        val ours = sides.firstOrNull { it.id == ourFactionId } ?: return null
+        val theirs = sides.firstOrNull { it.id != ourFactionId }
+        return WarInfo(
+            opponentName = theirs?.name,
+            mode = template?.mode,
+            ourScore = ours.score ?: 0L,
+            theirScore = theirs?.score ?: 0L,
+            target = target?.takeIf { it > 0 },
+            start = start?.takeIf { it > 0 },
+            end = end?.takeIf { it > 0 },
+        )
     }
 
     private fun TravelDto.toDomain(): TravelInfo? {
@@ -198,6 +396,11 @@ class TornApiV2(
     }
 
     companion object {
+        /** Every `user` selection the status screen renders, in one request. */
+        internal const val STATUS_SELECTIONS =
+            "basic,bars,travel,job,money,jobpoints,workstats,cooldowns," +
+                "education,battlestats,organizedcrimes,faction,hof"
+
         fun defaultClient(): HttpClient = HttpClient(OkHttp) {
             install(ContentNegotiation) { json(TornJson) }
             defaultRequest {

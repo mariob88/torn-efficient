@@ -30,6 +30,60 @@ data class StatusEntity(
     val travelDeparted: Long?,
     val travelArrived: Long?,
     val lastUpdated: Long,
+    // Job details (v2 `jobpoints` + `workstats`).
+    val jobPoints: Int? = null,
+    val workEndurance: Int? = null,
+    val workIntelligence: Int? = null,
+    val workManualLabor: Int? = null,
+    val workTotal: Int? = null,
+    // Cooldowns, already converted to epoch seconds (null = ready).
+    val drugUntil: Long? = null,
+    val medicalUntil: Long? = null,
+    val boosterUntil: Long? = null,
+    // Education.
+    val educationCourseId: Int? = null,
+    val educationCourseName: String? = null,
+    val educationUntil: Long? = null,
+    // Battle stats.
+    val battleStrength: Long? = null,
+    val battleStrengthModifier: Int? = null,
+    val battleDefense: Long? = null,
+    val battleDefenseModifier: Int? = null,
+    val battleSpeed: Long? = null,
+    val battleSpeedModifier: Int? = null,
+    val battleDexterity: Long? = null,
+    val battleDexterityModifier: Int? = null,
+    val battleTotal: Long? = null,
+    // Organized crime.
+    val ocName: String? = null,
+    val ocDifficulty: Int? = null,
+    val ocStatus: String? = null,
+    val ocReadyAt: Long? = null,
+    val ocExpiresAt: Long? = null,
+    // Faction.
+    val factionId: Long? = null,
+    val factionName: String? = null,
+    val factionTag: String? = null,
+    val factionPosition: String? = null,
+    // Ranked war (active or next).
+    val warOpponent: String? = null,
+    val warMode: String? = null,
+    val warOurScore: Long? = null,
+    val warTheirScore: Long? = null,
+    val warTarget: Long? = null,
+    val warStart: Long? = null,
+    val warEnd: Long? = null,
+    // City bank investment.
+    val bankAmount: Long? = null,
+    val bankProfit: Long? = null,
+    val bankUntil: Long? = null,
+    val bankRate: Double? = null,
+    // Hall of fame.
+    val hofAttacks: Long? = null,
+    val hofDefends: Long? = null,
+    val hofBattleStatsPosition: Long? = null,
+    val hofRankPosition: Long? = null,
+    val hofLevelPosition: Long? = null,
 ) {
     companion object {
         const val SINGLETON_ID = 1
