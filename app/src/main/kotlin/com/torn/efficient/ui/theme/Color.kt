@@ -26,3 +26,9 @@ val TimerColor = Color(0xFFE0A100)
 val FactionColor = Color(0xFFEF5350)
 val BattleColor = Color(0xFFAB47BC)
 val BankColor = Color(0xFF66BB6A)
+
+// Category accents for the events feed.
+val CombatColor = Color(0xFFEF5350)
+val HospitalColor = Color(0xFFF06292)
+val JailColor = Color(0xFFA1887F)
+val SystemColor = Color(0xFF9E9E9E)
