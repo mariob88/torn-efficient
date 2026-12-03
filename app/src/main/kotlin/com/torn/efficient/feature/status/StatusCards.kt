@@ -1,12 +1,15 @@
 package com.torn.efficient.feature.status
 
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,8 +19,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -35,14 +36,29 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.torn.efficient.core.model.JobInfo
 import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.ui.Formatting
@@ -52,12 +68,27 @@ import com.torn.efficient.ui.theme.FactionColor
 import com.torn.efficient.ui.theme.JobColor
 import com.torn.efficient.ui.theme.TimerColor
 import com.torn.efficient.ui.theme.TravelColor
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 
+private val GlanceCardWidth = 300.dp
+
+/** Distance between two card centres: slightly less than the card width, so
+ *  neighbouring cards tuck behind the current one instead of sitting apart. */
+private val GlanceCardStep = 272.dp
+
+/** How far the tucked-away edge of a neighbour card fades into the card in
+ *  front of it, so cards never cut off with a hard line. */
+private val GlanceEdgeFade = 64.dp
+
+private const val GlanceCardCount = 5
+
 /**
- * The sliding secondary-status boxes: Travel, Cooldowns, Faction, City bank and
- * the job. A snap fling gives the carousel its Jetcaster feel; the arrow
- * controls keep it usable with a mouse, where Android does not drag-scroll.
+ * The secondary-status boxes: Travel, Cooldowns, Faction, City bank and the
+ * job. They are stacked as an overlapping deck: the current card sits in front,
+ * its neighbours peek out from both sides, dimmed and slightly scaled down.
+ * Dragging (or the arrow controls) slides the deck while the cards fade
+ * between foreground and background.
  */
 @Composable
 fun SecondaryCards(
@@ -65,8 +96,35 @@ fun SecondaryCards(
     nowMs: Long,
     modifier: Modifier = Modifier,
 ) {
-    val listState = rememberLazyListState()
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    var dragOffset by remember { mutableFloatStateOf(0f) }
+    var animating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val stepPx = with(LocalDensity.current) { GlanceCardStep.toPx() }
+    val edgeFadePx = with(LocalDensity.current) { GlanceEdgeFade.toPx() }
+    val lastPage = GlanceCardCount - 1
+
+    suspend fun settleOn(targetPage: Int) {
+        if (animating) return
+        animating = true
+        animate(
+            initialValue = dragOffset,
+            targetValue = (page - targetPage) * stepPx,
+            animationSpec = tween(durationMillis = 280, easing = FastOutSlowInEasing),
+        ) { value, _ -> dragOffset = value }
+        dragOffset = 0f
+        page = targetPage
+        animating = false
+    }
+
+    val dragState = rememberDraggableState { delta ->
+        if (!animating) {
+            val pastStart = page == 0 && delta > 0f
+            val pastEnd = page == lastPage && delta < 0f
+            val next = dragOffset + if (pastStart || pastEnd) delta * 0.3f else delta
+            dragOffset = next.coerceIn(-stepPx, stepPx)
+        }
+    }
 
     Column(modifier) {
         SectionHeader(
@@ -75,14 +133,8 @@ fun SecondaryCards(
             trailing = {
                 Row {
                     IconButton(
-                        onClick = {
-                            scope.launch {
-                                listState.animateScrollToItem(
-                                    (listState.firstVisibleItemIndex - 1).coerceAtLeast(0),
-                                )
-                            }
-                        },
-                        enabled = listState.canScrollBackward,
+                        onClick = { scope.launch { settleOn(page - 1) } },
+                        enabled = !animating && page > 0,
                         modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
@@ -91,15 +143,8 @@ fun SecondaryCards(
                         )
                     }
                     IconButton(
-                        onClick = {
-                            scope.launch {
-                                val lastIndex = (listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
-                                listState.animateScrollToItem(
-                                    (listState.firstVisibleItemIndex + 1).coerceAtMost(lastIndex),
-                                )
-                            }
-                        },
-                        enabled = listState.canScrollForward,
+                        onClick = { scope.launch { settleOn(page + 1) } },
+                        enabled = !animating && page < lastPage,
                         modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
@@ -111,19 +156,83 @@ fun SecondaryCards(
             },
         )
         Spacer(Modifier.height(12.dp))
-        LazyRow(
-            state = listState,
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            flingBehavior = rememberSnapFlingBehavior(listState),
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .draggable(
+                    state = dragState,
+                    orientation = Orientation.Horizontal,
+                    onDragStopped = { velocity ->
+                        val projected = dragOffset + velocity * 0.12f
+                        val target = when {
+                            projected <= -stepPx * 0.35f -> (page + 1).coerceAtMost(lastPage)
+                            projected >= stepPx * 0.35f -> (page - 1).coerceAtLeast(0)
+                            else -> page
+                        }
+                        settleOn(target)
+                    },
+                ),
         ) {
-            item { TravelCard(status, nowMs) }
-            item { CooldownsCard(status, nowMs) }
-            item { FactionCard(status, nowMs) }
-            item { BankCard(status, nowMs) }
-            item { JobCard(status.job) }
+            for (index in (page - 1)..(page + 1)) {
+                if (index !in 0 until GlanceCardCount) continue
+                val distance = index - page
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .zIndex(if (distance == 0) 1f else 0f)
+                        .graphicsLayer {
+                            val offsetX = distance * stepPx + dragOffset
+                            val fraction = (abs(offsetX) / stepPx).coerceIn(0f, 1f)
+                            translationX = offsetX
+                            val scale = 1f - 0.06f * fraction
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = 1f - 0.5f * fraction
+                            compositingStrategy = if (distance == 0) {
+                                CompositingStrategy.Auto
+                            } else {
+                                CompositingStrategy.Offscreen
+                            }
+                        }
+                        .drawWithContent {
+                            drawContent()
+                            if (distance != 0) {
+                                val offsetX = distance * stepPx + dragOffset
+                                val fraction = (abs(offsetX) / stepPx).coerceIn(0f, 1f)
+                                val fade = edgeFadePx * fraction
+                                if (fade > 0.5f) {
+                                    val stop = (fade / size.width).coerceIn(0f, 1f)
+                                    val brush = if (distance > 0) {
+                                        Brush.horizontalGradient(
+                                            0f to Color.Transparent,
+                                            stop to Color.Black,
+                                        )
+                                    } else {
+                                        Brush.horizontalGradient(
+                                            1f - stop to Color.Black,
+                                            1f to Color.Transparent,
+                                        )
+                                    }
+                                    drawRect(brush = brush, blendMode = BlendMode.DstIn)
+                                }
+                            }
+                        },
+                ) {
+                    GlanceCard(index, status, nowMs)
+                }
+            }
         }
+    }
+}
+
+@Composable
+private fun GlanceCard(index: Int, status: UserStatus, nowMs: Long) {
+    when (index) {
+        0 -> TravelCard(status, nowMs)
+        1 -> CooldownsCard(status, nowMs)
+        2 -> FactionCard(status, nowMs)
+        3 -> BankCard(status, nowMs)
+        else -> JobCard(status.job)
     }
 }
 
@@ -336,12 +445,19 @@ private fun StatusCard(
 ) {
     Card(
         modifier = modifier
-            .width(300.dp)
+            .width(GlanceCardWidth)
             .heightIn(min = 268.dp),
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
+            // Solid equivalent of surfaceVariant at 30% over the background, so
+            // the cards behind never show through the card in front.
+            containerColor = lerp(
+                MaterialTheme.colorScheme.background,
+                MaterialTheme.colorScheme.surfaceVariant,
+                0.30f,
+            ),
         ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
     ) {
         Column(Modifier.fillMaxSize().padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
