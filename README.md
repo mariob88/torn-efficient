@@ -44,7 +44,7 @@ app/src/main/kotlin/com/torn/efficient/
   feature/
     status/                  Live status: animated bars, sliding job/travel/cooldown/
                              faction/bank cards, battle stats
-    events/                  Recent events feed (cursor deltas)
+    events/                  Formatted event feed: category cards, day grouping, slide/fade animations, cursor deltas
     chaining/                Chaining targets + live chain counter (P1)
     session/                 API key entry + validation (Android Keystore-backed, self-healing)
   ui/                        Theme (dark mode day one), shared components, tab shell
