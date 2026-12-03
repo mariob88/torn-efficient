@@ -175,12 +175,24 @@ fun SecondaryCards(
                     },
                 ),
         ) {
-            // Compose the neighbours of both the current and the target page:
-            // during a settle animation `page` only advances at the very end,
-            // so the card that should slide in next to the target must already
-            // exist while the deck is moving, not pop in afterwards.
-            val firstIndex = (minOf(page, targetPage) - 1).coerceAtLeast(0)
-            val lastIndex = (maxOf(page, targetPage) + 1).coerceAtMost(lastPage)
+            // The page that will end up in front: the animation target while
+            // settling, or the neighbour in the drag direction while a finger
+            // is down (the target is only decided on release).
+            val leadPage = if (targetPage != page) {
+                targetPage
+            } else {
+                when {
+                    dragOffset < 0f -> (page + 1).coerceAtMost(lastPage)
+                    dragOffset > 0f -> (page - 1).coerceAtLeast(0)
+                    else -> page
+                }
+            }
+            // Compose the neighbours of both the current and the leading page:
+            // `page` only advances after the slide finishes, and the drag target
+            // is unknown until release, so the card that should slide in next to
+            // the leading one must already exist while the deck is moving.
+            val firstIndex = (minOf(page, targetPage, leadPage) - 1).coerceAtLeast(0)
+            val lastIndex = (maxOf(page, targetPage, leadPage) + 1).coerceAtMost(lastPage)
             for (index in firstIndex..lastIndex) {
                 val distance = index - page
                 Box(
@@ -188,8 +200,8 @@ fun SecondaryCards(
                         .align(Alignment.TopCenter)
                         .zIndex(
                             when {
-                                index == targetPage -> 2f
-                                index == page -> 1f
+                                index == page -> 2f
+                                index == leadPage -> 1f
                                 else -> 0f
                             },
                         )
