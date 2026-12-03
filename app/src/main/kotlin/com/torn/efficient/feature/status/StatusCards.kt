@@ -97,6 +97,7 @@ fun SecondaryCards(
     modifier: Modifier = Modifier,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
+    var targetPage by remember { mutableIntStateOf(page) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var animating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -104,8 +105,9 @@ fun SecondaryCards(
     val edgeFadePx = with(LocalDensity.current) { GlanceEdgeFade.toPx() }
     val lastPage = GlanceCardCount - 1
 
-    suspend fun settleOn(targetPage: Int) {
+    suspend fun settleOn(target: Int) {
         if (animating) return
+        targetPage = target
         animating = true
         animate(
             initialValue = dragOffset,
@@ -173,13 +175,24 @@ fun SecondaryCards(
                     },
                 ),
         ) {
-            for (index in (page - 1)..(page + 1)) {
-                if (index !in 0 until GlanceCardCount) continue
+            // Compose the neighbours of both the current and the target page:
+            // during a settle animation `page` only advances at the very end,
+            // so the card that should slide in next to the target must already
+            // exist while the deck is moving, not pop in afterwards.
+            val firstIndex = (minOf(page, targetPage) - 1).coerceAtLeast(0)
+            val lastIndex = (maxOf(page, targetPage) + 1).coerceAtMost(lastPage)
+            for (index in firstIndex..lastIndex) {
                 val distance = index - page
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .zIndex(if (distance == 0) 1f else 0f)
+                        .zIndex(
+                            when {
+                                index == targetPage -> 2f
+                                index == page -> 1f
+                                else -> 0f
+                            },
+                        )
                         .graphicsLayer {
                             val offsetX = distance * stepPx + dragOffset
                             val fraction = (abs(offsetX) / stepPx).coerceIn(0f, 1f)
