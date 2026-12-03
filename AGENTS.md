@@ -22,6 +22,11 @@ Read this **before** making any change. When in doubt, ask before acting.
   ```
   ./gradlew testDebugUnitTest lintDebug
   ```
+- **On-device check — mandatory.** Before declaring development done (PR ready, or reporting a task complete):
+  - Build the debug APK: `./gradlew assembleDebug` (JDK 17).
+  - Install it on the active Waydroid instance: `adb -s 192.168.240.112:5555 install -r app/build/outputs/apk/debug/app-debug.apk`.
+  - Launch it (`am start -n com.torn.efficient/.MainActivity`), exercise the screens touched by the change (navigate with `adb shell input tap/swipe`), and verify with screenshots (`adb exec-out screencap -p`) and `logcat` for crashes.
+  - Fix any crash, error, or visual regression found there, and re-verify. "Done" is only allowed once the app works on the device.
 - Do not disable, weaken, or delete tests, lint, or CI to make a change pass.
 - The CI check (`Build and test`) is **required** for any merge; make it pass, don't bypass it.
 
