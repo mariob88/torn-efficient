@@ -94,6 +94,30 @@ object Formatting {
         return SimpleDateFormat(pattern, Locale.getDefault()).format(target.time)
     }
 
+    /** Local midnight (epoch seconds) of [epochSeconds]; used to group events by calendar day. */
+    fun dayStart(epochSeconds: Long): Long =
+        Calendar.getInstance().apply {
+            timeInMillis = epochSeconds * 1000L
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis / 1000L
+
+    /** "Today", "Yesterday", "Monday, 1 Dec" or "1 Dec 2025" for an event day header. */
+    fun dayLabel(epochSeconds: Long, nowMs: Long): String {
+        val zone = TimeZone.getDefault()
+        val target = Calendar.getInstance(zone).apply { timeInMillis = epochSeconds * 1000L }
+        val now = Calendar.getInstance(zone).apply { timeInMillis = nowMs }
+        return when {
+            sameDay(target, now) -> "Today"
+            sameDay(target, dayFrom(now, -1)) -> "Yesterday"
+            target.get(Calendar.YEAR) == now.get(Calendar.YEAR) ->
+                SimpleDateFormat("EEEE, d MMM", Locale.getDefault()).format(target.time)
+            else -> SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(target.time)
+        }
+    }
+
     private fun dayFrom(now: Calendar, offset: Int): Calendar =
         (now.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, offset) }
 
