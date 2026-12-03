@@ -104,7 +104,7 @@ class SessionViewModel(
 
     private fun mask(key: String?): String {
         if (key.isNullOrBlank()) return ""
-        return if (key.length <= 8) "•".repeat(key.length)
-        else key.take(3) + "•".repeat(key.length - 6) + key.takeLast(3)
+        // Fully masked: the key is never partially revealed in the UI.
+        return "*".repeat(key.length)
     }
 }
