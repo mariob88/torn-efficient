@@ -2,8 +2,10 @@ package com.torn.efficient.feature.session
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.torn.efficient.core.api.NetworkException
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.notif.RefreshScheduler
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -52,7 +54,8 @@ class SessionViewModel(
         val trimmed = key.trim()
         if (trimmed.isEmpty()) return
         settings.saveKey(trimmed)
-        _state.update { it.copy(hasKey = true, maskedKey = mask(trimmed), message = "Key saved.") }
+        refreshLocal() // New key: validity resets to "not verified".
+        _state.update { it.copy(message = "Key saved.") }
         // Kick off an immediate refresh so the status screen populates without waiting.
         RefreshScheduler.refreshNow(context)
         validate()
@@ -67,17 +70,37 @@ class SessionViewModel(
         if (!settings.hasKey) return
         _state.update { it.copy(validating = true) }
         viewModelScope.launch {
-            val valid = settings.validateAndUpdate()
-            _state.update {
-                it.copy(
-                    validating = false,
-                    validity = valid,
-                    lastValidatedAt = settings.lastValidatedAt,
-                    message = if (valid) "Key is valid." else "Key was rejected by Torn.",
-                )
+            // Only `InvalidKeyException` is converted to `false` inside the API
+            // layer — any other failure (network, rate limit, timeout) must not
+            // escape the coroutine, or the app crashes right after the key save.
+            try {
+                val valid = settings.validateAndUpdate()
+                _state.update {
+                    it.copy(
+                        validating = false,
+                        validity = valid,
+                        lastValidatedAt = settings.lastValidatedAt,
+                        message = if (valid) "Key is valid." else "Key was rejected by Torn.",
+                    )
+                }
+            } catch (cancellation: CancellationException) {
+                // Never swallow cancellation: the ViewModel is going away.
+                throw cancellation
+            } catch (error: Exception) {
+                // The key is already persisted; only the verification failed.
+                _state.update {
+                    it.copy(validating = false, message = describeValidationFailure(error))
+                }
             }
         }
     }
+
+    /** Friendly wording for a failed verification; mirrors `StatusViewModel.describe`. */
+    private fun describeValidationFailure(error: Throwable): String =
+        when (error) {
+            is NetworkException -> "Couldn't reach Torn. Your key is saved — verify again when you're back online."
+            else -> "Couldn't verify the key. It remains saved — try again later."
+        }
 
     private fun mask(key: String?): String {
         if (key.isNullOrBlank()) return ""

@@ -26,8 +26,10 @@ class SettingsRepository(
 
     fun saveKey(key: String) {
         secure.apiKey = key
-        // Invalidate the cached validation result when the key changes.
-        plain.edit().putBoolean(KEY_VALID, false).remove(KEY_VALIDATED_AT).apply()
+        // A fresh key is "not verified yet", not "rejected": drop the cached
+        // result instead of storing `false`, so an offline save does not come
+        // back as "Rejected by Torn" after a restart.
+        plain.edit().remove(KEY_VALID).remove(KEY_VALIDATED_AT).apply()
     }
 
     fun clearKey() {

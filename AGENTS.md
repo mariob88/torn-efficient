@@ -34,6 +34,17 @@ Read this **before** making any change. When in doubt, ask before acting.
 ## 5. Documentation
 - If you change the workflow, build, tooling, or public behavior, update the matching doc (`README.md`, `docs/gitflow.md`, this file) **in the same PR**.
 
-## 6. Owner's extra rules
+## 6. Subagent Routing Rules
+- NEVER perform multi-file searches, codebase discovery, or broad `grep`/`glob` exploration directly in the main session.
+- ALWAYS delegate codebase exploration, file finding, and dependency tracing to the `@explore` subagent using the `task` tool first. Just do it in case of fallback.
+- Only read specific files directly after `@explore` returns the exact file paths and line numbers needed for editing.
+
+## 7. Compaction Rules
+When summarizing this session for compaction:
+- Do NOT summarize exploration steps as open tasks.
+- Explicitly list the finalized implementation steps, exact file paths, and code changes already agreed upon.
+- State clearly at the top: "PLANNING IS COMPLETE. Proceed immediately to editing files without re-reading the codebase."
+
+## 8. Owner's extra rules
 <!-- The owner adds their own rules below. Respect them as mandatory. -->
 - Do not merge PRs without the explicit consent or the review of the owner before.
