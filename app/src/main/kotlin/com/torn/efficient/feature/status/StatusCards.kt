@@ -97,6 +97,7 @@ fun SecondaryCards(
     modifier: Modifier = Modifier,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
+    var targetPage by remember { mutableIntStateOf(page) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var animating by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -104,8 +105,9 @@ fun SecondaryCards(
     val edgeFadePx = with(LocalDensity.current) { GlanceEdgeFade.toPx() }
     val lastPage = GlanceCardCount - 1
 
-    suspend fun settleOn(targetPage: Int) {
+    suspend fun settleOn(target: Int) {
         if (animating) return
+        targetPage = target
         animating = true
         animate(
             initialValue = dragOffset,
@@ -173,13 +175,36 @@ fun SecondaryCards(
                     },
                 ),
         ) {
-            for (index in (page - 1)..(page + 1)) {
-                if (index !in 0 until GlanceCardCount) continue
+            // The page that will end up in front: the animation target while
+            // settling, or the neighbour in the drag direction while a finger
+            // is down (the target is only decided on release).
+            val leadPage = if (targetPage != page) {
+                targetPage
+            } else {
+                when {
+                    dragOffset < 0f -> (page + 1).coerceAtMost(lastPage)
+                    dragOffset > 0f -> (page - 1).coerceAtLeast(0)
+                    else -> page
+                }
+            }
+            // Compose the neighbours of both the current and the leading page:
+            // `page` only advances after the slide finishes, and the drag target
+            // is unknown until release, so the card that should slide in next to
+            // the leading one must already exist while the deck is moving.
+            val firstIndex = (minOf(page, targetPage, leadPage) - 1).coerceAtLeast(0)
+            val lastIndex = (maxOf(page, targetPage, leadPage) + 1).coerceAtMost(lastPage)
+            for (index in firstIndex..lastIndex) {
                 val distance = index - page
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
-                        .zIndex(if (distance == 0) 1f else 0f)
+                        .zIndex(
+                            when {
+                                index == page -> 2f
+                                index == leadPage -> 1f
+                                else -> 0f
+                            },
+                        )
                         .graphicsLayer {
                             val offsetX = distance * stepPx + dragOffset
                             val fraction = (abs(offsetX) / stepPx).coerceIn(0f, 1f)
