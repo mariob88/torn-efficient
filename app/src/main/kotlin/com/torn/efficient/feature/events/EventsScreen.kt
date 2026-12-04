@@ -18,10 +18,13 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Notifications
@@ -31,6 +34,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,12 +50,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.core.model.ForumCategory
+import com.torn.efficient.core.model.ForumThread
 import com.torn.efficient.core.model.TornEvent
 import com.torn.efficient.ui.components.EmptyState
 import com.torn.efficient.ui.rememberMinuteClock
@@ -218,13 +227,64 @@ fun EventsScreen(
         state.error?.let { message ->
             ErrorBanner(message = message, onRetry = { vm.refresh() })
         }
+        if (state.unseenEvents > 0) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 8.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Notifications,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "${state.unseenEvents} unseen ${if (state.unseenEvents == 1) "event" else "events"}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        // The card deck stays pinned at the top. It wraps the front card's
+        // height (no fixed box), so the forum section starts right below it.
         EventDeck(
             events = state.events,
             nowMs = now,
             refreshing = state.refreshing,
             onRefresh = { vm.refresh() },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        // A little breathing room between the deck's peeking edges and the
+        // forum section.
+        Spacer(Modifier.height(8.dp))
+        // Forum threads feed below the event deck: category tabs + list.
+        ForumSection(
+            threads = state.forumThreads,
+            categories = state.forumCategories,
+            selectedTab = state.selectedForumTab,
+            nowMs = now,
+            onTabSelect = { vm.selectForumTab(it) },
+            onThreadClick = { vm.openForumThread(it) },
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )
+    }
+
+    state.selectedForumThread?.let { threadId ->
+        state.forumReader?.let { reader ->
+            ForumThreadReader(
+                reader = reader,
+                categories = state.forumCategories,
+                nowMs = now,
+                onDismiss = { vm.closeForumThread() },
+                onPrevPage = { vm.readerPrevPage() },
+                onNextPage = { vm.readerNextPage() },
+                onGoTop = { vm.goReaderToTop() },
+                onGoBottom = { vm.goReaderToBottom() },
+            )
+        }
     }
 }
 
@@ -246,6 +306,11 @@ private fun EventDeck(
     var dragPx by remember { mutableStateOf(0f) }
     var settling by remember { mutableStateOf(false) }
     var commit by remember { mutableStateOf<CommitState?>(null) }
+    // The rest-front card's measured height (px). The deck Box pins this as its
+    // minimum height: during a drag the front card is drawn without the stack
+    // edges, so without the pin the Box (and the forum section below it)
+    // would jump by the edges' height mid-gesture.
+    var restHeightPx by remember { mutableStateOf(0) }
 
     // Per-frame progress is carried by Animatables whose snapshot-backed value
     // is read in composition (see StatBar.kt for the established pattern).
@@ -258,6 +323,7 @@ private fun EventDeck(
     )
 
     val stepPx = with(LocalDensity.current) { 28.dp.toPx() }
+    val restHeightDp = with(LocalDensity.current) { restHeightPx.toDp() }
     val thresholdPx = with(LocalDensity.current) { 90.dp.toPx() }
 
     // A refresh may return a shorter list; keep the front card in range.
@@ -356,7 +422,12 @@ private fun EventDeck(
 
     Box(
         modifier = modifier
-            .fillMaxSize()
+            .fillMaxWidth()
+            .heightIn(min = restHeightDp)
+            // The deck draws above the forum section below it: while the front
+            // card is dragged down it overlaps the tabs and posts, and it must
+            // stay on top instead of sliding behind them.
+            .zIndex(1f)
             // One stable gesture detector for the whole deck. Keeping it off the
             // cards means a commit never tears it down mid-gesture, so a fast
             // second swipe can't be orphaned and wedge the deck for good.
@@ -430,7 +501,7 @@ private fun EventDeck(
                 }
             if (restFront && i == index) {
                 Column(
-                    modifier = cardModifier,
+                    modifier = cardModifier.onSizeChanged { restHeightPx = it.height },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (index > 0) {
@@ -576,6 +647,94 @@ private fun EventDeckSkeleton(modifier: Modifier = Modifier) {
                         alpha = pulse * weight
                     },
             )
+        }
+    }
+}
+
+/**
+ * Forum threads section below the event deck. A row of category tabs filters
+ * the list: "Latest" shows the global feed, each category tab shows only the
+ * threads of that forum. Threads are ordered by creation date, newest first.
+ * Tapping a card opens the thread in a floating reader window.
+ */
+@Composable
+private fun ForumSection(
+    threads: List<ForumThread>,
+    categories: List<ForumCategory>,
+    selectedTab: Int,
+    nowMs: Long,
+    onTabSelect: (Int) -> Unit,
+    onThreadClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Tab 0 = "Latest" (global feed); every other tab is one category, and
+    // its tab value is the category ID (the API's IDs are not contiguous).
+    val tabRow = if (categories.isEmpty()) {
+        TabRow(
+            selectedTabIndex = 0,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Tab(
+                selected = true,
+                onClick = { onTabSelect(0) },
+                text = { Text("Latest") },
+            )
+        }
+    } else {
+        // The "Latest" tab sits at index 0; category tabs follow in order.
+        val categoryIndex = categories.indexOfFirst { it.id == selectedTab }
+        val selectedIndex = if (categoryIndex < 0) 0 else categoryIndex + 1
+        ScrollableTabRow(
+            selectedTabIndex = selectedIndex,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Tab(
+                selected = selectedTab == 0,
+                onClick = { onTabSelect(0) },
+                text = { Text("Latest") },
+            )
+            categories.forEach { category ->
+                Tab(
+                    selected = selectedTab == category.id,
+                    onClick = { onTabSelect(category.id) },
+                    text = { Text(category.title) },
+                )
+            }
+        }
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        tabRow
+        if (threads.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "No threads here yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                threads.forEach { thread ->
+                    ForumThreadCard(
+                        thread = thread,
+                        nowMs = nowMs,
+                        onClick = { onThreadClick(thread.id) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
         }
     }
 }

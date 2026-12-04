@@ -130,6 +130,18 @@ class TornApiV2(
         }
     }
 
+    override suspend fun getUnseenEventCount(): Int =
+        governor.call(ApiPriority.USER, key = "newevents") {
+            val params = buildMap {
+                put("selections", "events")
+                put("comment", "torn-efficient")
+                put("striptags", "true")
+            }
+            val json = request("user/newevents", params)
+            val dto = TornJson.decodeFromString<EventsDto>(json)
+            dto.events.orEmpty().size
+        }
+
     override suspend fun getEvents(from: Long?, limit: Int): List<TornEvent> =
         governor.call(ApiPriority.USER, key = "events:$from:$limit") {
             val params = buildMap {
@@ -323,7 +335,7 @@ class TornApiV2(
     }
 
     private fun BattleStatDto.toStat(): BattleStat =
-        BattleStat(value = value ?: 0L, modifier = modifier ?: 0)
+        BattleStat(value = value ?: 0L, modifier = modifier?.toInt() ?: 0)
 
     /**
      * Pick the most relevant organized crime: the soonest planned/ready one,

@@ -8,8 +8,10 @@ import com.torn.efficient.core.data.db.TornDatabase
 import com.torn.efficient.core.data.prefs.SettingsRepository
 import com.torn.efficient.core.data.repo.ChainRepository
 import com.torn.efficient.core.data.repo.EventsRepository
+import com.torn.efficient.core.data.repo.ForumRepository
 import com.torn.efficient.core.data.repo.StatusRepository
 import com.torn.efficient.core.notif.NotificationScheduler
+import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +44,12 @@ class ServiceContainer(context: Context) {
     private val statusRepository = StatusRepository(api, database.statusDao())
     private val eventsRepository = EventsRepository(api, database.eventDao())
     private val chainRepository = ChainRepository(database.chainDao())
+    private val forumRepository = ForumRepository.create(
+        keyProvider = { settings.apiKey() },
+        defaultClient = {
+            io.ktor.client.HttpClient(OkHttp)
+        },
+    )
 
     private val notificationScheduler = NotificationScheduler(appContext)
 
@@ -49,6 +57,7 @@ class ServiceContainer(context: Context) {
 
     fun statusRepository(): StatusRepository = statusRepository
     fun eventsRepository(): EventsRepository = eventsRepository
+    fun forumRepository(): ForumRepository = forumRepository
     fun chainRepository(): ChainRepository = chainRepository
     fun settingsRepository(): SettingsRepository = settings
     fun notificationScheduler(): NotificationScheduler = notificationScheduler
