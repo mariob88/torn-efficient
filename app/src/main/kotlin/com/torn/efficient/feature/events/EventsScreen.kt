@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
@@ -324,6 +325,18 @@ private fun EventDeck(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(Modifier.weight(1f))
+        // Quick way back to the first event once the deck has moved on.
+        if (index > 0 && active == null) {
+            TextButton(onClick = { index = 0 }, enabled = !settling) {
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowUp,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(2.dp))
+                Text("Latest", style = MaterialTheme.typography.labelMedium)
+            }
+        }
         if (refreshing) {
             CircularProgressIndicator(
                 modifier = Modifier.size(14.dp),
@@ -376,7 +389,7 @@ private fun EventDeck(
                     },
                 )
             },
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.TopCenter,
     ) {
         val range = if (active != null) {
             (minOf(active.from, active.to) - 1)..(maxOf(active.from, active.to) + 3)
