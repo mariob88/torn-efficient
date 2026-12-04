@@ -21,7 +21,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Notifications
@@ -31,6 +33,9 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -220,19 +225,23 @@ fun EventsScreen(
         state.error?.let { message ->
             ErrorBanner(message = message, onRetry = { vm.refresh() })
         }
+        // The card deck stays pinned at the top with a fixed height.
         EventDeck(
             events = state.events,
             nowMs = now,
             refreshing = state.refreshing,
             onRefresh = { vm.refresh() },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.height(300.dp).fillMaxWidth(),
         )
-        // Forum threads feed below the event deck.
+        // Forum threads feed below the event deck: category tabs + list.
         ForumSection(
             threads = state.forumThreads,
             categories = state.forumCategories,
+            selectedTab = state.selectedForumTab,
             nowMs = now,
+            onTabSelect = { vm.selectForumTab(it) },
             onThreadClick = { vm.openForumThread(it) },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
         )
     }
 
@@ -243,7 +252,10 @@ fun EventsScreen(
                 categories = state.forumCategories,
                 nowMs = now,
                 onDismiss = { vm.closeForumThread() },
-                onLoadMore = { vm.loadMoreForumPosts() },
+                onPrevPage = { vm.readerPrevPage() },
+                onNextPage = { vm.readerNextPage() },
+                onGoTop = { vm.goReaderToTop() },
+                onGoBottom = { vm.goReaderToBottom() },
             )
         }
     }
@@ -602,53 +614,88 @@ private fun EventDeckSkeleton(modifier: Modifier = Modifier) {
 }
 
 /**
- * Forum threads section below the event deck. Shows up to 5 recent threads
- * grouped by category (section header per forum), styled to match the event
- * cards. Tapping a card opens the thread in a floating reader window.
+ * Forum threads section below the event deck. A row of category tabs filters
+ * the list: "Latest" shows the global feed, each category tab shows only the
+ * threads of that forum. Threads are ordered by creation date, newest first.
+ * Tapping a card opens the thread in a floating reader window.
  */
 @Composable
 private fun ForumSection(
     threads: List<ForumThread>,
     categories: List<ForumCategory>,
+    selectedTab: Int,
     nowMs: Long,
+    onTabSelect: (Int) -> Unit,
     onThreadClick: (Long) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    if (threads.isEmpty()) return
-
-    // Group by forumId, preserving the API's newest-first order; one section
-    // per category with a header (category name, or "Forum" when unknown).
-    val sections = threads.groupBy { it.forumId }.entries
-        .map { (forumId, list) ->
-            val header = categories.firstOrNull { it.id == forumId }?.title ?: "Forum"
-            header to list
-        }
-
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Text(
-            text = "Latest forum activity",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(start = 2.dp, bottom = 2.dp),
-        )
-        sections.forEach { (header, list) ->
-            Text(
-                text = header,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(start = 2.dp, top = 4.dp, bottom = 2.dp),
+    // Tab 0 = "Latest" (global feed); every other tab is one category, and
+    // its tab value is the category ID (the API's IDs are not contiguous).
+    val tabRow = if (categories.isEmpty()) {
+        TabRow(
+            selectedTabIndex = 0,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Tab(
+                selected = true,
+                onClick = { onTabSelect(0) },
+                text = { Text("Latest") },
             )
-            list.forEach { thread ->
-                ForumThreadCard(
-                    thread = thread,
-                    nowMs = nowMs,
-                    onClick = { onThreadClick(thread.id) },
-                    modifier = Modifier.fillMaxWidth(),
+        }
+    } else {
+        val selectedIndex = (0..categories.size).indexOfFirst {
+            it == 0 || categories[it - 1].id == selectedTab
+        }
+        ScrollableTabRow(
+            selectedTabIndex = selectedIndex,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Tab(
+                selected = selectedTab == 0,
+                onClick = { onTabSelect(0) },
+                text = { Text("Latest") },
+            )
+            categories.forEach { category ->
+                Tab(
+                    selected = selectedTab == category.id,
+                    onClick = { onTabSelect(category.id) },
+                    text = { Text(category.title) },
                 )
+            }
+        }
+    }
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        tabRow
+        if (threads.isEmpty()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = "No threads here yet.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        } else {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                threads.forEach { thread ->
+                    ForumThreadCard(
+                        thread = thread,
+                        nowMs = nowMs,
+                        onClick = { onThreadClick(thread.id) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
         }
     }

@@ -1,19 +1,24 @@
 package com.torn.efficient.feature.events
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -27,6 +32,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.torn.efficient.core.model.ForumCategory
@@ -35,9 +42,10 @@ import com.torn.efficient.core.model.ForumThreadExtended
 import com.torn.efficient.ui.Formatting
 
 /**
- * Floating window (modal bottom sheet) showing a forum thread: topic content
- * plus replies, with "load more" paging. Read-only — the app has no write
- * endpoints for forums.
+ * Floating window (modal bottom sheet) showing a forum thread: the topic post
+ * as a highlighted card, then its replies as individual cards, with real
+ * pagination (page x of y), jump-to-top/bottom buttons and prev/next paging.
+ * Read-only — the app has no write endpoints for forums.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -46,22 +54,37 @@ internal fun ForumThreadReader(
     categories: List<ForumCategory>,
     nowMs: Long,
     onDismiss: () -> Unit,
-    onLoadMore: () -> Unit,
+    onPrevPage: () -> Unit,
+    onNextPage: () -> Unit,
+    onGoTop: () -> Unit,
+    onGoBottom: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(
-        skipPartiallyExpanded = true,
-    )
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = {
+            Box(
+                modifier = Modifier
+                    .padding(top = 10.dp)
+                    .size(width = 32.dp, height = 4.dp)
+                    .shadow(
+                        elevation = 2.dp,
+                        shape = RoundedCornerShape(50),
+                        ambientColor = Color.Black,
+                        spotColor = Color.Black,
+                    )
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.35f), shape = RoundedCornerShape(50)),
+            )
+        },
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 32.dp),
+                .fillMaxSize()
+                .padding(bottom = 24.dp),
         ) {
-            // Header: title + category + close
+            // Header: title + category + close.
             val categoryTitle = categories.firstOrNull { it.id == reader.thread?.forumId }?.title
             Row(
                 modifier = Modifier
@@ -107,70 +130,157 @@ internal fun ForumThreadReader(
                 return@ModalBottomSheet
             }
 
-            reader.error?.let { message ->
-                if (reader.thread == null) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 32.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            text = message,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error,
-                        )
-                    }
-                    return@ModalBottomSheet
+            val thread = reader.thread
+            if (thread == null) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 32.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = reader.error ?: "Couldn't load this thread.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
+                return@ModalBottomSheet
+            }
+
+            val totalPages = reader.pageCount
+            val page = reader.page
+
+            // Jump-to-top / jump-to-bottom. Pinned below the header so they
+            // are always reachable without scrolling (and without risking a
+            // drag-to-dismiss of the sheet).
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                JumpChip(
+                    icon = Icons.Filled.KeyboardArrowUp,
+                    label = "Top",
+                    enabled = page > 0 && !reader.loading,
+                    onClick = onGoTop,
+                    modifier = Modifier.weight(1f),
+                )
+                JumpChip(
+                    icon = Icons.Filled.KeyboardArrowDown,
+                    label = "Bottom",
+                    enabled = page < totalPages - 1 && !reader.loading,
+                    onClick = onGoBottom,
+                    modifier = Modifier.weight(1f),
+                )
             }
 
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .weight(1f)
                     .verticalScroll(rememberScrollState()),
             ) {
-                reader.thread?.let { thread ->
-                    ThreadContent(thread = thread, nowMs = nowMs)
-                }
+                // Topic post — highlighted card.
+                ThreadContent(thread = thread, nowMs = nowMs)
 
-                // The API's posts list (offset 0) starts with the topic post,
-                // which is already rendered above — skip it to avoid a duplicate.
+                // Replies — one card each, subtle separation between them.
                 reader.posts.filter { it.isTopic != true }.forEach { post ->
                     PostBlock(post = post, nowMs = nowMs)
                 }
 
-                if (reader.hasMore) {
-                    Row(
+                if (reader.loading) {
+                    Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 12.dp),
-                        horizontalArrangement = Arrangement.Center,
+                            .padding(vertical = 24.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        TextButton(onClick = onLoadMore, enabled = !reader.loading) {
-                            if (reader.loading) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                                Spacer(Modifier.width(8.dp))
-                            }
-                            Text("Load more replies")
-                        }
+                        CircularProgressIndicator()
                     }
+                }
+            }
+
+            // Pager: prev · page x of y · next. Pinned at the bottom so it is
+            // always reachable without scrolling.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(
+                    onClick = onPrevPage,
+                    enabled = page > 0 && !reader.loading,
+                ) {
+                    Text("Prev")
+                }
+                Spacer(Modifier.width(16.dp))
+                Text(
+                    text = "Page ${page + 1} of ${totalPages.coerceAtLeast(1)}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(16.dp))
+                TextButton(
+                    onClick = onNextPage,
+                    enabled = page < totalPages - 1 && !reader.loading,
+                ) {
+                    Text("Next")
                 }
             }
         }
     }
 }
 
-/** Topic post: author, creation date, plain-text content. */
+/** Slim "jump to top/bottom" chip. */
+@Composable
+private fun JumpChip(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier,
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(16.dp),
+            )
+            Text(label)
+        }
+    }
+}
+
+/** Topic post: highlighted card with author, creation date and content. */
 @Composable
 private fun ThreadContent(thread: ForumThreadExtended, nowMs: Long) {
+    val shape = RoundedCornerShape(18.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 8.dp),
+            .padding(horizontal = 16.dp, vertical = 6.dp)
+            .shadow(
+                elevation = 6.dp,
+                shape = shape,
+                ambientColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                spotColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f),
+            )
+            .background(
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                shape = shape,
+            )
+            .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         PostHeader(
             username = thread.author?.username,
@@ -182,31 +292,43 @@ private fun ThreadContent(thread: ForumThreadExtended, nowMs: Long) {
             Text(
                 text = content,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 8.dp),
+                modifier = Modifier.padding(top = 10.dp),
             )
         }
     }
 }
 
-/** One reply: author, date, plain-text content. */
+/** One reply: plain card with author, date and content. */
 @Composable
 private fun PostBlock(post: ForumPost, nowMs: Long) {
+    val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(start = 16.dp, end = 16.dp, top = 16.dp),
+            .padding(horizontal = 16.dp, vertical = 5.dp)
+            .shadow(
+                elevation = 3.dp,
+                shape = shape,
+                ambientColor = Color.Black.copy(alpha = 0.25f),
+                spotColor = Color.Black.copy(alpha = 0.30f),
+            )
+            .background(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                shape = shape,
+            )
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         PostHeader(
             username = post.author?.username,
             time = post.createdTime,
             nowMs = nowMs,
-            isTopic = post.isTopic == true,
+            isTopic = false,
         )
         post.content?.takeIf { it.isNotBlank() }?.let { content ->
             Text(
                 text = content,
                 style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 6.dp),
+                modifier = Modifier.padding(top = 8.dp),
             )
         }
     }
