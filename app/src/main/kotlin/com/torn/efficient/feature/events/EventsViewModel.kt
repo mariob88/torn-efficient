@@ -38,6 +38,7 @@ data class ForumReaderState(
 
 data class EventsUiState(
     val events: List<TornEvent> = emptyList(),
+    val unseenEvents: Int = 0,
     val forumThreads: List<ForumThread> = emptyList(),
     val forumCategories: List<ForumCategory> = emptyList(),
     val selectedForumTab: Int = 0,
@@ -106,6 +107,12 @@ class EventsViewModel(
                 return@launch
             }
             _state.update { it.copy(refreshing = false, loading = false) }
+        }
+        // Independent of the feed result: the count comes from Torn's own
+        // tracking and is best-effort (0 on failure).
+        viewModelScope.launch {
+            val count = repo.unseenCount()
+            _state.update { it.copy(unseenEvents = count) }
         }
     }
 

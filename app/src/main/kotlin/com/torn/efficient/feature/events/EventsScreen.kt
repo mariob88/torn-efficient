@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -49,6 +50,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -225,13 +227,35 @@ fun EventsScreen(
         state.error?.let { message ->
             ErrorBanner(message = message, onRetry = { vm.refresh() })
         }
-        // The card deck stays pinned at the top with a fixed height.
+        if (state.unseenEvents > 0) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, end = 8.dp, top = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Filled.Notifications,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "${state.unseenEvents} unseen ${if (state.unseenEvents == 1) "event" else "events"}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        // The card deck stays pinned at the top. It wraps the front card's
+        // height (no fixed box), so the forum section starts right below it.
         EventDeck(
             events = state.events,
             nowMs = now,
             refreshing = state.refreshing,
             onRefresh = { vm.refresh() },
-            modifier = Modifier.height(300.dp).fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth(),
         )
         // Forum threads feed below the event deck: category tabs + list.
         ForumSection(
@@ -279,6 +303,11 @@ private fun EventDeck(
     var dragPx by remember { mutableStateOf(0f) }
     var settling by remember { mutableStateOf(false) }
     var commit by remember { mutableStateOf<CommitState?>(null) }
+    // The rest-front card's measured height (px). The deck Box pins this as its
+    // minimum height: during a drag the front card is drawn without the stack
+    // edges, so without the pin the Box (and the forum section below it)
+    // would jump by the edges' height mid-gesture.
+    var restHeightPx by remember { mutableStateOf(0) }
 
     // Per-frame progress is carried by Animatables whose snapshot-backed value
     // is read in composition (see StatBar.kt for the established pattern).
@@ -291,6 +320,7 @@ private fun EventDeck(
     )
 
     val stepPx = with(LocalDensity.current) { 28.dp.toPx() }
+    val restHeightDp = with(LocalDensity.current) { restHeightPx.toDp() }
     val thresholdPx = with(LocalDensity.current) { 90.dp.toPx() }
 
     // A refresh may return a shorter list; keep the front card in range.
@@ -389,7 +419,8 @@ private fun EventDeck(
 
     Box(
         modifier = modifier
-            .fillMaxSize()
+            .fillMaxWidth()
+            .heightIn(min = restHeightDp)
             // One stable gesture detector for the whole deck. Keeping it off the
             // cards means a commit never tears it down mid-gesture, so a fast
             // second swipe can't be orphaned and wedge the deck for good.
@@ -463,7 +494,7 @@ private fun EventDeck(
                 }
             if (restFront && i == index) {
                 Column(
-                    modifier = cardModifier,
+                    modifier = cardModifier.onSizeChanged { restHeightPx = it.height },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     if (index > 0) {
@@ -643,9 +674,9 @@ private fun ForumSection(
             )
         }
     } else {
-        val selectedIndex = (0..categories.size).indexOfFirst {
-            it == 0 || categories[it - 1].id == selectedTab
-        }
+        // The "Latest" tab sits at index 0; category tabs follow in order.
+        val categoryIndex = categories.indexOfFirst { it.id == selectedTab }
+        val selectedIndex = if (categoryIndex < 0) 0 else categoryIndex + 1
         ScrollableTabRow(
             selectedTabIndex = selectedIndex,
             modifier = Modifier.fillMaxWidth(),

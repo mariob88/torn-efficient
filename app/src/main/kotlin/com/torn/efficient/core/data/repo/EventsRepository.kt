@@ -5,6 +5,7 @@ import com.torn.efficient.core.data.db.EventDao
 import com.torn.efficient.core.data.mapper.toDomain
 import com.torn.efficient.core.data.mapper.toEntity
 import com.torn.efficient.core.model.TornEvent
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -18,6 +19,18 @@ class EventsRepository(
 ) {
     fun observe(limit: Int = 200): Flow<List<TornEvent>> =
         dao.observe(limit).map { list -> list.map { it.toDomain() } }
+
+    /**
+     * How many events the user has not seen yet, per Torn's own tracking
+     * (`/user/newevents`). Returns 0 on failure: the indicator is optional.
+     */
+    suspend fun unseenCount(): Int = try {
+        api.getUnseenEventCount()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        0
+    }
 
     suspend fun refresh(limit: Int = 50): Result<Unit> = runCatching {
         val from = dao.newest()?.timestamp?.takeIf { it > 0 }

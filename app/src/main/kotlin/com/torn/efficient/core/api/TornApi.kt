@@ -27,6 +27,11 @@ interface TornApi {
     suspend fun getEducationCourseNames(): Map<Int, String>
 
     /**
+     * How many events the user has not seen yet (Torn's `/user/newevents`).
+     */
+    suspend fun getUnseenEventCount(): Int
+
+    /**
      * Recent events, newest first.
      * @param from fetch only events after this epoch-second (cursor, not a poll).
      */
