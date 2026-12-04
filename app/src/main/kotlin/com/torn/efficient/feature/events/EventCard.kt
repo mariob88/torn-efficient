@@ -1,10 +1,5 @@
 package com.torn.efficient.feature.events
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.MutableTransitionState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -107,47 +102,17 @@ internal fun highlightAmounts(text: String, color: Color): AnnotatedString =
     }
 
 /**
- * One formatted event card: category chip + time row, cleaned text (3-line
- * collapse with "Show more") and money highlights in the category accent.
+ * One formatted event card: category chip, relative time and a precise
+ * timestamp chip, cleaned text with money highlights in the category accent.
  *
- * [animateEntrance] plays the first-load fade/slide (staggered by
- * [staggerIndex]); afterwards the list's `animateItem` drives all motion.
- * The caller's [modifier] (carrying `animateItem`) is applied to the
- * outermost node in both branches.
+ * @param interactive front card of the deck — "Show more" available; back
+ *   cards are static 3-line previews.
  */
 @Composable
 internal fun EventCard(
     event: TornEvent,
     nowMs: Long,
-    animateEntrance: Boolean,
-    staggerIndex: Int,
-    modifier: Modifier = Modifier,
-) {
-    if (animateEntrance) {
-        // Remembered per card: the target flips to true immediately, so the
-        // enter animation runs exactly once when the card first lays out.
-        val transition = remember(event.id) {
-            MutableTransitionState(false).apply { targetState = true }
-        }
-        // Cap the stagger so lower cards are not delayed too long.
-        val stagger = minOf(staggerIndex, 6) * 35
-        AnimatedVisibility(
-            visibleState = transition,
-            enter = fadeIn(tween(220, delayMillis = stagger)) +
-                slideInVertically(tween(280, delayMillis = stagger)) { h -> h / 4 },
-            modifier = modifier,
-        ) {
-            EventCardContent(event = event, nowMs = nowMs)
-        }
-    } else {
-        EventCardContent(event = event, nowMs = nowMs, modifier = modifier)
-    }
-}
-
-@Composable
-private fun EventCardContent(
-    event: TornEvent,
-    nowMs: Long,
+    interactive: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
     val clean = remember(event.id, event.text) { cleanEventText(event.text) }
@@ -157,7 +122,7 @@ private fun EventCardContent(
     var expanded by rememberSaveable(event.id) { mutableStateOf(false) }
     // Latched: once the collapsed text overflows, the toggle stays available
     // (re-layout after expanding would otherwise clear it).
-    var hasOverflow by remember { mutableStateOf(false) }
+    var hasOverflow by remember(event.id) { mutableStateOf(false) }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -193,22 +158,35 @@ private fun EventCardContent(
                     )
                 }
                 Text(
-                    text = "${Formatting.clock(event.timestamp)} · ${Formatting.relative(event.timestamp, nowMs)}",
+                    text = Formatting.relative(event.timestamp, nowMs),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+            Spacer(Modifier.height(8.dp))
+            // Precise timestamp chip (replaces the old day-group header).
+            Text(
+                text = Formatting.dateTime(event.timestamp, nowMs),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .background(
+                        color = MaterialTheme.colorScheme.surfaceVariant,
+                        shape = RoundedCornerShape(8.dp),
+                    )
+                    .padding(horizontal = 8.dp, vertical = 3.dp),
+            )
             Spacer(Modifier.height(10.dp))
             Text(
                 text = text,
                 style = MaterialTheme.typography.bodyLarge,
-                maxLines = if (expanded) Int.MAX_VALUE else 3,
+                maxLines = if (interactive && expanded) Int.MAX_VALUE else 3,
                 overflow = TextOverflow.Ellipsis,
                 onTextLayout = { result ->
                     if (result.hasVisualOverflow) hasOverflow = true
                 },
             )
-            if (hasOverflow) {
+            if (interactive && hasOverflow) {
                 TextButton(onClick = { expanded = !expanded }) {
                     Text(
                         text = if (expanded) "Show less" else "Show more",

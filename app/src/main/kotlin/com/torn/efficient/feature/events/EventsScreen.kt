@@ -1,18 +1,17 @@
 package com.torn.efficient.feature.events
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,35 +20,133 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Warning
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.core.model.TornEvent
 import com.torn.efficient.ui.components.EmptyState
 import com.torn.efficient.ui.rememberMinuteClock
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+// --- Pure deck math (no Compose; the contract lives here) ---------------------
+
+/** Per-card deck transform: [offset] in px, [scale] uniform, [rotation] in degrees. */
+private data class CardTransform(
+    val offset: Float,
+    val scale: Float,
+    val alpha: Float,
+    val rotation: Float,
+)
+
+/**
+ * Resting deck: the front card is on top, the next card peeks out below it
+ * (+1 step), the one after that below that (+2 steps). [k] is the card's
+ * position relative to the front card.
+ */
+private fun restTransform(k: Int, s: Float): CardTransform? = when (k) {
+    0 -> CardTransform(0f, 1f, 1f, 0f)
+    1 -> CardTransform(s, 0.94f, 0.70f, 0f)
+    2 -> CardTransform(2f * s, 0.88f, 0.40f, 0f)
+    else -> null
+}
+
+/**
+ * Deck while the front card is dragged [n] steps (n < 0: pulling toward the
+ * next card, n > 0: toward the previous one). Back cards follow with a
+ * parallax; the previous card slides in from above as you pull down.
+ */
+private fun dragTransform(k: Int, n: Float, s: Float): CardTransform? = when (k) {
+    0 -> CardTransform(n * s, 1f, 1f, (-n * 2.5f).coerceIn(-8f, 8f))
+    1 -> {
+        val t = n.coerceIn(-1f, 1f)
+        CardTransform(s + 0.3f * n * s, 0.94f - 0.06f * t, 0.70f - 0.30f * t, 0f)
+    }
+    2 -> CardTransform(2f * s + 0.15f * n * s, 0.88f, 0.40f, 0f)
+    -1 -> if (n <= 0f) null else {
+        val t = n.coerceIn(0f, 1f)
+        CardTransform((-1f + 0.8f * t) * s, 1f - 0.06f * t, 0.70f * t, 0f)
+    }
+    else -> null
+}
+
+/**
+ * Deck mid-commit from [from] to [to] at progress [p] (0..1), released at
+ * [startN] steps. Forward: the old front card exits up and fades; the stack
+ * glides up into place. Backward: the old front card settles into the stack
+ * and the previous card slides down to the front. Everything starts exactly
+ * where the drag left it.
+ */
+private fun commitTransform(
+    i: Int,
+    from: Int,
+    to: Int,
+    p: Float,
+    startN: Float,
+    s: Float,
+): CardTransform? {
+    val kFrom = i - from
+    val kTo = i - to
+    if (kFrom !in -1..3 || kTo !in -1..3) return null
+    val end = when {
+        kFrom == 0 && to > from -> CardTransform(-1.6f * s, 1.05f, 0f, 7f) // exits up
+        kTo == 3 -> CardTransform(2.8f * s, 0.84f, 0f, 0f)                // falls out below
+        else -> restTransform(kTo, s) ?: return null
+    }
+    val start = dragTransform(kFrom, startN, s) ?: CardTransform(end.offset, end.scale, 0f, 0f)
+    return CardTransform(
+        offset = start.offset + (end.offset - start.offset) * p,
+        scale = start.scale + (end.scale - start.scale) * p,
+        alpha = start.alpha + (end.alpha - start.alpha) * p,
+        rotation = start.rotation + (end.rotation - start.rotation) * p,
+    )
+}
+
+/** Transform of card [i] given the deck's current mode. */
+private fun transformFor(
+    i: Int,
+    active: CommitState?,
+    index: Int,
+    progress: Float,
+    drag: Float,
+    s: Float,
+): CardTransform? = if (active != null) {
+    commitTransform(i, active.from, active.to, progress, active.startN, s)
+} else if (drag != 0f) {
+    dragTransform(i - index, drag / s, s)
+} else {
+    restTransform(i - index, s)
+}
+
+/** Commit in flight: the front card moves [from] → [to], released at [startN] steps. */
+private data class CommitState(val from: Int, val to: Int, val startN: Float)
+
+// --- Screen ---------------------------------------------------------------------
+
 @Composable
 fun EventsScreen(
     container: ServiceContainer,
@@ -74,7 +171,7 @@ fun EventsScreen(
 
     if (state.events.isEmpty()) {
         if (state.loading) {
-            EventFeedSkeleton(modifier = modifier)
+            EventDeckSkeleton(modifier = modifier)
         } else {
             val error = state.error
             EmptyState(
@@ -93,89 +190,196 @@ fun EventsScreen(
     }
 
     val now = rememberMinuteClock(active = true)
-    PullToRefreshBox(
-        isRefreshing = state.refreshing,
-        onRefresh = { vm.refresh() },
-        modifier = modifier.fillMaxSize(),
-    ) {
-        EventFeed(state = state, nowMs = now, onRetry = { vm.refresh() })
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun EventFeed(
-    state: EventsUiState,
-    nowMs: Long,
-    onRetry: () -> Unit,
-) {
-    val days = remember(state.events, nowMs) { groupEventsByDay(state.events, nowMs) }
-    // The entrance animation plays only right after the first non-empty
-    // emission; afterwards the list's animateItem drives all motion.
-    var animateEntrance by remember { mutableStateOf(true) }
-    LaunchedEffect(Unit) {
-        delay(700L)
-        animateEntrance = false
-    }
-
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
+    Column(modifier = modifier.fillMaxSize()) {
         state.error?.let { message ->
-            item(key = "error", contentType = "error") {
-                ErrorBanner(message = message, onRetry = onRetry)
-            }
+            ErrorBanner(message = message, onRetry = { vm.refresh() })
         }
-        for (day in days) {
-            stickyHeader(key = "day-${day.key}", contentType = "day") {
-                DayHeader(label = day.label, count = day.events.size)
-            }
-            itemsIndexed(
-                items = day.events,
-                key = { _, event -> event.id },
-                contentType = { _, _ -> "event" },
-            ) { index, event ->
-                EventCard(
-                    event = event,
-                    nowMs = nowMs,
-                    animateEntrance = animateEntrance,
-                    staggerIndex = index,
-                    modifier = Modifier.animateItem(
-                        fadeInSpec = tween(200),
-                        placementSpec = spring(
-                            dampingRatio = Spring.DampingRatioNoBouncy,
-                            stiffness = Spring.StiffnessMediumLow,
-                        ),
-                        fadeOutSpec = tween(150),
-                    ),
-                )
-            }
-        }
+        EventDeck(
+            events = state.events,
+            nowMs = now,
+            refreshing = state.refreshing,
+            onRefresh = { vm.refresh() },
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+        )
     }
 }
 
 /**
- * Sticky day header. The background must be the opaque screen background so
- * cards slide underneath while scrolling; keep `animateItem` off it.
+ * Swipeable card deck: the front card is interactive; two more cards are
+ * stacked below it. Pull up to reveal the next card, pull down to go back
+ * (on the first card, pulling down refreshes). No wrap-around at either end.
  */
 @Composable
-private fun DayHeader(label: String, count: Int) {
+private fun EventDeck(
+    events: List<TornEvent>,
+    nowMs: Long,
+    refreshing: Boolean,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scope = rememberCoroutineScope()
+    var index by remember { mutableStateOf(0) }
+    var dragPx by remember { mutableStateOf(0f) }
+    var settling by remember { mutableStateOf(false) }
+    var commit by remember { mutableStateOf<CommitState?>(null) }
+
+    // Per-frame progress is carried by Animatables whose snapshot-backed value
+    // is read in composition (see StatBar.kt for the established pattern).
+    val settleAnim = remember { Animatable(0f) }
+    val commitAnim = remember { Animatable(0f) }
+
+    val deckSpring = spring<Float>(
+        dampingRatio = Spring.DampingRatioNoBouncy,
+        stiffness = Spring.StiffnessMediumLow,
+    )
+
+    val stepPx = with(LocalDensity.current) { 28.dp.toPx() }
+    val thresholdPx = with(LocalDensity.current) { 90.dp.toPx() }
+
+    // A refresh may return a shorter list; keep the front card in range.
+    LaunchedEffect(events) {
+        index = index.coerceIn(0, (events.size - 1).coerceAtLeast(0))
+    }
+
+    val active = commit
+
+    fun springBack() {
+        settling = true
+        scope.launch {
+            try {
+                settleAnim.snapTo(dragPx)
+                settleAnim.animateTo(0f, deckSpring)
+            } finally {
+                settling = false
+                dragPx = 0f
+            }
+        }
+    }
+
+    fun commitTo(target: Int, releasedN: Float) {
+        commit = CommitState(index, target, releasedN)
+        scope.launch {
+            try {
+                commitAnim.snapTo(0f)
+                commitAnim.animateTo(1f, deckSpring)
+                index = target
+            } finally {
+                // Always leave the commit state, even if the animation was
+                // interrupted: otherwise the whole deck stays non-interactive.
+                commit = null
+                dragPx = 0f
+            }
+        }
+    }
+
+    fun onRelease(dy: Float) {
+        // Read the live index: the gesture detector outlives recompositions, so
+        // a captured canPrev/canNext would go stale after the first swipe.
+        val canNext = index < events.size - 1
+        val canPrev = index > 0
+        when {
+            canNext && dy <= -thresholdPx -> commitTo(index + 1, dy / stepPx)
+            canPrev && dy >= thresholdPx -> commitTo(index - 1, dy / stepPx)
+            !canPrev && dy >= thresholdPx * 0.5f -> {
+                // Pulled down on the first card: that's a refresh.
+                springBack()
+                onRefresh()
+            }
+            else -> springBack()
+        }
+    }
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
-            .padding(top = 8.dp, bottom = 4.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(start = 20.dp, end = 8.dp, top = 10.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = label, style = MaterialTheme.typography.titleMedium)
         Text(
-            text = count.toString(),
-            style = MaterialTheme.typography.labelSmall,
+            text = "${(if (active != null) active.to else index) + 1} of ${events.size}",
+            style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Spacer(Modifier.weight(1f))
+        if (refreshing) {
+            CircularProgressIndicator(
+                modifier = Modifier.size(14.dp),
+                strokeWidth = 2.dp,
+            )
+            Spacer(Modifier.width(8.dp))
+        }
+        IconButton(onClick = onRefresh, enabled = !refreshing) {
+            Icon(
+                imageVector = Icons.Filled.Refresh,
+                contentDescription = "Refresh events",
+                modifier = Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            // One stable gesture detector for the whole deck. Keeping it off the
+            // cards means a commit never tears it down mid-gesture, so a fast
+            // second swipe can't be orphaned and wedge the deck for good.
+            .pointerInput(events.size) {
+                var dy = 0f
+                var ignoring = false
+                detectVerticalDragGestures(
+                    onDragStart = {
+                        // Ignore swipes that begin while a commit/settle is still
+                        // animating; the deck settles first.
+                        ignoring = settling || commit != null
+                        dy = 0f
+                    },
+                    onVerticalDrag = { change, delta ->
+                        change.consume()
+                        if (!ignoring) {
+                            dy += delta
+                            val canNext = index < events.size - 1
+                            val canPrev = index > 0
+                            val upper = if (canNext) -thresholdPx * 2.5f else -thresholdPx * 0.35f
+                            val lower = if (canPrev || index == 0) thresholdPx * 2.5f else thresholdPx * 0.35f
+                            dragPx = dy.coerceIn(upper, lower)
+                        }
+                    },
+                    onDragEnd = {
+                        if (ignoring) dragPx = 0f else onRelease(dragPx)
+                    },
+                    onDragCancel = {
+                        if (ignoring) dragPx = 0f else springBack()
+                    },
+                )
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        val range = if (active != null) {
+            (minOf(active.from, active.to) - 1)..(maxOf(active.from, active.to) + 3)
+        } else {
+            (index - 1)..(index + 2)
+        }
+        val progress = if (active != null) commitAnim.value else 0f
+        val drag = if (settling) settleAnim.value else dragPx
+        range.filter { it in events.indices }.forEach { i ->
+            val t = transformFor(i, active, index, progress, drag, stepPx)
+                ?: return@forEach
+            EventCard(
+                event = events[i],
+                nowMs = nowMs,
+                interactive = i == index && active == null,
+                modifier = Modifier
+                    .zIndex(10f - t.offset / stepPx)
+                    .graphicsLayer {
+                        translationY = t.offset
+                        scaleX = t.scale
+                        scaleY = t.scale
+                        alpha = t.alpha
+                        rotationZ = t.rotation
+                    },
+            )
+        }
     }
 }
 
@@ -185,6 +389,7 @@ private fun ErrorBanner(message: String, onRetry: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp)
             .background(
                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.30f),
                 shape = RoundedCornerShape(18.dp),
@@ -210,13 +415,13 @@ private fun ErrorBanner(message: String, onRetry: () -> Unit) {
     }
 }
 
-/** Shown while the first non-empty list is loading: 4 pulsing card slots. */
+/** Shown while the first deck is loading: the three stacked slots, pulsing. */
 @Composable
-private fun EventFeedSkeleton(modifier: Modifier = Modifier) {
+private fun EventDeckSkeleton(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "eventsSkeleton")
-    val alpha by transition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.50f,
+    val pulse by transition.animateFloat(
+        initialValue = 0.30f,
+        targetValue = 0.55f,
         animationSpec = infiniteRepeatable(
             animation = tween(900),
             repeatMode = RepeatMode.Reverse,
@@ -224,17 +429,24 @@ private fun EventFeedSkeleton(modifier: Modifier = Modifier) {
         label = "eventsSkeletonPulse",
     )
     val placeholder = MaterialTheme.colorScheme.surfaceVariant
-    Column(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        repeat(4) {
+    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        listOf(
+            Triple(0f, 1f, 1f),
+            Triple(1f, 0.94f, 0.70f),
+            Triple(2f, 0.88f, 0.45f),
+        ).forEach { (k, scale, weight) ->
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
-                    .height(104.dp)
-                    .background(placeholder.copy(alpha = alpha), shape = RoundedCornerShape(22.dp)),
+                    .height(170.dp)
+                    .background(placeholder, shape = RoundedCornerShape(22.dp))
+                    .graphicsLayer {
+                        translationY = k * 28f
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = pulse * weight
+                    },
             )
         }
     }
