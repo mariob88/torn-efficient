@@ -10,6 +10,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -63,15 +64,22 @@ private data class CardTransform(
     val rotation: Float,
 )
 
-/**
- * Resting deck: the front card is on top, the next card peeks out below it
- * (+1 step), the one after that below that (+2 steps). [k] is the card's
- * position relative to the front card.
- */
+// Resting deck: the front card sits on top, and the two cards behind it sit
+// directly underneath with only a thin bottom edge peeking out — the deck reads
+// as one card with a stack behind it, not as three readable cards. [k] is the
+// card's position relative to the front card.
+private const val EDGE1 = 0.30f       // bottom edge of the second card, × step
+private const val EDGE2 = 0.60f       // bottom edge of the third card, × step
+private const val BACK_ALPHA1 = 0.85f // keep the peeking edges clearly visible
+private const val BACK_ALPHA2 = 0.55f
+
 private fun restTransform(k: Int, s: Float): CardTransform? = when (k) {
+    // At rest only the front card is visible. The cards behind sit exactly
+    // underneath it with zero alpha, so they never leak around the edges of a
+    // shorter front card; the deck is hinted by thin edges drawn under the
+    // front card (see StackEdges). They still animate in on a swipe.
     0 -> CardTransform(0f, 1f, 1f, 0f)
-    1 -> CardTransform(s, 0.94f, 0.70f, 0f)
-    2 -> CardTransform(2f * s, 0.88f, 0.40f, 0f)
+    1, 2 -> CardTransform(0f, 1f, 0f, 0f)
     else -> null
 }
 
@@ -83,10 +91,25 @@ private fun restTransform(k: Int, s: Float): CardTransform? = when (k) {
 private fun dragTransform(k: Int, n: Float, s: Float): CardTransform? = when (k) {
     0 -> CardTransform(n * s, 1f, 1f, (-n * 2.5f).coerceIn(-8f, 8f))
     1 -> {
-        val t = n.coerceIn(-1f, 1f)
-        CardTransform(s + 0.3f * n * s, 0.94f - 0.06f * t, 0.70f - 0.30f * t, 0f)
+        // Pulling up lifts this card out of its edge slot to the front.
+        val up = (-n).coerceIn(0f, 1f)
+        CardTransform(
+            offset = EDGE1 * s * (1f - up),
+            scale = 1f,
+            alpha = BACK_ALPHA1 + (1f - BACK_ALPHA1) * up,
+            rotation = 0f,
+        )
     }
-    2 -> CardTransform(2f * s + 0.15f * n * s, 0.88f, 0.40f, 0f)
+    2 -> {
+        // Follows the next card up one slot as the drag progresses.
+        val up = (-n).coerceIn(0f, 1f)
+        CardTransform(
+            offset = EDGE2 * s + (EDGE1 - EDGE2) * s * up,
+            scale = 1f,
+            alpha = BACK_ALPHA2 + (BACK_ALPHA1 - BACK_ALPHA2) * up,
+            rotation = 0f,
+        )
+    }
     -1 -> if (n <= 0f) null else {
         val t = n.coerceIn(0f, 1f)
         CardTransform((-1f + 0.8f * t) * s, 1f - 0.06f * t, 0.70f * t, 0f)
@@ -362,24 +385,89 @@ private fun EventDeck(
         }
         val progress = if (active != null) commitAnim.value else 0f
         val drag = if (settling) settleAnim.value else dragPx
+        val restFront = active == null && !settling && dragPx == 0f
         range.filter { it in events.indices }.forEach { i ->
             val t = transformFor(i, active, index, progress, drag, stepPx)
                 ?: return@forEach
-            EventCard(
-                event = events[i],
-                nowMs = nowMs,
-                interactive = i == index && active == null,
-                modifier = Modifier
-                    .zIndex(10f - t.offset / stepPx)
-                    .graphicsLayer {
-                        translationY = t.offset
-                        scaleX = t.scale
-                        scaleY = t.scale
-                        alpha = t.alpha
-                        rotationZ = t.rotation
-                    },
-            )
+            // Back cards are invisible at rest; their content only fades in as
+            // the card rises out of the stack into the front slot.
+            val contentAlpha = when {
+                active == null && i == index -> 1f
+                restFront -> 0f
+                else -> (1f - t.offset / (EDGE1 * stepPx)).coerceIn(0f, 1f)
+            }
+            // Keep cards behind the front strictly below it in z, even when
+            // they share an offset (rest) — otherwise a later-composed back
+            // card would draw over the front.
+            val k = i - index
+            val z = if (k > 0) {
+                10f - k - (t.offset / stepPx).coerceAtLeast(0f)
+            } else {
+                10f - t.offset / stepPx
+            }
+            val cardModifier = Modifier
+                .fillMaxWidth()
+                .zIndex(z)
+                .graphicsLayer {
+                    translationY = t.offset
+                    scaleX = t.scale
+                    scaleY = t.scale
+                    alpha = t.alpha
+                    rotationZ = t.rotation
+                }
+            if (restFront && i == index) {
+                Column(
+                    modifier = cardModifier,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    EventCard(
+                        event = events[i],
+                        nowMs = nowMs,
+                        interactive = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (index < events.size - 1) {
+                        Spacer(Modifier.height(4.dp))
+                        StackEdges()
+                    }
+                }
+            } else {
+                EventCard(
+                    event = events[i],
+                    nowMs = nowMs,
+                    interactive = false,
+                    contentAlpha = contentAlpha,
+                    modifier = cardModifier,
+                )
+            }
         }
+    }
+}
+
+/**
+ * Thin edges peeking under the front card so the deck reads as "more cards
+ * behind" while only the main card is visible.
+ */
+@Composable
+private fun StackEdges() {
+    val edge = MaterialTheme.colorScheme.surfaceVariant
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.93f)
+                .height(5.dp)
+                .background(edge.copy(alpha = 0.65f), RoundedCornerShape(6.dp)),
+        )
+        Box(
+            modifier = Modifier
+                .fillMaxWidth(0.86f)
+                .height(5.dp)
+                .background(edge.copy(alpha = 0.45f), RoundedCornerShape(6.dp)),
+        )
     }
 }
 

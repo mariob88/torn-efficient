@@ -38,6 +38,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.AnnotatedString
@@ -113,6 +114,7 @@ internal fun EventCard(
     event: TornEvent,
     nowMs: Long,
     interactive: Boolean = true,
+    contentAlpha: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
     val clean = remember(event.id, event.text) { cleanEventText(event.text) }
@@ -131,7 +133,11 @@ internal fun EventCard(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
         ),
     ) {
-        Column(modifier = Modifier.padding(14.dp)) {
+        Column(
+            modifier = Modifier
+                .padding(14.dp)
+                .alpha(contentAlpha),
+        ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
