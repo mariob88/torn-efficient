@@ -257,6 +257,9 @@ fun EventsScreen(
             onRefresh = { vm.refresh() },
             modifier = Modifier.fillMaxWidth(),
         )
+        // A little breathing room between the deck's peeking edges and the
+        // forum section.
+        Spacer(Modifier.height(8.dp))
         // Forum threads feed below the event deck: category tabs + list.
         ForumSection(
             threads = state.forumThreads,
@@ -421,6 +424,10 @@ private fun EventDeck(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = restHeightDp)
+            // The deck draws above the forum section below it: while the front
+            // card is dragged down it overlaps the tabs and posts, and it must
+            // stay on top instead of sliding behind them.
+            .zIndex(1f)
             // One stable gesture detector for the whole deck. Keeping it off the
             // cards means a commit never tears it down mid-gesture, so a fast
             // second swipe can't be orphaned and wedge the deck for good.
