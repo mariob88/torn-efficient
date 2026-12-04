@@ -44,12 +44,17 @@ Read this **before** making any change. When in doubt, ask before acting.
 - ALWAYS delegate codebase exploration, file finding, and dependency tracing to the `@explore` subagent using the `task` tool first. Just do it in case of fallback.
 - Only read specific files directly after `@explore` returns the exact file paths and line numbers needed for editing.
 
-## 7. Compaction Rules
+## 7. Working rules
+- Keep working until the whole task is complete. Do not stop to report progress.
+- Never end a message by announcing a next step. Perform it immediately with a tool call.
+- Only finish when everything is implemented and you have verified it builds/runs.
+
+## 8. Compaction Rules
 When summarizing this session for compaction:
 - Do NOT summarize exploration steps as open tasks.
 - Explicitly list the finalized implementation steps, exact file paths, and code changes already agreed upon.
 - State clearly at the top: "PLANNING IS COMPLETE. Proceed immediately to editing files without re-reading the codebase."
 
-## 8. Owner's extra rules
+## 9. Owner's extra rules
 <!-- The owner adds their own rules below. Respect them as mandatory. -->
 - Do not merge PRs without the explicit consent or the review of the owner before.

@@ -37,6 +37,11 @@ android {
         jvmTarget = "17"
     }
 
+    // Force JDK 17 for the Kotlin compiler (system default may be newer)
+    kotlin {
+        jvmToolchain(17)
+    }
+
     buildFeatures {
         compose = true
     }

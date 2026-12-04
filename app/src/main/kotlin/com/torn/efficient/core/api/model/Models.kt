@@ -86,7 +86,7 @@ data class ChainDto(
     val current: Int? = null,
     val max: Int? = null,
     val timeout: Int? = null,
-    val modifier: Int? = null,
+    val modifier: Double? = null,
     val cooldown: Int? = null,
     val start: Long? = null,
     val end: Long? = null,
@@ -183,8 +183,8 @@ data class BattleStatsDto(
 @Serializable
 data class BattleStatDto(
     val value: Long? = null,
-    /** Net percentage modifier currently applied to the stat (e.g. -20). */
-    val modifier: Int? = null,
+    /** Net percentage modifier currently applied to the stat (e.g. -20 or 1.21). */
+    val modifier: Double? = null,
     val modifiers: List<BattleStatModifierDto>? = null,
 )
 

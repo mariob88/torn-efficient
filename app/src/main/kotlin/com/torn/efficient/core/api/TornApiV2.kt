@@ -335,7 +335,7 @@ class TornApiV2(
     }
 
     private fun BattleStatDto.toStat(): BattleStat =
-        BattleStat(value = value ?: 0L, modifier = modifier ?: 0)
+        BattleStat(value = value ?: 0L, modifier = modifier?.toInt() ?: 0)
 
     /**
      * Pick the most relevant organized crime: the soonest planned/ready one,
