@@ -420,6 +420,10 @@ private fun EventDeck(
                     modifier = cardModifier,
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
+                    if (index > 0) {
+                        StackEdges(atTop = true)
+                        Spacer(Modifier.height(3.dp))
+                    }
                     EventCard(
                         event = events[i],
                         nowMs = nowMs,
@@ -428,7 +432,7 @@ private fun EventDeck(
                     )
                     if (index < events.size - 1) {
                         Spacer(Modifier.height(4.dp))
-                        StackEdges()
+                        StackEdges(atTop = false)
                     }
                 }
             } else {
@@ -445,29 +449,52 @@ private fun EventDeck(
 }
 
 /**
- * Thin edges peeking under the front card so the deck reads as "more cards
- * behind" while only the main card is visible.
+ * Thin edges peeking out above or below the front card so the deck reads as a
+ * stack while only the main card is visible. Top edges mean there are cards
+ * before this one; bottom edges mean there are cards after it.
  */
 @Composable
-private fun StackEdges() {
+private fun StackEdges(atTop: Boolean) {
     val edge = MaterialTheme.colorScheme.surfaceVariant
+    val shape = if (atTop) {
+        RoundedCornerShape(topStart = 6.dp, topEnd = 6.dp)
+    } else {
+        RoundedCornerShape(bottomStart = 6.dp, bottomEnd = 6.dp)
+    }
     Column(
         modifier = Modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.93f)
-                .height(5.dp)
-                .background(edge.copy(alpha = 0.65f), RoundedCornerShape(6.dp)),
-        )
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(0.86f)
-                .height(5.dp)
-                .background(edge.copy(alpha = 0.45f), RoundedCornerShape(6.dp)),
-        )
+        if (atTop) {
+            // The card two back is above the immediate previous one, so it is
+            // drawn first, slightly narrower and dimmer.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.86f)
+                    .height(5.dp)
+                    .background(edge.copy(alpha = 0.45f), shape),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.93f)
+                    .height(5.dp)
+                    .background(edge.copy(alpha = 0.65f), shape),
+            )
+        } else {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.93f)
+                    .height(5.dp)
+                    .background(edge.copy(alpha = 0.65f), shape),
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.86f)
+                    .height(5.dp)
+                    .background(edge.copy(alpha = 0.45f), shape),
+            )
+        }
     }
 }
 
