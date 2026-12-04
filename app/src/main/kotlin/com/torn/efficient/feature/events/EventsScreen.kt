@@ -50,6 +50,8 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.core.model.ForumCategory
+import com.torn.efficient.core.model.ForumThread
 import com.torn.efficient.core.model.TornEvent
 import com.torn.efficient.ui.components.EmptyState
 import com.torn.efficient.ui.rememberMinuteClock
@@ -225,6 +227,25 @@ fun EventsScreen(
             onRefresh = { vm.refresh() },
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )
+        // Forum threads feed below the event deck.
+        ForumSection(
+            threads = state.forumThreads,
+            categories = state.forumCategories,
+            nowMs = now,
+            onThreadClick = { vm.openForumThread(it) },
+        )
+    }
+
+    state.selectedForumThread?.let { threadId ->
+        state.forumReader?.let { reader ->
+            ForumThreadReader(
+                reader = reader,
+                categories = state.forumCategories,
+                nowMs = now,
+                onDismiss = { vm.closeForumThread() },
+                onLoadMore = { vm.loadMoreForumPosts() },
+            )
+        }
     }
 }
 
@@ -576,6 +597,59 @@ private fun EventDeckSkeleton(modifier: Modifier = Modifier) {
                         alpha = pulse * weight
                     },
             )
+        }
+    }
+}
+
+/**
+ * Forum threads section below the event deck. Shows up to 5 recent threads
+ * grouped by category (section header per forum), styled to match the event
+ * cards. Tapping a card opens the thread in a floating reader window.
+ */
+@Composable
+private fun ForumSection(
+    threads: List<ForumThread>,
+    categories: List<ForumCategory>,
+    nowMs: Long,
+    onThreadClick: (Long) -> Unit,
+) {
+    if (threads.isEmpty()) return
+
+    // Group by forumId, preserving the API's newest-first order; one section
+    // per category with a header (category name, or "Forum" when unknown).
+    val sections = threads.groupBy { it.forumId }.entries
+        .map { (forumId, list) ->
+            val header = categories.firstOrNull { it.id == forumId }?.title ?: "Forum"
+            header to list
+        }
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = "Latest forum activity",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 2.dp, bottom = 2.dp),
+        )
+        sections.forEach { (header, list) ->
+            Text(
+                text = header,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 2.dp, top = 4.dp, bottom = 2.dp),
+            )
+            list.forEach { thread ->
+                ForumThreadCard(
+                    thread = thread,
+                    nowMs = nowMs,
+                    onClick = { onThreadClick(thread.id) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
     }
 }
