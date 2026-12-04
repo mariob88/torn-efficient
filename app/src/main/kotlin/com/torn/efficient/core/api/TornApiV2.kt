@@ -136,6 +136,8 @@ class TornApiV2(
                 put("selections", "events")
                 put("limit", limit.toString())
                 put("comment", "torn-efficient")
+                // Plain-text events; the client still defensively cleans cached HTML.
+                put("striptags", "true")
                 if (from != null) put("from", from.toString())
             }
             val json = request("user", params)

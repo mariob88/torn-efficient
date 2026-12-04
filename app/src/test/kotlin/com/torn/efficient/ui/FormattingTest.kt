@@ -88,6 +88,27 @@ class FormattingTest {
         assertEquals(format("d MMM yyyy HH:mm", nextYear), Formatting.dateTime(nextYear, now))
     }
 
+    @Test
+    fun `dayStart is local midnight`() {
+        val ts = local(2026, Calendar.DECEMBER, 2, 3, 44)
+        assertEquals(local(2026, Calendar.DECEMBER, 2, 0, 0), Formatting.dayStart(ts))
+    }
+
+    @Test
+    fun `dayLabel names today, yesterday and dates`() {
+        val now = local(2026, Calendar.DECEMBER, 2, 12, 0) * 1000L
+        assertEquals("Today", Formatting.dayLabel(local(2026, Calendar.DECEMBER, 2, 9, 0), now))
+        assertEquals("Yesterday", Formatting.dayLabel(local(2026, Calendar.DECEMBER, 1, 9, 0), now))
+        assertEquals(
+            format("EEEE, d MMM", local(2026, Calendar.DECEMBER, 20, 9, 0)),
+            Formatting.dayLabel(local(2026, Calendar.DECEMBER, 20, 9, 0), now),
+        )
+        assertEquals(
+            format("d MMM yyyy", local(2027, Calendar.JANUARY, 4, 9, 0)),
+            Formatting.dayLabel(local(2027, Calendar.JANUARY, 4, 9, 0), now),
+        )
+    }
+
     /** Epoch seconds for a wall-clock time in the device's default zone. */
     private fun local(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
         Calendar.getInstance().apply {

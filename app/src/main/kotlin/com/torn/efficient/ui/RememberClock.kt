@@ -26,3 +26,21 @@ fun rememberClock(active: Boolean): Long {
     }
     return now
 }
+
+/**
+ * A minute-resolution clock for relative timestamps: it ticks once per minute
+ * while [active], so a list of relative times never forces per-second work.
+ */
+@Composable
+fun rememberMinuteClock(active: Boolean): Long {
+    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(active) {
+        if (!active) return@LaunchedEffect
+        now = System.currentTimeMillis()
+        while (active) {
+            kotlinx.coroutines.delay(60_000L)
+            now = System.currentTimeMillis()
+        }
+    }
+    return now
+}

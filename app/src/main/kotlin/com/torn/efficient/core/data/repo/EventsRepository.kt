@@ -16,14 +16,18 @@ class EventsRepository(
     private val api: TornApi,
     private val dao: EventDao,
 ) {
-    fun observe(limit: Int = 100): Flow<List<TornEvent>> =
+    fun observe(limit: Int = 200): Flow<List<TornEvent>> =
         dao.observe(limit).map { list -> list.map { it.toDomain() } }
 
-    suspend fun refresh(limit: Int = 25): Result<Unit> = runCatching {
+    suspend fun refresh(limit: Int = 50): Result<Unit> = runCatching {
         val from = dao.newest()?.timestamp?.takeIf { it > 0 }
         val events = api.getEvents(from = from, limit = limit)
         if (events.isNotEmpty()) dao.upsertAll(events.map { it.toEntity() })
         // Keep the cache bounded; old events are rarely useful.
-        dao.deleteOlderThan(System.currentTimeMillis() / 1000 - 60L * 60 * 24 * 7)
+        dao.deleteOlderThan(System.currentTimeMillis() / 1000 - RETENTION_SECONDS)
+    }
+
+    private companion object {
+        const val RETENTION_SECONDS = 60L * 60 * 24 * 30
     }
 }

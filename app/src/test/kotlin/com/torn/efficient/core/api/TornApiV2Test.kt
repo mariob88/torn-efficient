@@ -16,18 +16,20 @@ import org.junit.Test
 @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
 class TornApiV2Test {
 
-    private fun mockClient(body: String) = HttpClient(MockEngine) {
-        install(ContentNegotiation) { json(TornJson) }
-        expectSuccess = false
-        engine {
-            addHandler { _ ->
-                respond(
-                    content = body,
-                    headers = headersOf(HttpHeaders.ContentType, "application/json"),
-                )
+    private fun mockClient(body: String, urlCaptor: MutableList<String>? = null) =
+        HttpClient(MockEngine) {
+            install(ContentNegotiation) { json(TornJson) }
+            expectSuccess = false
+            engine {
+                addHandler { req ->
+                    urlCaptor?.add(req.url.toString())
+                    respond(
+                        content = body,
+                        headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                    )
+                }
             }
         }
-    }
 
     /**
      * A real (redacted) v2 `user` response for the full status selection —
@@ -349,6 +351,7 @@ class TornApiV2Test {
               {"id": "ev-2", "timestamp": 1700000000, "event": "You mugged Carol"}
             ]}
         """.trimIndent()
+        val urls = mutableListOf<String>()
         val scope = backgroundScope
         val governor = newGovernor(scope)
         governor.start()
@@ -357,7 +360,7 @@ class TornApiV2Test {
                 keyProvider = { "k" },
                 governor = governor,
                 scope = scope,
-                client = mockClient(json),
+                client = mockClient(json, urls),
             )
             val events = api.getEvents()
             assertEquals(2, events.size)
@@ -366,6 +369,10 @@ class TornApiV2Test {
             assertEquals("You attacked Bob", events.first().text)
             assertEquals(1700000100L, events.first().timestamp)
             assertNull(events.first().data) // v0 does not consume event data.
+            // Plain-text events are requested, with an explicit limit.
+            val url = urls.single()
+            assertTrue(url.contains("striptags=true"))
+            assertTrue(url.contains("limit="))
         } finally {
             governor.stop()
         }
