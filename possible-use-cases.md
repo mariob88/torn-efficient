@@ -47,7 +47,7 @@ Priorities: **P0** = must exist for the app to be useful; **P1** = strong differ
 | Foreign stock overview | Read-only prices + held shares; **do not** build the shared stock database / contribution flow. |
 | Trade calculator | Local computation over item/share prices we already cache. |
 | City items finder | Positions from cached data. |
-| Faction war tools | Live war stats *only while a war is active*; otherwise off (see polling rule). |
+| Faction war tools | **Implemented** — floating war window from the Faction card: score bars, both chains, two member columns and a player scout; live detail only while the window is open (see polling rule). |
 | Home-screen widget | Status snapshot (energy/nerve/travel) on the launcher. |
 | NPC loot alerts | Time-boxed, low-frequency checks only. |
 | Stakeouts / spies | Read-only status + timers. |

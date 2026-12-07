@@ -4,6 +4,7 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -94,6 +95,7 @@ private const val GlanceCardCount = 5
 fun SecondaryCards(
     status: UserStatus,
     nowMs: Long,
+    onFactionClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
@@ -243,7 +245,7 @@ fun SecondaryCards(
                             }
                         },
                 ) {
-                    GlanceCard(index, status, nowMs)
+                    GlanceCard(index, status, nowMs, onFactionClick)
                 }
             }
         }
@@ -251,11 +253,16 @@ fun SecondaryCards(
 }
 
 @Composable
-private fun GlanceCard(index: Int, status: UserStatus, nowMs: Long) {
+private fun GlanceCard(
+    index: Int,
+    status: UserStatus,
+    nowMs: Long,
+    onFactionClick: () -> Unit,
+) {
     when (index) {
         0 -> TravelCard(status, nowMs)
         1 -> CooldownsCard(status, nowMs)
-        2 -> FactionCard(status, nowMs)
+        2 -> FactionCard(status, nowMs, onFactionClick)
         3 -> BankCard(status, nowMs)
         else -> JobCard(status.job)
     }
@@ -376,9 +383,26 @@ private fun CooldownsCard(status: UserStatus, nowMs: Long) {
 }
 
 @Composable
-private fun FactionCard(status: UserStatus, nowMs: Long) {
-    StatusCard(title = "Faction", icon = Icons.Filled.Person, tint = FactionColor) {
-        val faction = status.faction
+private fun FactionCard(status: UserStatus, nowMs: Long, onClick: () -> Unit) {
+    val faction = status.faction
+    StatusCard(
+        title = "Faction",
+        icon = Icons.Filled.Person,
+        tint = FactionColor,
+        modifier = Modifier.clickable(enabled = faction != null, onClick = onClick),
+        trailing = if (faction != null) {
+            {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Open faction war window",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        } else {
+            null
+        },
+    ) {
         if (faction == null) {
             Text("No faction", style = MaterialTheme.typography.headlineSmall)
             Text(
@@ -466,6 +490,7 @@ private fun StatusCard(
     icon: ImageVector,
     tint: Color,
     modifier: Modifier = Modifier,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Card(
@@ -502,6 +527,10 @@ private fun StatusCard(
                 }
                 Spacer(Modifier.width(10.dp))
                 Text(title, style = MaterialTheme.typography.titleMedium, color = tint)
+                if (trailing != null) {
+                    Spacer(Modifier.weight(1f))
+                    trailing()
+                }
             }
             Spacer(Modifier.height(14.dp))
             content()

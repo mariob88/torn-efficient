@@ -115,6 +115,13 @@ data class WarInfo(
     val start: Long?,
     /** Epoch seconds; null while the war is still running. */
     val end: Long?,
+    val warId: Long? = null,
+    val opponentId: Long? = null,
+    val opponentTag: String? = null,
+    val rules: List<String> = emptyList(),
+    val ourChain: Int = 0,
+    val theirChain: Int = 0,
+    val winnerId: Long? = null,
 )
 
 data class BankInfo(

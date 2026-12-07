@@ -1,5 +1,6 @@
 package com.torn.efficient.core.api
 
+import android.util.Log
 import com.torn.efficient.core.api.model.ApiErrorDto
 import com.torn.efficient.core.api.model.BarDto
 import com.torn.efficient.core.api.model.BarsDto
@@ -11,13 +12,14 @@ import com.torn.efficient.core.api.model.EducationCoursesDto
 import com.torn.efficient.core.api.model.EducationDto
 import com.torn.efficient.core.api.model.EventsDto
 import com.torn.efficient.core.api.model.FactionDto
+import com.torn.efficient.core.api.model.FactionWarBundleDto
 import com.torn.efficient.core.api.model.HofDto
 import com.torn.efficient.core.api.model.JobDto
 import com.torn.efficient.core.api.model.OrganizedCrimeDto
 import com.torn.efficient.core.api.model.ProfileDto
-import com.torn.efficient.core.api.model.RankedWarDto
 import com.torn.efficient.core.api.model.RankedWarsDto
 import com.torn.efficient.core.api.model.TravelDto
+import com.torn.efficient.core.api.model.UserProfileDto
 import com.torn.efficient.core.api.model.UserStatusDto
 import com.torn.efficient.core.api.model.WorkStatsDto
 import com.torn.efficient.core.model.BankInfo
@@ -30,6 +32,7 @@ import com.torn.efficient.core.model.GameRules
 import com.torn.efficient.core.model.HofInfo
 import com.torn.efficient.core.model.JobInfo
 import com.torn.efficient.core.model.OrganizedCrimeInfo
+import com.torn.efficient.core.model.PlayerScout
 import com.torn.efficient.core.model.TornEvent
 import com.torn.efficient.core.model.TravelInfo
 import com.torn.efficient.core.model.UserStatus
@@ -81,6 +84,13 @@ class TornApiV2(
     @Volatile
     private var educationCourseNames: Map<Int, String>? = null
 
+    /**
+     * Whether the merged faction multi-select shape parses. `null` = untested,
+     * `true` = works, `false` = use the per-selection fallback for this session.
+     */
+    @Volatile
+    private var factionBundleMergeWorks: Boolean? = null
+
     override suspend fun getStatus(): UserStatus = governor.call(ApiPriority.USER, key = "status") {
         val json = request(
             path = "user",
@@ -107,7 +117,81 @@ class TornApiV2(
             dto.rankedwars.orEmpty()
                 .filter { (it.end ?: 0L) == 0L }
                 .minByOrNull { it.start ?: Long.MAX_VALUE }
-                ?.toDomain(factionId)
+                ?.toWarInfo(factionId)
+        }
+
+    override suspend fun getFactionWarBundle(
+        factionId: Long?,
+        own: Boolean,
+    ): FactionWarBundleDto {
+        // Once the merged multi-select shape has failed to parse, skip it for
+        // the rest of the session and go straight to per-selection calls.
+        if (factionBundleMergeWorks == false) return loadFallbackBundle(factionId, own)
+
+        val selections = if (own) {
+            "rankedwars,members,chain,basic"
+        } else {
+            "members,chain,basic"
+        }
+        val priority = if (own) ApiPriority.COOLDOWN else ApiPriority.BACKGROUND
+        val key = if (own) "faction:own:${factionId ?: 0}" else "faction:enemy:${factionId ?: 0}"
+        val merged = governor.call(priority, key = key) {
+            val params = buildMap {
+                if (factionId != null) put("id", factionId.toString())
+                put("selections", selections)
+                put("comment", "torn-efficient")
+            }
+            val json = request("faction", params)
+            TornJson.decodeFromString<FactionWarBundleDto>(json)
+        }
+        if (merged.basic != null || merged.members != null || merged.chain != null) {
+            factionBundleMergeWorks = true
+            return merged
+        }
+        // A silent Torn shape change must never be swallowed: log once and fall
+        // back to the documented per-selection endpoints.
+        if (factionBundleMergeWorks == null) {
+            Log.w(TAG, "Merged faction multi-select did not parse; using per-selection fallback")
+        }
+        factionBundleMergeWorks = false
+        return loadFallbackBundle(factionId, own)
+    }
+
+    /** Three/four governed calls; only used when the merged shape is unusable. */
+    private suspend fun loadFallbackBundle(
+        factionId: Long?,
+        own: Boolean,
+    ): FactionWarBundleDto {
+        if (factionId == null) return FactionWarBundleDto()
+        val basic = factionSelection(factionId, "basic").basic
+        val members = factionSelection(factionId, "members").members
+        val chain = factionSelection(factionId, "chain").chain
+        val wars = if (own) factionSelection(factionId, "rankedwars").rankedwars else null
+        return FactionWarBundleDto(
+            basic = basic,
+            members = members,
+            chain = chain,
+            rankedwars = wars,
+        )
+    }
+
+    private suspend fun factionSelection(factionId: Long, selection: String): FactionWarBundleDto =
+        governor.call(ApiPriority.BACKGROUND, key = "faction:$factionId:$selection") {
+            val json = request(
+                path = "faction/$factionId/$selection",
+                parameters = mapOf("comment" to "torn-efficient"),
+            )
+            TornJson.decodeFromString<FactionWarBundleDto>(json)
+        }
+
+    override suspend fun getPlayerProfile(playerId: Long): PlayerScout? =
+        governor.call(ApiPriority.USER, key = "profile:$playerId") {
+            val json = request(
+                path = "user/$playerId/profile",
+                parameters = mapOf("comment" to "torn-efficient"),
+            )
+            val dto = TornJson.decodeFromString<UserProfileDto>(json)
+            dto.profile?.toPlayerScout(playerId)
         }
 
     override suspend fun getEducationCourseNames(): Map<Int, String> {
@@ -384,21 +468,6 @@ class TornApiV2(
         )
     }
 
-    private fun RankedWarDto.toDomain(ourFactionId: Long): WarInfo? {
-        val sides = factions.orEmpty()
-        val ours = sides.firstOrNull { it.id == ourFactionId } ?: return null
-        val theirs = sides.firstOrNull { it.id != ourFactionId }
-        return WarInfo(
-            opponentName = theirs?.name,
-            mode = template?.mode,
-            ourScore = ours.score ?: 0L,
-            theirScore = theirs?.score ?: 0L,
-            target = target?.takeIf { it > 0 },
-            start = start?.takeIf { it > 0 },
-            end = end?.takeIf { it > 0 },
-        )
-    }
-
     private fun TravelDto.toDomain(): TravelInfo? {
         val departed = departed_at ?: return null
         if (departed == 0L && (arrival_at == null || arrival_at == 0L)) return null
@@ -410,6 +479,8 @@ class TornApiV2(
     }
 
     companion object {
+        private const val TAG = "TornApiV2"
+
         /** Every `user` selection the status screen renders, in one request. */
         internal const val STATUS_SELECTIONS =
             "basic,bars,travel,job,money,jobpoints,workstats,cooldowns," +

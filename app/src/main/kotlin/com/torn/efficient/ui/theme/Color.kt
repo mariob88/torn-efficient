@@ -24,6 +24,8 @@ val JobColor = Color(0xFF5C9CE6)
 val TravelColor = Color(0xFF4DB6AC)
 val TimerColor = Color(0xFFE0A100)
 val FactionColor = Color(0xFFEF5350)
+/** Enemy side of a ranked war (score bar, chain panel, member column). */
+val EnemyFactionColor = Color(0xFF42A5F5)
 val BattleColor = Color(0xFFAB47BC)
 val BankColor = Color(0xFF66BB6A)
 
