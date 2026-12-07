@@ -94,7 +94,9 @@ import com.torn.efficient.ui.theme.TimerColor
 import com.torn.efficient.ui.theme.TravelColor
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.cos
 import kotlin.math.min
+import kotlin.math.sin
 import kotlinx.coroutines.launch
 
 private val GlanceCardWidth = 300.dp
@@ -288,7 +290,7 @@ private fun GlanceCard(
 ) {
     when (index) {
         0 -> TravelCard(status, nowMs, active)
-        1 -> CooldownsCard(status, nowMs)
+        1 -> CooldownsCard(status, nowMs, active)
         2 -> FactionCard(status, nowMs, onFactionClick)
         3 -> BankCard(status, nowMs)
         else -> JobCard(status.job)
@@ -399,7 +401,7 @@ private fun TravelCard(status: UserStatus, nowMs: Long, active: Boolean) {
 }
 
 @Composable
-private fun CooldownsCard(status: UserStatus, nowMs: Long) {
+private fun CooldownsCard(status: UserStatus, nowMs: Long, active: Boolean) {
     val rows = buildList {
         status.cooldowns?.drugUntil?.takeIf { it * 1000L > nowMs }?.let {
             add(TimerRow("Drug", "Cooldown", it))
@@ -417,7 +419,12 @@ private fun CooldownsCard(status: UserStatus, nowMs: Long) {
         }
     }
 
-    StatusCard(title = "Cooldowns", icon = Icons.Filled.DateRange, tint = TimerColor) {
+    StatusCard(
+        title = "Cooldowns",
+        icon = Icons.Filled.DateRange,
+        tint = TimerColor,
+        backdrop = { CooldownsClockBackdrop(active = active) },
+    ) {
         if (rows.isEmpty()) {
             Text("Nothing running", style = MaterialTheme.typography.headlineSmall)
             Text(
@@ -833,6 +840,192 @@ private fun buildPlanePath(heightPx: Float): Path {
         lineTo(-0.28f * s, 0.45f * s)
         lineTo(0.02f * s, 0.16f * s)
         close()
+    }
+}
+
+// --- cooldowns clock backdrop ----------------------------------------------
+
+/** One full minute-hand rotation per loop: 60 ticks, one per second. */
+private const val ClockLoopMs = 60_000
+
+@Composable
+private fun CooldownsClockBackdrop(active: Boolean) {
+    val animated = active && rememberAnimationsEnabled()
+    if (animated) {
+        val transition = rememberInfiniteTransition(label = "cooldowns-clock")
+        val progress: State<Float> = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = ClockLoopMs, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "cooldowns-clock-progress",
+        )
+        ClockCanvas(progress = progress)
+    } else {
+        ClockCanvas(progress = null)
+    }
+}
+
+@Composable
+private fun ClockCanvas(progress: State<Float>?) {
+    // Face, ticks and hands are built once per size and reused across frames,
+    // so the per-frame draw allocates nothing.
+    val geometry = remember { ClockGeometry() }
+    Canvas(
+        Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(24.dp)),
+    ) {
+        val geo = geometry.getOrBuild(size.width, size.height, this)
+
+        // Deferred read: reading the animation value here invalidates only the
+        // draw, never composition, so a frame costs a single draw pass.
+        val p = progress?.value
+
+        // Faint face and tick marks are always drawn, animated or not.
+        drawCircle(color = TimerColor.copy(alpha = 0.06f), radius = geo.faceRadius, center = geo.center)
+        drawCircle(
+            color = TimerColor.copy(alpha = 0.10f),
+            radius = geo.faceRadius,
+            center = geo.center,
+            style = Stroke(geo.faceStrokePx, cap = StrokeCap.Round),
+        )
+        for (i in 0 until 12) {
+            val (dx, dy) = geo.tickDirections[i]
+            val major = i % 3 == 0
+            drawLine(
+                color = TimerColor.copy(alpha = if (major) 0.22f else 0.14f),
+                start = Offset(
+                    geo.center.x + dx * (geo.faceRadius - geo.tickGapPx),
+                    geo.center.y + dy * (geo.faceRadius - geo.tickGapPx),
+                ),
+                end = Offset(
+                    geo.center.x + dx * (geo.faceRadius - geo.tickGapPx - geo.tickLengthPx),
+                    geo.center.y + dy * (geo.faceRadius - geo.tickGapPx - geo.tickLengthPx),
+                ),
+                strokeWidth = geo.tickStrokePx,
+                cap = StrokeCap.Round,
+            )
+        }
+
+        val minuteAngle: Float
+        val hourAngle: Float
+        val secondAngle: Float
+        if (p != null) {
+            // One full minute-hand rotation per loop: 60 ticks, one per second.
+            minuteAngle = p * 360f
+            hourAngle = minuteAngle / 12f
+            secondAngle = minuteAngle * 60f
+        } else {
+            // Fixed "10:09:30" watch position so inactive cards still read as a clock.
+            minuteAngle = 57f
+            hourAngle = 304.75f
+            secondAngle = 180f
+        }
+
+        fun handAngleToVector(angleDeg: Float): Pair<Float, Float> {
+            val rad = Math.toRadians((angleDeg - 90f).toDouble())
+            return sin(rad).toFloat() to cos(rad).toFloat()
+        }
+
+        // Hour hand.
+        val (hdx, hdy) = handAngleToVector(hourAngle)
+        drawLine(
+            color = TimerColor.copy(alpha = 0.35f),
+            start = geo.center,
+            end = Offset(
+                geo.center.x + hdx * geo.hourLength,
+                geo.center.y + hdy * geo.hourLength,
+            ),
+            strokeWidth = geo.hourStrokePx,
+            cap = StrokeCap.Round,
+        )
+
+        // Minute hand.
+        val (mdx, mdy) = handAngleToVector(minuteAngle)
+        drawLine(
+            color = TimerColor.copy(alpha = 0.50f),
+            start = geo.center,
+            end = Offset(
+                geo.center.x + mdx * geo.minuteLength,
+                geo.center.y + mdy * geo.minuteLength,
+            ),
+            strokeWidth = geo.minuteStrokePx,
+            cap = StrokeCap.Round,
+        )
+
+        // Second hand with a counterweight tail.
+        val (sdx, sdy) = handAngleToVector(secondAngle)
+        drawLine(
+            color = TimerColor.copy(alpha = 0.45f),
+            start = Offset(
+                geo.center.x - sdx * geo.secondTail,
+                geo.center.y - sdy * geo.secondTail,
+            ),
+            end = Offset(
+                geo.center.x + sdx * geo.secondLength,
+                geo.center.y + sdy * geo.secondLength,
+            ),
+            strokeWidth = geo.secondStrokePx,
+            cap = StrokeCap.Round,
+        )
+
+        // Center cap.
+        drawCircle(color = TimerColor.copy(alpha = 0.55f), radius = geo.capRadiusPx, center = geo.center)
+    }
+}
+
+/**
+ * Clock geometry, built once per size and reused across frames so the
+ * per-frame draw allocates nothing. [getOrBuild] rebuilds only when the canvas
+ * is measured at a new size, mirroring what `drawWithCache` would do.
+ */
+private class ClockGeometry {
+    private var width = -1f
+    private var height = -1f
+    var center: Offset = Offset.Zero
+    var faceRadius = 0f
+    var faceStrokePx = 0f
+    lateinit var tickDirections: Array<Offset>
+    var tickGapPx = 0f
+    var tickLengthPx = 0f
+    var tickStrokePx = 0f
+    var hourLength = 0f
+    var hourStrokePx = 0f
+    var minuteLength = 0f
+    var minuteStrokePx = 0f
+    var secondLength = 0f
+    var secondTail = 0f
+    var secondStrokePx = 0f
+    var capRadiusPx = 0f
+
+    fun getOrBuild(w: Float, h: Float, density: Density): ClockGeometry {
+        if (width != w || height != h) {
+            width = w
+            height = h
+            val d = density
+            center = Offset(0.72f * w, 0.62f * h)
+            faceRadius = min(w * 0.30f, h * 0.42f)
+            faceStrokePx = with(d) { 1.dp.toPx() }
+            tickGapPx = with(d) { 4.dp.toPx() }
+            tickLengthPx = with(d) { 6.dp.toPx() }
+            tickStrokePx = with(d) { 1.5f.dp.toPx() }
+            hourLength = faceRadius * 0.45f
+            hourStrokePx = with(d) { 2.5f.dp.toPx() }
+            minuteLength = faceRadius * 0.70f
+            minuteStrokePx = with(d) { 2.dp.toPx() }
+            secondLength = faceRadius * 0.85f
+            secondTail = faceRadius * 0.18f
+            secondStrokePx = with(d) { 1.dp.toPx() }
+            capRadiusPx = with(d) { 2.5f.dp.toPx() }
+            tickDirections = Array(12) { i ->
+                val rad = Math.toRadians((i * 30f - 90f).toDouble())
+                Offset(sin(rad).toFloat(), cos(rad).toFloat())
+            }
+        }
+        return this
     }
 }
 
