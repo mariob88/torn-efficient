@@ -60,14 +60,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
@@ -292,15 +295,20 @@ private fun GlanceCard(
     when (index) {
         0 -> TravelCard(status, nowMs, active)
         1 -> CooldownsCard(status, nowMs, active)
-        2 -> FactionCard(status, nowMs, onFactionClick)
+        2 -> FactionCard(status, nowMs, active, onFactionClick)
         3 -> BankCard(status, nowMs, active)
-        else -> JobCard(status.job)
+        else -> JobCard(status.job, active)
     }
 }
 
 @Composable
-private fun JobCard(job: JobInfo?) {
-    StatusCard(title = "Job", icon = Icons.Filled.Build, tint = JobColor) {
+private fun JobCard(job: JobInfo?, active: Boolean) {
+    StatusCard(
+        title = "Job",
+        icon = Icons.Filled.Build,
+        tint = JobColor,
+        backdrop = { JobBriefcaseBackdrop(active = active) },
+    ) {
         if (job?.name == null) {
             Text("No job", style = MaterialTheme.typography.headlineSmall)
             Text(
@@ -443,12 +451,18 @@ private fun CooldownsCard(status: UserStatus, nowMs: Long, active: Boolean) {
 }
 
 @Composable
-private fun FactionCard(status: UserStatus, nowMs: Long, onClick: () -> Unit) {
+private fun FactionCard(
+    status: UserStatus,
+    nowMs: Long,
+    active: Boolean,
+    onClick: () -> Unit,
+) {
     val faction = status.faction
     StatusCard(
         title = "Faction",
         icon = Icons.Filled.Person,
         tint = FactionColor,
+        backdrop = { FactionFistBackdrop(active = active) },
         onClick = if (faction != null) onClick else null,
         trailing = if (faction != null) {
             {
@@ -1203,6 +1217,284 @@ private fun buildArrowheadPath(size: Float): Path = Path().apply {
     lineTo(-size, -size * 0.55f)
     lineTo(-size, size * 0.55f)
     close()
+}
+
+// --- job briefcase backdrop ------------------------------------------------
+
+/** One pulse of the briefcase outline: grow and brighten, then ease back. */
+private const val JobPulseMs = 1_200
+
+@Composable
+private fun JobBriefcaseBackdrop(active: Boolean) {
+    val animated = active && rememberAnimationsEnabled()
+    if (animated) {
+        val transition = rememberInfiniteTransition(label = "job-briefcase")
+        val pulse: State<Float> = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = JobPulseMs, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "job-briefcase-pulse",
+        )
+        JobBriefcaseCanvas(pulse = pulse)
+    } else {
+        JobBriefcaseCanvas(pulse = null)
+    }
+}
+
+@Composable
+private fun JobBriefcaseCanvas(pulse: State<Float>?) {
+    // The tilted briefcase is built once per size and reused across frames,
+    // so the per-frame draw allocates nothing.
+    val geometry = remember { JobBriefcaseGeometry() }
+    Canvas(
+        Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(24.dp)),
+    ) {
+        val geo = geometry.getOrBuild(size.width, size.height, this)
+
+        // Deferred read: invalidates only the draw, never composition.
+        val pulseValue = pulse?.value
+
+        // Faint static outline so the card still reads as a briefcase when idle.
+        withTransform({ translate(geo.pivot.x, geo.pivot.y) }) {
+            drawPath(
+                path = geo.briefcase,
+                color = JobColor.copy(alpha = 0.14f),
+                style = Stroke(geo.strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+        if (pulseValue == null) return@Canvas
+
+        // Pulsing outline: grows and brightens around the case's centre,
+        // then eases back.
+        val scale = 0.94f + 0.10f * pulseValue
+        val alpha = 0.30f + 0.40f * pulseValue
+        withTransform({
+            translate(geo.pivot.x, geo.pivot.y)
+            scale(scale, scale, pivot = Offset.Zero)
+        }) {
+            drawPath(
+                path = geo.briefcase,
+                color = JobColor.copy(alpha = alpha),
+                style = Stroke(geo.strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+    }
+}
+
+/**
+ * Briefcase geometry, built once per size and reused across frames so the
+ * per-frame draw allocates nothing. [getOrBuild] rebuilds only when the canvas
+ * is measured at a new size, mirroring what `drawWithCache` would do.
+ */
+private class JobBriefcaseGeometry {
+    private var width = -1f
+    private var height = -1f
+    lateinit var briefcase: Path
+    var pivot: Offset = Offset.Zero
+    var strokePx = 0f
+
+    fun getOrBuild(w: Float, h: Float, density: Density): JobBriefcaseGeometry {
+        if (width != w || height != h) {
+            width = w
+            height = h
+            pivot = Offset(0.76f * w, 0.40f * h)
+            // Body is ~68% of the card wide, so the tilted case covers at
+            // least half the box while its top-right corner stays clipped by
+            // the card edge.
+            val bw = 0.68f * w
+            val bh = bw * 0.68f
+            val handleH = bh * 0.22f
+            val r = min(bw, bh) * 0.12f
+            briefcase = buildBriefcasePath(bw, bh, handleH, r)
+            // The path is centred on the origin, so the tilt is a plain
+            // rotation about the origin. Baking it in once means the
+            // per-frame pulse only needs a translate + scale.
+            briefcase.transform(
+                Matrix().apply {
+                    rotateZ(JobBriefcaseTiltDegrees)
+                },
+            )
+            strokePx = with(density) { 2.5f.dp.toPx() }
+        }
+        return this
+    }
+}
+
+/** Lean of the briefcase: counter-clockwise, so the top tips right. */
+private const val JobBriefcaseTiltDegrees = -14f
+
+/**
+ * Briefcase outline centred on the origin: a rounded body with a handle
+ * arching above it. The handle is a separate subpath, so the body's bottom
+ * edge stays closed and the two never cross.
+ */
+private fun buildBriefcasePath(
+    bw: Float,
+    bh: Float,
+    handleH: Float,
+    r: Float,
+): Path = Path().apply {
+    val x0 = -bw / 2f
+    val x1 = bw / 2f
+    val y0 = -bh / 2f
+    val y1 = bh / 2f
+    // Body, rounded rectangle, traced clockwise from the top-left corner.
+    moveTo(x0 + r, y0)
+    lineTo(x1 - r, y0)
+    arcTo(Rect(x1 - 2 * r, y0, x1, y0 + 2 * r), -90f, 90f, forceMoveTo = false)
+    lineTo(x1, y1 - r)
+    arcTo(Rect(x1 - 2 * r, y1 - 2 * r, x1, y1), 0f, 90f, forceMoveTo = false)
+    lineTo(x0 + r, y1)
+    arcTo(Rect(x0, y1 - 2 * r, x0 + 2 * r, y1), 90f, 90f, forceMoveTo = false)
+    lineTo(x0, y0 + r)
+    arcTo(Rect(x0, y0, x0 + 2 * r, y0 + 2 * r), 180f, 90f, forceMoveTo = false)
+    close()
+    // Handle: a rounded arch centred above the body, drawn as its own
+    // subpath so its ends land on the body's top edge.
+    val hw = bw * 0.36f
+    val hx0 = -hw / 2f
+    val hx1 = hw / 2f
+    val hy0 = y0 - handleH
+    val hr = min(hw, handleH) * 0.5f
+    moveTo(hx0, y0)
+    lineTo(hx0, hy0 + hr)
+    arcTo(Rect(hx0, hy0, hx0 + 2 * hr, hy0 + 2 * hr), 180f, 90f, forceMoveTo = false)
+    arcTo(Rect(hx0, hy0, hx1, hy0 + 2 * hr), 90f, 90f, forceMoveTo = false)
+    lineTo(hx1, y0)
+}
+
+// --- faction fist backdrop -------------------------------------------------
+
+/** One pulse of the fist outline: grow and brighten, then ease back. */
+private const val FactionPulseMs = 1_200
+
+@Composable
+private fun FactionFistBackdrop(active: Boolean) {
+    val animated = active && rememberAnimationsEnabled()
+    if (animated) {
+        val transition = rememberInfiniteTransition(label = "faction-fist")
+        val pulse: State<Float> = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = FactionPulseMs, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "faction-fist-pulse",
+        )
+        FactionFistCanvas(pulse = pulse)
+    } else {
+        FactionFistCanvas(pulse = null)
+    }
+}
+
+@Composable
+private fun FactionFistCanvas(pulse: State<Float>?) {
+    // The fist is built once per size and reused across frames, so the
+    // per-frame draw allocates nothing.
+    val geometry = remember { FactionFistGeometry() }
+    Canvas(
+        Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(24.dp)),
+    ) {
+        val geo = geometry.getOrBuild(size.width, size.height, this)
+
+        // Deferred read: invalidates only the draw, never composition.
+        val pulseValue = pulse?.value
+
+        // Faint static outline so the card still reads as a fist when idle.
+        withTransform({ translate(geo.center.x, geo.center.y) }) {
+            drawPath(
+                path = geo.fist,
+                color = FactionColor.copy(alpha = 0.14f),
+                style = Stroke(geo.strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+        if (pulseValue == null) return@Canvas
+
+        // Pulsing outline: grows and brightens, then eases back.
+        val scale = 0.96f + 0.08f * pulseValue
+        val alpha = 0.30f + 0.40f * pulseValue
+        withTransform({
+            translate(geo.center.x, geo.center.y)
+            scale(scale, scale, pivot = Offset.Zero)
+        }) {
+            drawPath(
+                path = geo.fist,
+                color = FactionColor.copy(alpha = alpha),
+                style = Stroke(geo.strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
+            )
+        }
+    }
+}
+
+/**
+ * Fist geometry, built once per size and reused across frames so the
+ * per-frame draw allocates nothing. [getOrBuild] rebuilds only when the
+ * canvas is measured at a new size, mirroring what `drawWithCache` would do.
+ */
+private class FactionFistGeometry {
+    private var width = -1f
+    private var height = -1f
+    lateinit var fist: Path
+    var center: Offset = Offset.Zero
+    var strokePx = 0f
+
+    fun getOrBuild(w: Float, h: Float, density: Density): FactionFistGeometry {
+        if (width != w || height != h) {
+            width = w
+            height = h
+            center = Offset(0.66f * w, 0.58f * h)
+            // Roughly square, like the reference icon: big enough to read
+            // as a fist behind the text, without swallowing the card.
+            fist = buildFistPath(0.50f * w, 0.62f * h)
+            strokePx = with(density) { 2.5f.dp.toPx() }
+        }
+        return this
+    }
+}
+
+/**
+ * Raised-fist outline (the Torn faction icon): four knuckles on top, the
+ * thumb folded across the palm, a short wrist below. [bw] wide by [bh] tall,
+ * centred on the origin, drawn as a single closed contour.
+ */
+private fun buildFistPath(bw: Float, bh: Float): Path {
+    // Contour points in a 100 x 100 design grid, origin at top-left, y down.
+    // Traced clockwise: over the four knuckles, down the pinky side, around
+    // the wrist, up the palm and thumb. Straight segments with round joins
+    // keep the silhouette crisp like the pixel-art reference icon.
+    val pts = floatArrayOf(
+        26f, 16f, 34f, 10f, 40f, 24f, // index finger
+        46f, 8f, 56f, 8f, 60f, 24f, // middle finger
+        66f, 12f, 72f, 14f, 76f, 24f, // ring finger
+        80f, 22f, 85f, 30f, // pinky
+        87f, 42f, 86f, 56f, 83f, 68f, // pinky side
+        78f, 76f, 74f, 78f, // back of the hand
+        74f, 96f, 72f, 98f, // right wrist
+        52f, 98f, 50f, 96f, // left wrist
+        50f, 80f, // wrist base
+        40f, 74f, 30f, 68f, // lower palm
+        20f, 60f, 12f, 50f, // palm edge
+        8f, 42f, 6f, 34f, // thumb bulge
+        10f, 26f, 16f, 20f, 22f, 16f, // thumb to index
+    )
+    val n = pts.size / 2
+    // Centre the contour on the origin so both the static draw and the
+    // pulse scale it in place about its own centre.
+    val x = FloatArray(n) { (pts[it * 2] / 100f - 0.5f) * bw }
+    val y = FloatArray(n) { (pts[it * 2 + 1] / 100f - 0.5f) * bh }
+    return Path().apply {
+        moveTo(x[0], y[0])
+        for (i in 1 until n) lineTo(x[i], y[i])
+        close()
+    }
 }
 
 @Composable
