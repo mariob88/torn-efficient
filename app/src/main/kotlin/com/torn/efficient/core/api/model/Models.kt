@@ -265,6 +265,113 @@ data class RankedWarFactionDto(
     val chain: Long? = null,
 )
 
+/**
+ * Merged multi-select `v2/faction` response (`members,chain,basic,rankedwars`).
+ * Every key is optional so the same DTO also decodes the per-selection fallback
+ * envelopes and the enemy bundle (which has no `rankedwars`).
+ */
+@Serializable
+data class FactionWarBundleDto(
+    val basic: FactionBasicDto? = null,
+    val members: List<FactionMemberDto>? = null,
+    val chain: FactionChainDto? = null,
+    val rankedwars: List<RankedWarDto>? = null,
+)
+
+@Serializable
+data class FactionBasicDto(
+    val id: Long? = null,
+    val name: String? = null,
+    val tag: String? = null,
+    val respect: Long? = null,
+    val rank: FactionRankDto? = null,
+    val members: Int? = null,
+    val capacity: Int? = null,
+    val best_chain: Int? = null,
+    val days_old: Int? = null,
+)
+
+@Serializable
+data class FactionRankDto(
+    val level: Int? = null,
+    val name: String? = null,
+    val division: Int? = null,
+    val position: Int? = null,
+)
+
+@Serializable
+data class FactionMemberDto(
+    val id: Long? = null,
+    val name: String? = null,
+    val position: String? = null,
+    val level: Int? = null,
+    val days_in_faction: Int? = null,
+    val is_revivable: Boolean? = null,
+    val is_on_wall: Boolean? = null,
+    val has_early_discharge: Boolean? = null,
+    val last_action: LastActionDto? = null,
+    val status: MemberStatusDto? = null,
+)
+
+@Serializable
+data class LastActionDto(
+    val status: String? = null,
+    val timestamp: Long? = null,
+    val relative: String? = null,
+)
+
+/** Shared player/member status block (`state`, `description`, `until`, `color`). */
+@Serializable
+data class MemberStatusDto(
+    val state: String? = null,
+    val description: String? = null,
+    val until: Long? = null,
+    val color: String? = null,
+)
+
+@Serializable
+data class FactionChainDto(
+    val current: Int? = null,
+    val max: Int? = null,
+    /** Seconds until the chain breaks. */
+    val timeout: Int? = null,
+    val modifier: Double? = null,
+    /** Seconds remaining on the chain cooldown. */
+    val cooldown: Long? = null,
+    val start: Long? = null,
+    val end: Long? = null,
+)
+
+/** `v2/user/<id>/profile` envelope (the payload is wrapped in `profile`). */
+@Serializable
+data class UserProfileDto(
+    val profile: UserProfileInnerDto? = null,
+)
+
+@Serializable
+data class UserProfileInnerDto(
+    val id: Long? = null,
+    val name: String? = null,
+    val level: Int? = null,
+    val rank: String? = null,
+    val title: String? = null,
+    val age: Int? = null,
+    val faction_id: Long? = null,
+    val revivable: Boolean? = null,
+    val status: MemberStatusDto? = null,
+    val last_action: LastActionDto? = null,
+    val awards: Int? = null,
+    val friends: Int? = null,
+    val enemies: Int? = null,
+    val life: LifeDto? = null,
+)
+
+@Serializable
+data class LifeDto(
+    val current: Int? = null,
+    val maximum: Int? = null,
+)
+
 /** `v2/torn/education` envelope — used to resolve a course id to its name. */
 @Serializable
 data class EducationCoursesDto(

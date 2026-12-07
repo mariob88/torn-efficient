@@ -35,6 +35,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -107,7 +110,11 @@ fun StatusScreen(
                         onRefresh = { vm.refresh() },
                         modifier = Modifier.fillMaxSize(),
                     ) {
-                        StatusBody(st = st, onRetry = { vm.refresh() })
+                        StatusBody(
+                            st = st,
+                            container = container,
+                            onRetry = { vm.refresh() },
+                        )
                     }
                 }
             }
@@ -128,71 +135,92 @@ private fun Centered(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun StatusBody(st: Ready, onRetry: () -> Unit) {
+private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Unit) {
     val status = st.status ?: return
-    // Ticks only while something is actually counting down (bars included).
-    val now = rememberClock(active = hasActiveCountdown(status, System.currentTimeMillis()))
+    var factionWindowOpen by rememberSaveable { mutableStateOf(false) }
+    // Ticks only while something is actually counting down (bars, or the open
+    // war window's hospital/chain timers) — one clock for the whole screen.
+    val now = rememberClock(
+        active = hasActiveCountdown(status, System.currentTimeMillis()) || factionWindowOpen,
+    )
     val elapsedSeconds = ((now - status.lastUpdated) / 1000L).coerceAtLeast(0L)
 
-    LazyColumn(
-        modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(bottom = 32.dp),
-        verticalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        item {
-            StatusHeader(
-                status = status,
-                refreshing = st.refreshing,
-                nowMs = now,
-                onRefresh = onRetry,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-            )
-        }
-
-        st.detention?.let { detention ->
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
             item {
-                DetentionBanner(
-                    detention = detention,
+                StatusHeader(
+                    status = status,
+                    refreshing = st.refreshing,
+                    nowMs = now,
+                    onRefresh = onRetry,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+
+            st.detention?.let { detention ->
+                item {
+                    DetentionBanner(
+                        detention = detention,
+                        nowMs = now,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+
+            item {
+                SectionHeader("Vitals", Modifier.padding(horizontal = 16.dp))
+            }
+            item {
+                VitalsCard(
+                    status = status,
+                    elapsedSeconds = elapsedSeconds,
                     nowMs = now,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
+
+            item {
+                SecondaryCards(
+                    status = status,
+                    nowMs = now,
+                    onFactionClick = {
+                        if (status.faction != null) factionWindowOpen = true
+                    },
+                )
+            }
+
+            status.battleStats?.let { stats ->
+                item {
+                    BattleStatsCard(
+                        stats = stats,
+                        hof = status.hof,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+
+            st.error?.let { message ->
+                item {
+                    ErrorCard(
+                        message = message,
+                        onRetry = onRetry,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
         }
 
-        item {
-            SectionHeader("Vitals", Modifier.padding(horizontal = 16.dp))
-        }
-        item {
-            VitalsCard(
+        if (factionWindowOpen && status.faction != null) {
+            FactionWarWindow(
                 status = status,
-                elapsedSeconds = elapsedSeconds,
+                container = container,
                 nowMs = now,
-                modifier = Modifier.padding(horizontal = 16.dp),
+                onClose = { factionWindowOpen = false },
             )
-        }
-
-        item {
-            SecondaryCards(status = status, nowMs = now)
-        }
-
-        status.battleStats?.let { stats ->
-            item {
-                BattleStatsCard(
-                    stats = stats,
-                    hof = status.hof,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
-        }
-
-        st.error?.let { message ->
-            item {
-                ErrorCard(
-                    message = message,
-                    onRetry = onRetry,
-                    modifier = Modifier.padding(horizontal = 16.dp),
-                )
-            }
         }
     }
 }
