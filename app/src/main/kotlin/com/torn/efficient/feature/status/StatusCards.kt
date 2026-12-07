@@ -60,7 +60,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -1221,8 +1220,15 @@ private fun buildArrowheadPath(size: Float): Path = Path().apply {
 
 // --- job briefcase backdrop ------------------------------------------------
 
-/** One pulse of the briefcase outline: grow and brighten, then ease back. */
+/** One pulse of the briefcase icon: grow and brighten, then ease back. */
 private const val JobPulseMs = 1_200
+
+/** Traced briefcase icon size in design units (potrace trace, y down). */
+private const val BriefcaseIconWidth = 611.8f
+private const val BriefcaseIconHeight = 464.0f
+
+/** Lean of the briefcase: counter-clockwise, so the top tips right. */
+private const val JobBriefcaseTiltDegrees = -14f
 
 @Composable
 private fun JobBriefcaseBackdrop(active: Boolean) {
@@ -1254,22 +1260,21 @@ private fun JobBriefcaseCanvas(pulse: State<Float>?) {
             .fillMaxSize()
             .clip(RoundedCornerShape(24.dp)),
     ) {
-        val geo = geometry.getOrBuild(size.width, size.height, this)
+        val geo = geometry.getOrBuild(size.width, size.height)
 
         // Deferred read: invalidates only the draw, never composition.
         val pulseValue = pulse?.value
 
-        // Faint static outline so the card still reads as a briefcase when idle.
+        // Faint static icon so the card still reads as a briefcase when idle.
         withTransform({ translate(geo.pivot.x, geo.pivot.y) }) {
             drawPath(
                 path = geo.briefcase,
                 color = JobColor.copy(alpha = 0.14f),
-                style = Stroke(geo.strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
         }
         if (pulseValue == null) return@Canvas
 
-        // Pulsing outline: grows and brightens around the case's centre,
+        // Pulsing icon: grows and brightens around the case's centre,
         // then eases back.
         val scale = 0.94f + 0.10f * pulseValue
         val alpha = 0.30f + 0.40f * pulseValue
@@ -1280,7 +1285,6 @@ private fun JobBriefcaseCanvas(pulse: State<Float>?) {
             drawPath(
                 path = geo.briefcase,
                 color = JobColor.copy(alpha = alpha),
-                style = Stroke(geo.strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
         }
     }
@@ -1296,82 +1300,169 @@ private class JobBriefcaseGeometry {
     private var height = -1f
     lateinit var briefcase: Path
     var pivot: Offset = Offset.Zero
-    var strokePx = 0f
 
-    fun getOrBuild(w: Float, h: Float, density: Density): JobBriefcaseGeometry {
+    fun getOrBuild(w: Float, h: Float): JobBriefcaseGeometry {
         if (width != w || height != h) {
             width = w
             height = h
             pivot = Offset(0.76f * w, 0.40f * h)
-            // Body is ~68% of the card wide, so the tilted case covers at
-            // least half the box while its top-right corner stays clipped by
-            // the card edge.
-            val bw = 0.68f * w
-            val bh = bw * 0.68f
-            val handleH = bh * 0.22f
-            val r = min(bw, bh) * 0.12f
-            briefcase = buildBriefcasePath(bw, bh, handleH, r)
-            // The path is centred on the origin, so the tilt is a plain
-            // rotation about the origin. Baking it in once means the
-            // per-frame pulse only needs a translate + scale.
-            briefcase.transform(
-                Matrix().apply {
-                    rotateZ(JobBriefcaseTiltDegrees)
-                },
-            )
-            strokePx = with(density) { 2.5f.dp.toPx() }
+            // The traced icon is centred on the origin in design units; fit
+            // it into a box ~68% of the card wide so the tilted case covers
+            // at least half the box while its top-right corner stays clipped
+            // by the card edge.
+            val boxW = 0.68f * w
+            val boxH = boxW * 0.68f
+            val scale = min(boxW / BriefcaseIconWidth, boxH / BriefcaseIconHeight)
+            briefcase = Path().apply {
+                addBriefcaseIcon()
+                // The icon is centred on the origin, so the tilt is a plain
+                // rotation about the origin. Baking it in once means the
+                // per-frame pulse only needs a translate + scale.
+                transform(
+                    Matrix().apply {
+                        rotateZ(JobBriefcaseTiltDegrees)
+                        scale(scale, scale)
+                    },
+                )
+            }
         }
         return this
     }
 }
 
-/** Lean of the briefcase: counter-clockwise, so the top tips right. */
-private const val JobBriefcaseTiltDegrees = -14f
-
 /**
- * Briefcase outline centred on the origin: a rounded body with a handle
- * arching above it. The handle is a separate subpath, so the body's bottom
- * edge stays closed and the two never cross.
+ * Traced Torn briefcase icon (potrace trace of the reference art), centred
+ * on the origin: a filled silhouette whose handle cutout, flap notch and
+ * clasp are real holes.
  */
-private fun buildBriefcasePath(
-    bw: Float,
-    bh: Float,
-    handleH: Float,
-    r: Float,
-): Path = Path().apply {
-    val x0 = -bw / 2f
-    val x1 = bw / 2f
-    val y0 = -bh / 2f
-    val y1 = bh / 2f
-    // Body, rounded rectangle, traced clockwise from the top-left corner.
-    moveTo(x0 + r, y0)
-    lineTo(x1 - r, y0)
-    arcTo(Rect(x1 - 2 * r, y0, x1, y0 + 2 * r), -90f, 90f, forceMoveTo = false)
-    lineTo(x1, y1 - r)
-    arcTo(Rect(x1 - 2 * r, y1 - 2 * r, x1, y1), 0f, 90f, forceMoveTo = false)
-    lineTo(x0 + r, y1)
-    arcTo(Rect(x0, y1 - 2 * r, x0 + 2 * r, y1), 90f, 90f, forceMoveTo = false)
-    lineTo(x0, y0 + r)
-    arcTo(Rect(x0, y0, x0 + 2 * r, y0 + 2 * r), 180f, 90f, forceMoveTo = false)
+private fun Path.addBriefcaseIcon() {
+    moveTo(-82.7f, -232f)
+    cubicTo(-96.9f, -228.9f, -107.4f, -221.1f, -112.9f, -209.3f)
+    cubicTo(-116.8f, -201.1f, -117.8f, -195.7f, -118.7f, -178.5f)
+    lineTo(-119.4f, -164f)
+    lineTo(-185.4f, -163.4f)
+    cubicTo(-229.2f, -163f, -253.5f, -162.4f, -257.7f, -161.6f)
+    cubicTo(-277.2f, -158f, -292f, -148.1f, -299.6f, -133.9f)
+    cubicTo(-305.5f, -122.8f, -305.9f, -119.4f, -305.9f, -74.4f)
+    lineTo(-305.9f, -33.7f)
+    lineTo(-302.6f, -27.9f)
+    lineTo(-299.4f, -22f)
+    lineTo(-298.8f, 82.5f)
+    cubicTo(-298.2f, 198.9f, -298.7f, 191.4f, -291.2f, 205.7f)
+    cubicTo(-285f, 217.6f, -274.7f, 225.8f, -260.4f, 230.2f)
+    cubicTo(-254.6f, 231.9f, -244.1f, 232f, 0.1f, 232f)
+    lineTo(254.6f, 232f)
+    lineTo(262.4f, 229.3f)
+    cubicTo(277.7f, 224.1f, 286.7f, 216.3f, 293.7f, 202f)
+    cubicTo(299.2f, 190.8f, 299.1f, 192.1f, 299.1f, 80f)
+    lineTo(299.1f, -24.3f)
+    lineTo(301.4f, -25.8f)
+    cubicTo(305.9f, -28.7f, 306.3f, -33f, 305.9f, -77f)
+    cubicTo(305.5f, -116.1f, 305.4f, -118.3f, 303.3f, -124.6f)
+    cubicTo(297f, -143.6f, 280.1f, -158.4f, 261.5f, -161.4f)
+    cubicTo(257.3f, -162f, 227.5f, -162.8f, 187.1f, -163.2f)
+    lineTo(119.6f, -164f)
+    lineTo(118.9f, -178.5f)
+    cubicTo(118.2f, -195.2f, 117.1f, -200.6f, 113.1f, -209.1f)
+    cubicTo(107.4f, -221f, 96.8f, -229f, 82.6f, -232f)
+    cubicTo(72.7f, -234.1f, -73f, -234.1f, -82.7f, -232f)
     close()
-    // Handle: a rounded arch centred above the body, drawn as its own
-    // subpath so its ends land on the body's top edge.
-    val hw = bw * 0.36f
-    val hx0 = -hw / 2f
-    val hx1 = hw / 2f
-    val hy0 = y0 - handleH
-    val hr = min(hw, handleH) * 0.5f
-    moveTo(hx0, y0)
-    lineTo(hx0, hy0 + hr)
-    arcTo(Rect(hx0, hy0, hx0 + 2 * hr, hy0 + 2 * hr), 180f, 90f, forceMoveTo = false)
-    arcTo(Rect(hx0, hy0, hx1, hy0 + 2 * hr), 90f, 90f, forceMoveTo = false)
-    lineTo(hx1, y0)
+    moveTo(-22.9f, -210.4f)
+    cubicTo(-22.9f, -208.5f, -21.7f, -208.5f, 26.5f, -208.5f)
+    cubicTo(85.5f, -208.5f, 85f, -208.6f, 90.8f, -196.7f)
+    cubicTo(93.5f, -191.3f, 93.6f, -190.3f, 93.6f, -177f)
+    lineTo(93.6f, -163f)
+    lineTo(83.1f, -163f)
+    lineTo(72.6f, -163f)
+    lineTo(72.3f, -174.8f)
+    lineTo(72f, -186.5f)
+    lineTo(33.1f, -186.5f)
+    cubicTo(7.8f, -186.5f, -5.9f, -186.1f, -5.9f, -185.5f)
+    cubicTo(-5.9f, -184.9f, -10.7f, -184.5f, -18.4f, -184.5f)
+    cubicTo(-26.1f, -184.5f, -30.9f, -184.9f, -30.9f, -185.5f)
+    cubicTo(-30.9f, -186.1f, -38.4f, -186.5f, -51.4f, -186.5f)
+    lineTo(-71.8f, -186.5f)
+    lineTo(-72.1f, -174.8f)
+    lineTo(-72.4f, -163f)
+    lineTo(-82.6f, -162.7f)
+    lineTo(-92.8f, -162.4f)
+    lineTo(-93.5f, -165f)
+    cubicTo(-94.7f, -170f, -93.3f, -191.7f, -91.5f, -196f)
+    cubicTo(-86.6f, -207.5f, -83.4f, -208.5f, -51.1f, -208.5f)
+    lineTo(-24.9f, -208.5f)
+    lineTo(-24.9f, -211.1f)
+    cubicTo(-24.9f, -212.5f, -24.5f, -213.4f, -23.9f, -213f)
+    cubicTo(-23.3f, -212.7f, -22.9f, -211.5f, -22.9f, -210.4f)
+    close()
+    moveTo(47.5f, -168.2f)
+    cubicTo(49f, -167.1f, 49.2f, -166.5f, 48.2f, -164.7f)
+    lineTo(47f, -162.5f)
+    lineTo(-0.4f, -162.5f)
+    cubicTo(-47.6f, -162.5f, -47.8f, -162.5f, -48.4f, -164.6f)
+    cubicTo(-48.8f, -165.8f, -48.7f, -167.1f, -48.2f, -167.6f)
+    cubicTo(-46.3f, -169.5f, 45f, -170.1f, 47.5f, -168.2f)
+    close()
+    moveTo(262.6f, -136.3f)
+    cubicTo(267.5f, -133.7f, 273.8f, -127f, 276.5f, -121.6f)
+    cubicTo(280.5f, -113.9f, 281.2f, -105.7f, 280.9f, -73.7f)
+    cubicTo(280.6f, -45.7f, 280.5f, -44.5f, 278.5f, -42.5f)
+    cubicTo(277.1f, -41.1f, 257f, -33.8f, 221f, -21.5f)
+    cubicTo(190.5f, -11.2f, 160.2f, -0.8f, 153.6f, 1.5f)
+    cubicTo(147f, 3.8f, 129.5f, 9.9f, 114.6f, 15f)
+    cubicTo(99.8f, 20.1f, 79.8f, 27.1f, 70.2f, 30.4f)
+    cubicTo(60.6f, 33.8f, 52f, 36.3f, 51f, 36f)
+    cubicTo(49.5f, 35.5f, 49.2f, 33.5f, 48.9f, 15.7f)
+    cubicTo(48.4f, -15.8f, 52.2f, -13.5f, 0.8f, -13.5f)
+    cubicTo(-52.1f, -13.6f, -49.4f, -15.2f, -49.4f, 15.9f)
+    cubicTo(-49.4f, 34.1f, -49.5f, 34.8f, -51.5f, 35.7f)
+    cubicTo(-53.1f, 36.4f, -60.3f, 34.3f, -83.5f, 26.1f)
+    cubicTo(-114.5f, 15.2f, -200f, -14.3f, -247.9f, -30.6f)
+    cubicTo(-268.5f, -37.6f, -276.1f, -40.6f, -278.1f, -42.7f)
+    lineTo(-280.9f, -45.3f)
+    lineTo(-280.9f, -77.2f)
+    cubicTo(-280.9f, -109.7f, -280.4f, -114.8f, -276.7f, -122f)
+    cubicTo(-273f, -129f, -264.5f, -135.5f, -256.2f, -137.4f)
+    cubicTo(-248.3f, -139.3f, 259.2f, -138.2f, 262.6f, -136.3f)
+    close()
+    moveTo(272.1f, 81.5f)
+    cubicTo(272.1f, 181.3f, 272f, 182.6f, 267.5f, 191.6f)
+    cubicTo(262.4f, 201.7f, 255.2f, 206.1f, 241.3f, 207.5f)
+    cubicTo(230.6f, 208.7f, -221.5f, 208.7f, -237.9f, 207.6f)
+    cubicTo(-256.2f, 206.3f, -263.8f, 201.7f, -269f, 188.9f)
+    lineTo(-271.4f, 183f)
+    lineTo(-271.7f, 86.1f)
+    cubicTo(-271.8f, 32.8f, -271.6f, -11.2f, -271.1f, -11.7f)
+    cubicTo(-269.6f, -13.2f, -260.5f, -10.6f, -225.1f, 1.7f)
+    cubicTo(-175f, 19f, -134.7f, 32.9f, -91.5f, 47.6f)
+    cubicTo(-51.4f, 61.2f, -49.4f, 62.2f, -48.3f, 68.4f)
+    cubicTo(-46.1f, 81.9f, -47.6f, 81.5f, -0.4f, 81.5f)
+    cubicTo(47f, 81.5f, 47.1f, 81.5f, 48.7f, 69.3f)
+    cubicTo(49.7f, 61.7f, 50.2f, 61.5f, 95.8f, 45.9f)
+    cubicTo(151.8f, 26.8f, 240.6f, -3.6f, 256.1f, -9f)
+    cubicTo(263f, -11.4f, 269.4f, -13.4f, 270.4f, -13.5f)
+    cubicTo(272f, -13.5f, 272.1f, -8.3f, 272.1f, 81.5f)
+    close()
+    moveTo(20.4f, 10.6f)
+    lineTo(24.1f, 11.6f)
+    lineTo(24.1f, 33.9f)
+    cubicTo(24.1f, 51.7f, 23.8f, 56.5f, 22.7f, 57.4f)
+    cubicTo(21.8f, 58.2f, 14.6f, 58.5f, -1f, 58.3f)
+    lineTo(-23.4f, 58f)
+    lineTo(-23.7f, 34.8f)
+    lineTo(-23.9f, 11.6f)
+    lineTo(-20.7f, 10.6f)
+    cubicTo(-16.2f, 9.3f, 15.7f, 9.3f, 20.4f, 10.6f)
+    close()
 }
 
 // --- faction fist backdrop -------------------------------------------------
 
-/** One pulse of the fist outline: grow and brighten, then ease back. */
+/** One pulse of the fist icon: grow and brighten, then ease back. */
 private const val FactionPulseMs = 1_200
+
+/** Traced fist icon size in design units (potrace trace, y down). */
+private const val FistIconWidth = 307.9f
+private const val FistIconHeight = 404.5f
 
 @Composable
 private fun FactionFistBackdrop(active: Boolean) {
@@ -1403,22 +1494,21 @@ private fun FactionFistCanvas(pulse: State<Float>?) {
             .fillMaxSize()
             .clip(RoundedCornerShape(24.dp)),
     ) {
-        val geo = geometry.getOrBuild(size.width, size.height, this)
+        val geo = geometry.getOrBuild(size.width, size.height)
 
         // Deferred read: invalidates only the draw, never composition.
         val pulseValue = pulse?.value
 
-        // Faint static outline so the card still reads as a fist when idle.
+        // Faint static icon so the card still reads as a fist when idle.
         withTransform({ translate(geo.center.x, geo.center.y) }) {
             drawPath(
                 path = geo.fist,
                 color = FactionColor.copy(alpha = 0.14f),
-                style = Stroke(geo.strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
         }
         if (pulseValue == null) return@Canvas
 
-        // Pulsing outline: grows and brightens, then eases back.
+        // Pulsing icon: grows and brightens, then eases back.
         val scale = 0.96f + 0.08f * pulseValue
         val alpha = 0.30f + 0.40f * pulseValue
         withTransform({
@@ -1428,7 +1518,6 @@ private fun FactionFistCanvas(pulse: State<Float>?) {
             drawPath(
                 path = geo.fist,
                 color = FactionColor.copy(alpha = alpha),
-                style = Stroke(geo.strokePx, cap = StrokeCap.Round, join = StrokeJoin.Round),
             )
         }
     }
@@ -1436,65 +1525,146 @@ private fun FactionFistCanvas(pulse: State<Float>?) {
 
 /**
  * Fist geometry, built once per size and reused across frames so the
- * per-frame draw allocates nothing. [getOrBuild] rebuilds only when the
- * canvas is measured at a new size, mirroring what `drawWithCache` would do.
+ * per-frame draw allocates nothing. [getOrBuild] rebuilds only when the canvas
+ * is measured at a new size, mirroring what `drawWithCache` would do.
  */
 private class FactionFistGeometry {
     private var width = -1f
     private var height = -1f
     lateinit var fist: Path
     var center: Offset = Offset.Zero
-    var strokePx = 0f
 
-    fun getOrBuild(w: Float, h: Float, density: Density): FactionFistGeometry {
+    fun getOrBuild(w: Float, h: Float): FactionFistGeometry {
         if (width != w || height != h) {
             width = w
             height = h
             center = Offset(0.66f * w, 0.58f * h)
-            // Roughly square, like the reference icon: big enough to read
-            // as a fist behind the text, without swallowing the card.
-            fist = buildFistPath(0.50f * w, 0.62f * h)
-            strokePx = with(density) { 2.5f.dp.toPx() }
+            // The traced icon is centred on the origin in design units; fit
+            // it so it reads as a fist behind the text without swallowing
+            // the card.
+            val boxW = 0.50f * w
+            val boxH = 0.62f * h
+            val scale = min(boxW / FistIconWidth, boxH / FistIconHeight)
+            fist = Path().apply {
+                addFistIcon()
+                transform(Matrix().apply { scale(scale, scale) })
+            }
         }
         return this
     }
 }
 
 /**
- * Raised-fist outline (the Torn faction icon): four knuckles on top, the
- * thumb folded across the palm, a short wrist below. [bw] wide by [bh] tall,
- * centred on the origin, drawn as a single closed contour.
+ * Raised-fist icon (the Torn faction symbol), traced from the reference art
+ * with potrace: a filled silhouette with the finger gaps as real holes,
+ * centred on the origin.
  */
-private fun buildFistPath(bw: Float, bh: Float): Path {
-    // Contour points in a 100 x 100 design grid, origin at top-left, y down.
-    // Traced clockwise: over the four knuckles, down the pinky side, around
-    // the wrist, up the palm and thumb. Straight segments with round joins
-    // keep the silhouette crisp like the pixel-art reference icon.
-    val pts = floatArrayOf(
-        26f, 16f, 34f, 10f, 40f, 24f, // index finger
-        46f, 8f, 56f, 8f, 60f, 24f, // middle finger
-        66f, 12f, 72f, 14f, 76f, 24f, // ring finger
-        80f, 22f, 85f, 30f, // pinky
-        87f, 42f, 86f, 56f, 83f, 68f, // pinky side
-        78f, 76f, 74f, 78f, // back of the hand
-        74f, 96f, 72f, 98f, // right wrist
-        52f, 98f, 50f, 96f, // left wrist
-        50f, 80f, // wrist base
-        40f, 74f, 30f, 68f, // lower palm
-        20f, 60f, 12f, 50f, // palm edge
-        8f, 42f, 6f, 34f, // thumb bulge
-        10f, 26f, 16f, 20f, 22f, 16f, // thumb to index
-    )
-    val n = pts.size / 2
-    // Centre the contour on the origin so both the static draw and the
-    // pulse scale it in place about its own centre.
-    val x = FloatArray(n) { (pts[it * 2] / 100f - 0.5f) * bw }
-    val y = FloatArray(n) { (pts[it * 2 + 1] / 100f - 0.5f) * bh }
-    return Path().apply {
-        moveTo(x[0], y[0])
-        for (i in 1 until n) lineTo(x[i], y[i])
-        close()
-    }
+private fun Path.addFistIcon() {
+    moveTo(-51.05f, -202.25f)
+    cubicTo(-66.65f, -197.85f, -70.95f, -191.95f, -81.25f, -160.45f)
+    cubicTo(-85.45f, -147.75f, -89.45f, -137.05f, -90.25f, -136.65f)
+    cubicTo(-91.05f, -136.25f, -94.85f, -134.45f, -98.75f, -132.75f)
+    cubicTo(-113.25f, -126.35f, -115.75f, -122.35f, -135.65f, -76.05f)
+    cubicTo(-153.45f, -34.65f, -154.65f, -30.75f, -153.95f, -18.75f)
+    cubicTo(-153.15f, -3.35f, -149.45f, 3.35f, -124.05f, 36.05f)
+    cubicTo(-78.15f, 95.15f, -79.45f, 93.15f, -76.25f, 105.85f)
+    cubicTo(-74.45f, 112.95f, -74.25f, 116.95f, -74.25f, 155.85f)
+    lineTo(-74.25f, 198.15f)
+    lineTo(-71.65f, 200.15f)
+    cubicTo(-68.95f, 202.25f, -68.45f, 202.25f, 15.35f, 202.25f)
+    cubicTo(75.05f, 202.25f, 100.35f, 201.95f, 102.05f, 201.15f)
+    cubicTo(107.05f, 198.85f, 107.15f, 197.75f, 107.75f, 151.75f)
+    lineTo(108.25f, 108.75f)
+    lineTo(111.35f, 102.25f)
+    cubicTo(113.05f, 98.65f, 116.85f, 92.35f, 119.85f, 88.25f)
+    cubicTo(139.85f, 60.45f, 146.55f, 29.75f, 145.45f, -28.25f)
+    cubicTo(144.95f, -52.15f, 145.15f, -58.95f, 146.25f, -61.75f)
+    cubicTo(152.75f, -78.55f, 153.95f, -83.25f, 153.95f, -91.15f)
+    cubicTo(153.95f, -113.65f, 137.95f, -128.55f, 114.75f, -127.55f)
+    lineTo(106.85f, -127.25f)
+    lineTo(105.75f, -132.05f)
+    cubicTo(103.25f, -144.05f, 94.95f, -154.85f, 84.75f, -159.65f)
+    cubicTo(79.05f, -162.35f, 62.35f, -163.45f, 55.65f, -161.55f)
+    cubicTo(53.15f, -160.85f, 52.75f, -161.15f, 50.35f, -166.15f)
+    cubicTo(40.85f, -185.55f, 21.65f, -192.85f, 0.75f, -185.05f)
+    lineTo(-5.75f, -182.65f)
+    lineTo(-7.25f, -184.95f)
+    cubicTo(-16.95f, -199.85f, -34.55f, -206.85f, -51.05f, -202.25f)
+    close()
+    moveTo(-31.55f, -186.65f)
+    cubicTo(-23.75f, -184.25f, -17.55f, -173.45f, -18.55f, -163.85f)
+    cubicTo(-19.35f, -156.85f, -29.75f, -125.65f, -31.95f, -124.05f)
+    cubicTo(-33.95f, -122.45f, -36.15f, -122.95f, -55.65f, -129.25f)
+    lineTo(-71.75f, -134.35f)
+    lineTo(-71.45f, -137.35f)
+    cubicTo(-71.05f, -141.65f, -61.35f, -173.65f, -59.25f, -177.85f)
+    cubicTo(-54.85f, -186.35f, -43.15f, -190.15f, -31.55f, -186.65f)
+    close()
+    moveTo(25.65f, -170.45f)
+    cubicTo(33.25f, -167.35f, 37.05f, -161.85f, 37.55f, -153.35f)
+    cubicTo(37.95f, -147.45f, 37.15f, -144.65f, 25.75f, -110.15f)
+    cubicTo(11.65f, -67.75f, 10.25f, -64.45f, 4.25f, -58.85f)
+    cubicTo(-0.05f, -54.85f, -0.35f, -54.75f, -7.25f, -54.75f)
+    cubicTo(-16.15f, -54.75f, -16.45f, -56.25f, -8.25f, -61.75f)
+    cubicTo(7.25f, -72.25f, 15.55f, -88.35f, 11.75f, -100.35f)
+    cubicTo(9.45f, -107.45f, 5.35f, -110.55f, -7.75f, -114.75f)
+    cubicTo(-11.55f, -115.95f, -15.15f, -117.35f, -15.65f, -117.75f)
+    cubicTo(-18.05f, -120.05f, -4.75f, -160.25f, 0.15f, -165.35f)
+    cubicTo(7.25f, -172.65f, 15.95f, -174.45f, 25.65f, -170.45f)
+    close()
+    moveTo(75.85f, -146.55f)
+    cubicTo(85.55f, -143.25f, 91.25f, -134.75f, 90.45f, -124.95f)
+    cubicTo(89.95f, -118.75f, 69.35f, -59.05f, 63.35f, -46.55f)
+    cubicTo(54.45f, -27.95f, 23.75f, -34.55f, 23.75f, -54.95f)
+    cubicTo(23.75f, -59.65f, 45.65f, -127.45f, 50.35f, -137.35f)
+    cubicTo(54.15f, -145.35f, 66.55f, -149.75f, 75.85f, -146.55f)
+    close()
+    moveTo(-50.15f, -112.65f)
+    cubicTo(-35.65f, -108.25f, -20.15f, -103.45f, -15.65f, -102.05f)
+    cubicTo(1.35f, -96.85f, 2.75f, -92.65f, -8.65f, -80.05f)
+    cubicTo(-21.95f, -65.35f, -45.45f, -62.65f, -64.15f, -73.75f)
+    cubicTo(-72.25f, -78.55f, -77.35f, -79.05f, -79.85f, -75.35f)
+    cubicTo(-82.35f, -71.35f, -81.25f, -68.75f, -74.95f, -63.95f)
+    cubicTo(-68.15f, -58.75f, -68.15f, -58.75f, -73.25f, -46.45f)
+    cubicTo(-78.15f, -34.75f, -79.25f, -28.75f, -76.75f, -26.75f)
+    cubicTo(-75.75f, -25.95f, -69.65f, -23.85f, -63.05f, -22.05f)
+    cubicTo(-25.75f, -11.85f, -2.95f, 9.75f, 7.15f, 44.65f)
+    cubicTo(10.55f, 56.45f, 12.55f, 59.65f, 16.45f, 60.05f)
+    cubicTo(23.85f, 60.75f, 25.15f, 55.45f, 21.15f, 41.65f)
+    cubicTo(10.35f, 4.25f, -13.25f, -20.15f, -52.65f, -34.25f)
+    cubicTo(-61.55f, -37.45f, -61.75f, -37.95f, -57.35f, -48.05f)
+    lineTo(-55.25f, -52.95f)
+    lineTo(-46.45f, -52.55f)
+    cubicTo(-37.75f, -52.25f, -37.45f, -52.15f, -30.35f, -47.35f)
+    cubicTo(-18.65f, -39.55f, -8.65f, -37.85f, 3.55f, -41.65f)
+    lineTo(9.55f, -43.45f)
+    lineTo(15.15f, -36.65f)
+    cubicTo(26.95f, -22.15f, 39.85f, -17.75f, 56.75f, -22.25f)
+    cubicTo(59.75f, -23.05f, 62.35f, -23.75f, 62.35f, -23.75f)
+    cubicTo(62.45f, -23.75f, 63.65f, -21.35f, 65.15f, -18.35f)
+    cubicTo(76.55f, 4.95f, 110.25f, 7.65f, 124.95f, -13.55f)
+    cubicTo(126.55f, -15.85f, 128.25f, -17.75f, 128.75f, -17.75f)
+    cubicTo(131.15f, -17.75f, 128.65f, 24.25f, 125.25f, 40.35f)
+    cubicTo(122.05f, 55.75f, 116.25f, 68.45f, 106.85f, 80.75f)
+    cubicTo(93.75f, 97.75f, 92.65f, 103.05f, 91.85f, 149.75f)
+    lineTo(91.25f, 185.75f)
+    lineTo(77.75f, 186.35f)
+    cubicTo(60.15f, 187.25f, -36.95f, 187.25f, -49.25f, 186.35f)
+    lineTo(-58.75f, 185.75f)
+    lineTo(-59.35f, 146.75f)
+    cubicTo(-60.15f, 89.15f, -55.75f, 98.25f, -124.05f, 10.95f)
+    cubicTo(-136.25f, -4.65f, -138.75f, -10.05f, -138.75f, -21.15f)
+    cubicTo(-138.65f, -31.45f, -140.75f, -25.85f, -118.25f, -77.95f)
+    cubicTo(-97.15f, -126.85f, -96.95f, -127.05f, -50.15f, -112.65f)
+    close()
+    moveTo(126.25f, -110.85f)
+    cubicTo(133.15f, -107.65f, 139.65f, -99.15f, 139.75f, -93.25f)
+    cubicTo(139.75f, -87.95f, 119.65f, -32.55f, 114.95f, -24.75f)
+    cubicTo(110.05f, -16.85f, 105.15f, -13.75f, 97.35f, -13.75f)
+    cubicTo(81.05f, -13.75f, 73.35f, -26.25f, 78.25f, -44.65f)
+    cubicTo(81.85f, -57.95f, 99.45f, -102.05f, 102.75f, -106.05f)
+    cubicTo(108.45f, -112.75f, 117.85f, -114.75f, 126.25f, -110.85f)
+    close()
 }
 
 @Composable
