@@ -926,8 +926,9 @@ private fun ClockCanvas(progress: State<Float>?) {
         }
 
         fun handAngleToVector(angleDeg: Float): Pair<Float, Float> {
-            val rad = Math.toRadians((angleDeg - 90f).toDouble())
-            return sin(rad).toFloat() to cos(rad).toFloat()
+            // Clockwise from 12 o'clock: 0° up, 90° right, 180° down.
+            val rad = Math.toRadians(angleDeg.toDouble())
+            return sin(rad).toFloat() to -cos(rad).toFloat()
         }
 
         // Hour hand.
@@ -1007,7 +1008,9 @@ private class ClockGeometry {
             height = h
             val d = density
             center = Offset(0.72f * w, 0.62f * h)
-            faceRadius = min(w * 0.30f, h * 0.42f)
+            // Radius limited by the two nearest edges (right and bottom) so the
+            // face is never clipped, on any card aspect ratio.
+            faceRadius = min(0.28f * w, 0.38f * h) - with(d) { 2.dp.toPx() }
             faceStrokePx = with(d) { 1.dp.toPx() }
             tickGapPx = with(d) { 4.dp.toPx() }
             tickLengthPx = with(d) { 6.dp.toPx() }
@@ -1021,8 +1024,8 @@ private class ClockGeometry {
             secondStrokePx = with(d) { 1.dp.toPx() }
             capRadiusPx = with(d) { 2.5f.dp.toPx() }
             tickDirections = Array(12) { i ->
-                val rad = Math.toRadians((i * 30f - 90f).toDouble())
-                Offset(sin(rad).toFloat(), cos(rad).toFloat())
+                val rad = Math.toRadians((i * 30f).toDouble())
+                Offset(sin(rad).toFloat(), -cos(rad).toFloat())
             }
         }
         return this
