@@ -1,5 +1,6 @@
 package com.torn.efficient.core.data.mapper
 
+import com.torn.efficient.core.api.TornJson
 import com.torn.efficient.core.data.db.EventEntity
 import com.torn.efficient.core.data.db.StatusEntity
 import com.torn.efficient.core.model.BankInfo
@@ -16,6 +17,8 @@ import com.torn.efficient.core.model.TravelInfo
 import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.core.model.WarInfo
 import com.torn.efficient.core.model.WorkStats
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 
 internal fun StatusEntity.toDomain(): UserStatus = UserStatus(
     playerId = playerId,
@@ -65,7 +68,7 @@ internal fun StatusEntity.toDomain(): UserStatus = UserStatus(
         tag = factionTag,
         position = factionPosition,
     ) else null,
-    war = if (warOpponent != null || warMode != null || warStart != null) WarInfo(
+    war = if (warId != null || warOpponent != null || warOpponentId != null || warMode != null || warStart != null) WarInfo(
         opponentName = warOpponent,
         mode = warMode,
         ourScore = warOurScore ?: 0L,
@@ -73,6 +76,13 @@ internal fun StatusEntity.toDomain(): UserStatus = UserStatus(
         target = warTarget,
         start = warStart,
         end = warEnd,
+        warId = warId,
+        opponentId = warOpponentId,
+        opponentTag = warOpponentTag,
+        rules = warRules?.decodeRules().orEmpty(),
+        ourChain = warOurChain,
+        theirChain = warTheirChain,
+        winnerId = warWinnerId,
     ) else null,
     bank = if (bankAmount != null) BankInfo(
         amount = bankAmount,
@@ -178,6 +188,13 @@ internal fun UserStatus.toEntity(): StatusEntity = StatusEntity(
     warTarget = war?.target,
     warStart = war?.start,
     warEnd = war?.end,
+    warId = war?.warId,
+    warOpponentId = war?.opponentId,
+    warOpponentTag = war?.opponentTag,
+    warRules = war?.rules?.takeIf { it.isNotEmpty() }?.encodeRules(),
+    warOurChain = war?.ourChain ?: 0,
+    warTheirChain = war?.theirChain ?: 0,
+    warWinnerId = war?.winnerId,
     bankAmount = bank?.amount,
     bankProfit = bank?.profit,
     bankUntil = bank?.until,
@@ -189,6 +206,16 @@ internal fun UserStatus.toEntity(): StatusEntity = StatusEntity(
     hofLevelPosition = hof?.levelPosition,
     lastUpdated = lastUpdated,
 )
+
+/** JSON-encode the war template rules into the single text column. */
+private fun List<String>.encodeRules(): String =
+    TornJson.encodeToString(ListSerializer(String.serializer()), this)
+
+/** Decode the rules column; a corrupt value degrades to an empty list. */
+private fun String.decodeRules(): List<String> =
+    runCatching {
+        TornJson.decodeFromString(ListSerializer(String.serializer()), this)
+    }.getOrDefault(emptyList())
 
 internal fun EventEntity.toDomain(): TornEvent = TornEvent(
     id = id,

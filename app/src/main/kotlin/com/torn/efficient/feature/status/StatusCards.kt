@@ -73,19 +73,18 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import android.provider.Settings
 import com.torn.efficient.core.model.JobInfo
 import com.torn.efficient.core.model.TravelInfo
 import com.torn.efficient.core.model.UserStatus
 import androidx.compose.ui.tooling.preview.Preview
 import com.torn.efficient.ui.theme.TornEfficientTheme
+import com.torn.efficient.ui.rememberAnimationsEnabled
 import com.torn.efficient.ui.Formatting
 import com.torn.efficient.ui.components.SectionHeader
 import com.torn.efficient.ui.theme.BankColor
@@ -99,6 +98,7 @@ import kotlin.math.min
 import kotlinx.coroutines.launch
 
 private val GlanceCardWidth = 300.dp
+private val GlanceCardShape = RoundedCornerShape(24.dp)
 
 /** Distance between two card centres: slightly less than the card width, so
  *  neighbouring cards tuck behind the current one instead of sitting apart. */
@@ -121,6 +121,7 @@ private const val GlanceCardCount = 5
 fun SecondaryCards(
     status: UserStatus,
     nowMs: Long,
+    onFactionClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
@@ -270,7 +271,7 @@ fun SecondaryCards(
                             }
                         },
                 ) {
-                    GlanceCard(index, status, nowMs, active = page == index)
+                    GlanceCard(index, status, nowMs, active = page == index, onFactionClick)
                 }
             }
         }
@@ -278,11 +279,17 @@ fun SecondaryCards(
 }
 
 @Composable
-private fun GlanceCard(index: Int, status: UserStatus, nowMs: Long, active: Boolean) {
+private fun GlanceCard(
+    index: Int,
+    status: UserStatus,
+    nowMs: Long,
+    active: Boolean,
+    onFactionClick: () -> Unit,
+) {
     when (index) {
         0 -> TravelCard(status, nowMs, active)
         1 -> CooldownsCard(status, nowMs)
-        2 -> FactionCard(status, nowMs)
+        2 -> FactionCard(status, nowMs, onFactionClick)
         3 -> BankCard(status, nowMs)
         else -> JobCard(status.job)
     }
@@ -428,9 +435,26 @@ private fun CooldownsCard(status: UserStatus, nowMs: Long) {
 }
 
 @Composable
-private fun FactionCard(status: UserStatus, nowMs: Long) {
-    StatusCard(title = "Faction", icon = Icons.Filled.Person, tint = FactionColor) {
-        val faction = status.faction
+private fun FactionCard(status: UserStatus, nowMs: Long, onClick: () -> Unit) {
+    val faction = status.faction
+    StatusCard(
+        title = "Faction",
+        icon = Icons.Filled.Person,
+        tint = FactionColor,
+        onClick = if (faction != null) onClick else null,
+        trailing = if (faction != null) {
+            {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = "Open faction war window",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
+        } else {
+            null
+        },
+    ) {
         if (faction == null) {
             Text("No faction", style = MaterialTheme.typography.headlineSmall)
             Text(
@@ -519,58 +543,94 @@ private fun StatusCard(
     tint: Color,
     modifier: Modifier = Modifier,
     backdrop: @Composable BoxScope.() -> Unit = {},
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Card(
-        modifier = modifier
-            .width(GlanceCardWidth)
-            .heightIn(min = 268.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            // Solid equivalent of surfaceVariant at 30% over the background, so
-            // the cards behind never show through the card in front.
-            containerColor = lerp(
-                MaterialTheme.colorScheme.background,
-                MaterialTheme.colorScheme.surfaceVariant,
-                0.30f,
-            ),
+    val cardModifier = modifier
+        .width(GlanceCardWidth)
+        .heightIn(min = 268.dp)
+    val colors = CardDefaults.cardColors(
+        // Solid equivalent of surfaceVariant at 30% over the background, so
+        // the cards behind never show through the card in front.
+        containerColor = lerp(
+            MaterialTheme.colorScheme.background,
+            MaterialTheme.colorScheme.surfaceVariant,
+            0.30f,
         ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-    ) {
-        Box(Modifier.fillMaxSize()) {
-            // Backdrop layer. matchParentSize makes it fill the Box's final size
-            // (driven by the content Column below). A plain fillMaxSize() collapses
-            // to 0 height here: the Card only sets a min height, so inside the
-            // LazyColumn the incoming max-height constraint is unbounded and
-            // fillMaxSize() resolves to 0 for a child with no intrinsic height.
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .clip(RoundedCornerShape(24.dp)),
-                content = backdrop,
-            )
-            Column(Modifier.fillMaxSize().padding(18.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(tint.copy(alpha = 0.18f)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = tint,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(title, style = MaterialTheme.typography.titleMedium, color = tint)
+)
+    val elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+
+    if (onClick != null) {
+        // Material3's clickable Card clips the ripple to the card shape, so the
+        // press highlight follows the rounded corners instead of a square rect.
+        Card(
+            onClick = onClick,
+            modifier = cardModifier,
+            shape = GlanceCardShape,
+            colors = colors,
+            elevation = elevation,
+        ) {
+            StatusCardBody(title, icon, tint, trailing, content, backdrop)
+        }
+    } else {
+        Card(
+            modifier = cardModifier,
+            shape = GlanceCardShape,
+            colors = colors,
+            elevation = elevation,
+        ) {
+            StatusCardBody(title, icon, tint, trailing, content, backdrop)
+        }
+    }
+}
+
+@Composable
+private fun StatusCardBody(
+    title: String,
+    icon: ImageVector,
+    tint: Color,
+    trailing: (@Composable () -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit,
+    backdrop: @Composable BoxScope.() -> Unit = {},
+) {
+    Box(Modifier.fillMaxSize()) {
+        // Backdrop layer. matchParentSize makes it fill the Box's final size
+        // (driven by the content Column below). A plain fillMaxSize() collapses
+        // to 0 height here: the Card only sets a min height, so inside the
+        // LazyColumn the incoming max-height constraint is unbounded and
+        // fillMaxSize() resolves to 0 for a child with no intrinsic height.
+        Box(
+            Modifier
+                .matchParentSize()
+                .clip(GlanceCardShape),
+            content = backdrop,
+        )
+        Column(Modifier.fillMaxSize().padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(tint.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(18.dp),
+                    )
                 }
-                Spacer(Modifier.height(14.dp))
-                content()
+                Spacer(Modifier.width(10.dp))
+                Text(title, style = MaterialTheme.typography.titleMedium, color = tint)
+                if (trailing != null) {
+                    Spacer(Modifier.weight(1f))
+                    trailing()
+                }
             }
+            Spacer(Modifier.height(14.dp))
+            content()
         }
     }
 }
@@ -629,18 +689,6 @@ private fun FlightProgress(progress: Float) {
 
 /** Loop duration of one full flight pass. */
 private const val FlightLoopMs = 6_500
-
-@Composable
-private fun rememberAnimationsEnabled(): Boolean {
-    val context = LocalContext.current
-    return remember(context) {
-        Settings.Global.getFloat(
-            context.contentResolver,
-            Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        ) > 0f
-    }
-}
 
 @Composable
 private fun TravelFlightBackdrop(travelling: Boolean, active: Boolean) {
@@ -892,6 +940,7 @@ private fun TravelCardPreview() {
                 lastUpdated = nowMs,
             ),
             nowMs = nowMs,
+            onFactionClick = {},
         )
     }
 }

@@ -43,7 +43,7 @@ app/src/main/kotlin/com/torn/efficient/
     di/                      ServiceContainer (manual DI, no Hilt)
   feature/
     status/                  Live status: animated bars, sliding job/travel/cooldown/
-                             faction/bank cards, battle stats
+                             faction/bank cards, floating faction-war window, battle stats
     events/                  Formatted event feed: category cards, day grouping, slide/fade animations, cursor deltas
     chaining/                Chaining targets + live chain counter (P1)
     session/                 API key entry + validation (Android Keystore-backed, self-healing)

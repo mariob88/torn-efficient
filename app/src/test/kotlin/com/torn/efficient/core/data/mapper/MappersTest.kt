@@ -18,6 +18,7 @@ import com.torn.efficient.core.model.WarInfo
 import com.torn.efficient.core.model.WorkStats
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MappersTest {
@@ -83,6 +84,13 @@ class MappersTest {
                 target = 6800,
                 start = 8000,
                 end = null,
+                warId = 5,
+                opponentId = 222,
+                opponentTag = "FOE",
+                rules = listOf("Day War", "50% reduced"),
+                ourChain = 12,
+                theirChain = 31,
+                winnerId = null,
             ),
             bank = BankInfo(amount = 1000, profit = 50, until = 9000, interestRate = 48.5),
             hof = HofInfo(
@@ -108,6 +116,12 @@ class MappersTest {
         assertEquals("Honey Trap", entity.ocName)
         assertEquals(49319L, entity.factionId)
         assertEquals("ODYSSEY", entity.warOpponent)
+        assertEquals(5L, entity.warId)
+        assertEquals(222L, entity.warOpponentId)
+        assertEquals("FOE", entity.warOpponentTag)
+        assertEquals(12, entity.warOurChain)
+        assertEquals(31, entity.warTheirChain)
+        assertTrue(entity.warRules!!.contains("Day War"))
         assertEquals(1000L, entity.bankAmount)
         assertEquals(1131L, entity.hofAttacks)
         assertEquals(92224L, entity.hofBattleStatsPosition)

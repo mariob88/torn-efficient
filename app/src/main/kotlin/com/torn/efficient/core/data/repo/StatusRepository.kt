@@ -1,12 +1,16 @@
 package com.torn.efficient.core.data.repo
 
 import com.torn.efficient.core.api.TornApi
+import com.torn.efficient.core.api.TornJson
 import com.torn.efficient.core.data.db.StatusDao
 import com.torn.efficient.core.data.mapper.toDomain
 import com.torn.efficient.core.data.mapper.toEntity
 import com.torn.efficient.core.model.UserStatus
+import com.torn.efficient.core.model.WarInfo
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.builtins.serializer
 
 /**
  * Cache is the source of truth for the UI (pitfall rule #1/#5): screens observe
@@ -24,6 +28,34 @@ class StatusRepository(
     fun observe(): Flow<UserStatus?> = dao.observe().map { it?.toDomain() }
 
     suspend fun current(): UserStatus? = dao.get()?.toDomain()
+
+    /**
+     * Write the cheap war snapshot back into the status cache without another
+     * `user` call. Used by the war window's poll so the card behind it stays in
+     * sync. A null [war] clears the war columns.
+     */
+    suspend fun updateWar(war: WarInfo?) {
+        val current = dao.get() ?: return
+        dao.upsert(
+            current.copy(
+                warOpponent = war?.opponentName,
+                warMode = war?.mode,
+                warOurScore = war?.ourScore,
+                warTheirScore = war?.theirScore,
+                warTarget = war?.target,
+                warStart = war?.start,
+                warEnd = war?.end,
+                warId = war?.warId,
+                warOpponentId = war?.opponentId,
+                warOpponentTag = war?.opponentTag,
+                warRules = war?.rules?.takeIf { it.isNotEmpty() }
+                    ?.let { TornJson.encodeToString(ListSerializer(String.serializer()), it) },
+                warOurChain = war?.ourChain ?: 0,
+                warTheirChain = war?.theirChain ?: 0,
+                warWinnerId = war?.winnerId,
+            ),
+        )
+    }
 
     /** Fetch a fresh snapshot and write through to cache. */
     suspend fun refresh(): Result<UserStatus> = runCatching {

@@ -8,6 +8,7 @@ import com.torn.efficient.core.data.db.TornDatabase
 import com.torn.efficient.core.data.prefs.SettingsRepository
 import com.torn.efficient.core.data.repo.ChainRepository
 import com.torn.efficient.core.data.repo.EventsRepository
+import com.torn.efficient.core.data.repo.FactionWarRepository
 import com.torn.efficient.core.data.repo.ForumRepository
 import com.torn.efficient.core.data.repo.StatusRepository
 import com.torn.efficient.core.notif.NotificationScheduler
@@ -42,6 +43,7 @@ class ServiceContainer(context: Context) {
     private val settings: SettingsRepository = SettingsRepository(appContext, api)
 
     private val statusRepository = StatusRepository(api, database.statusDao())
+    private val factionWarRepository = FactionWarRepository(api, statusRepository)
     private val eventsRepository = EventsRepository(api, database.eventDao())
     private val chainRepository = ChainRepository(database.chainDao())
     private val forumRepository = ForumRepository.create(
@@ -56,6 +58,7 @@ class ServiceContainer(context: Context) {
     // Public accessors ------------------------------------------------------
 
     fun statusRepository(): StatusRepository = statusRepository
+    fun factionWarRepository(): FactionWarRepository = factionWarRepository
     fun eventsRepository(): EventsRepository = eventsRepository
     fun forumRepository(): ForumRepository = forumRepository
     fun chainRepository(): ChainRepository = chainRepository

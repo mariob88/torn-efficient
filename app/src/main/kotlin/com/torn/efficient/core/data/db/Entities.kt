@@ -73,6 +73,14 @@ data class StatusEntity(
     val warTarget: Long? = null,
     val warStart: Long? = null,
     val warEnd: Long? = null,
+    val warId: Long? = null,
+    val warOpponentId: Long? = null,
+    val warOpponentTag: String? = null,
+    /** JSON-encoded [List]<String> of the war template rules. */
+    val warRules: String? = null,
+    val warOurChain: Int = 0,
+    val warTheirChain: Int = 0,
+    val warWinnerId: Long? = null,
     // City bank investment.
     val bankAmount: Long? = null,
     val bankProfit: Long? = null,

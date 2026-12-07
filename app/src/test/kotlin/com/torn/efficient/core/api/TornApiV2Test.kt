@@ -129,6 +129,73 @@ class TornApiV2Test {
         }
     """.trimIndent()
 
+    private val ownFactionBundleJson = """
+        {
+          "basic": {
+            "id": 111, "name": "Crimson Blades", "tag": "CB", "respect": 1200,
+            "rank": {"level": 3, "name": "Gold", "division": 1, "position": 4},
+            "members": 12, "capacity": 50, "best_chain": 84, "days_old": 900
+          },
+          "members": [
+            {
+              "id": 1, "name": "Ghost", "position": "Leader", "level": 42,
+              "days_in_faction": 214, "is_revivable": true, "is_on_wall": true,
+              "has_early_discharge": false,
+              "last_action": {"status": "Online", "timestamp": 1700000000, "relative": "2 minutes ago"},
+              "status": {"state": "Okay", "description": "Okay", "until": 0, "color": "green"}
+            },
+            {
+              "id": 2, "name": "Viper", "level": 38,
+              "status": {"state": "Hospital", "description": "In hospital", "until": 1700000450, "color": "red"}
+            }
+          ],
+          "chain": {
+            "current": 12, "max": 100, "timeout": 65, "modifier": 1.5,
+            "cooldown": 0, "start": 1700000000, "end": 0
+          },
+          "rankedwars": [
+            {
+              "id": 5, "start": 1699990000, "end": 0, "target": 10000, "winner": null,
+              "template": {"mode": "Tug of War", "rules": ["Day War"]},
+              "factions": [
+                {"id": 111, "name": "Crimson Blades", "score": 3420, "chain": 12},
+                {"id": 222, "name": "Fallen Ones", "score": 5100, "chain": 31}
+              ]
+            }
+          ]
+        }
+    """.trimIndent()
+
+    private val enemyFactionBundleJson = """
+        {
+          "basic": {
+            "id": 222, "name": "Fallen Ones", "tag": "FOE",
+            "members": 14, "capacity": 50, "best_chain": 120, "days_old": 500
+          },
+          "members": [
+            {
+              "id": 3, "name": "Reaper", "level": 51, "is_revivable": false,
+              "last_action": {"status": "Offline", "timestamp": 1699999000},
+              "status": {"state": "Hospital", "until": 1700000080}
+            }
+          ],
+          "chain": {"current": 31, "max": 100, "timeout": 42, "modifier": 1.0}
+        }
+    """.trimIndent()
+
+    private val playerProfileJson = """
+        {
+          "profile": {
+            "id": 1, "name": "Ghost", "level": 42, "rank": "Hitman", "title": "The Ghost",
+            "age": 1204, "faction_id": 111, "revivable": true,
+            "status": {"state": "Okay", "description": "Okay", "until": 0},
+            "last_action": {"status": "Online", "timestamp": 1700000000, "relative": "2 minutes ago"},
+            "awards": 37, "friends": 12, "enemies": 4,
+            "life": {"current": 100, "maximum": 100}
+          }
+        }
+    """.trimIndent()
+
     private val educationCoursesJson = """
         {
           "education": [
@@ -142,7 +209,6 @@ class TornApiV2Test {
           ]
         }
     """.trimIndent()
-
     private fun newGovernor(scope: kotlinx.coroutines.CoroutineScope) =
         RateGovernor(callsPerMinute = 600, scope = scope, clock = { 0L })
 
@@ -267,6 +333,151 @@ class TornApiV2Test {
             assertEquals(6800L, war?.target)
             assertEquals(4102444800L, war?.start)
             assertNull(war?.end) // still running / scheduled
+            assertEquals(2L, war?.warId)
+            assertEquals(222L, war?.opponentId)
+            assertEquals(listOf("Day War"), war?.rules)
+            assertEquals(0, war?.ourChain)
+            assertEquals(0, war?.theirChain)
+            assertNull(war?.winnerId)
+        } finally {
+            governor.stop()
+        }
+    }
+
+    @Test
+    fun `decodes the merged own faction bundle into war detail`() = runTest {
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        val urls = mutableListOf<String>()
+        try {
+            val api = TornApiV2(
+                keyProvider = { "secret-key" },
+                governor = governor,
+                scope = scope,
+                client = mockClient(ownFactionBundleJson, urls),
+            )
+            val bundle = api.getFactionWarBundle(factionId = 111, own = true)
+
+            assertEquals(111L, bundle.basic?.id)
+            assertEquals("Crimson Blades", bundle.basic?.name)
+            assertEquals("CB", bundle.basic?.tag)
+            assertEquals(84, bundle.basic?.best_chain)
+            assertEquals(2, bundle.members?.size)
+            assertEquals(12, bundle.chain?.current)
+            assertEquals(1.5, bundle.chain?.modifier ?: 0.0, 0.0)
+            assertEquals(1, bundle.rankedwars?.size)
+
+            // The merged multi-select is a single request.
+            val url = urls.single().replace("%2C", ",")
+            assertTrue(url.contains("selections=rankedwars,members,chain,basic"))
+            assertTrue(url.contains("id=111"))
+
+            val war = bundle.rankedwars!!.first().toWarInfo(111)
+            assertEquals(5L, war?.warId)
+            assertEquals(222L, war?.opponentId)
+            assertEquals("Fallen Ones", war?.opponentName)
+            assertEquals("Tug of War", war?.mode)
+            assertEquals(listOf("Day War"), war?.rules)
+            assertEquals(3420L, war?.ourScore)
+            assertEquals(5100L, war?.theirScore)
+            assertEquals(10000L, war?.target)
+            assertEquals(12, war?.ourChain)
+            assertEquals(31, war?.theirChain)
+
+            val side = bundle.toWarSide(111)
+            assertEquals("Gold", side.rank)
+            assertEquals(12, side.memberCount)
+            assertEquals(50, side.capacity)
+            assertEquals(84, side.bestChain)
+            assertEquals(900, side.daysOld)
+            assertEquals(65, side.chain?.timeoutSeconds)
+
+            val members = bundle.toWarMembers()
+            assertEquals(2, members.size)
+            val ghost = members.first()
+            assertEquals("Ghost", ghost.name)
+            assertEquals(42, ghost.level)
+            assertEquals(214, ghost.daysInFaction)
+            assertTrue(ghost.isRevivable)
+            assertTrue(ghost.isOnWall)
+            assertEquals("Online", ghost.lastActionStatus)
+            assertEquals(1700000000L, ghost.lastActionAt)
+            assertNull(ghost.statusUntil) // 0 means "no timer"
+            assertEquals("Hospital", members[1].statusState)
+            assertEquals(1700000450L, members[1].statusUntil)
+        } finally {
+            governor.stop()
+        }
+    }
+
+    @Test
+    fun `decodes the enemy bundle without a ranked-wars selection`() = runTest {
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        val urls = mutableListOf<String>()
+        try {
+            val api = TornApiV2(
+                keyProvider = { "secret-key" },
+                governor = governor,
+                scope = scope,
+                client = mockClient(enemyFactionBundleJson, urls),
+            )
+            val bundle = api.getFactionWarBundle(factionId = 222, own = false)
+
+            val url = urls.single().replace("%2C", ",")
+            assertTrue(url.contains("selections=members,chain,basic"))
+            assertTrue(url.contains("id=222"))
+            assertNull(bundle.rankedwars)
+
+            val side = bundle.toWarSide(222)
+            assertEquals("Fallen Ones", side.name)
+            assertEquals("FOE", side.tag)
+            assertEquals(31, side.chain?.current)
+            assertEquals(42, side.chain?.timeoutSeconds)
+
+            val members = bundle.toWarMembers()
+            assertEquals(1, members.size)
+            assertEquals("Reaper", members.first().name)
+            assertEquals(51, members.first().level)
+            assertEquals(1700000080L, members.first().statusUntil)
+        } finally {
+            governor.stop()
+        }
+    }
+
+    @Test
+    fun `decodes a player profile into a scout`() = runTest {
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        val urls = mutableListOf<String>()
+        try {
+            val api = TornApiV2(
+                keyProvider = { "secret-key" },
+                governor = governor,
+                scope = scope,
+                client = mockClient(playerProfileJson, urls),
+            )
+            val scout = api.getPlayerProfile(1L)
+
+            assertEquals(1L, scout?.id)
+            assertEquals("Ghost", scout?.name)
+            assertEquals(42, scout?.level)
+            assertEquals("Hitman", scout?.rank)
+            assertEquals("The Ghost", scout?.title)
+            assertEquals(1204, scout?.ageDays)
+            assertEquals(111L, scout?.factionId)
+            assertEquals("Okay", scout?.statusState)
+            assertEquals("Online", scout?.lastActionStatus)
+            assertEquals(true, scout?.revivable)
+            assertEquals(37, scout?.awards)
+            assertEquals(12, scout?.friends)
+            assertEquals(4, scout?.enemies)
+            assertEquals(100, scout?.lifeCurrent)
+            assertEquals(100, scout?.lifeMax)
+            assertTrue(urls.single().contains("user/1/profile"))
         } finally {
             governor.stop()
         }
