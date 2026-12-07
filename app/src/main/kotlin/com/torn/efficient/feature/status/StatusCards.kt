@@ -3,22 +3,32 @@ package com.torn.efficient.feature.status
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
@@ -36,6 +46,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -48,19 +59,32 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.PathMeasure
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.torn.efficient.core.model.JobInfo
+import com.torn.efficient.core.model.TravelInfo
 import com.torn.efficient.core.model.UserStatus
+import androidx.compose.ui.tooling.preview.Preview
+import com.torn.efficient.ui.theme.TornEfficientTheme
+import com.torn.efficient.ui.rememberAnimationsEnabled
 import com.torn.efficient.ui.Formatting
 import com.torn.efficient.ui.components.SectionHeader
 import com.torn.efficient.ui.theme.BankColor
@@ -69,6 +93,8 @@ import com.torn.efficient.ui.theme.JobColor
 import com.torn.efficient.ui.theme.TimerColor
 import com.torn.efficient.ui.theme.TravelColor
 import kotlin.math.abs
+import kotlin.math.atan2
+import kotlin.math.min
 import kotlinx.coroutines.launch
 
 private val GlanceCardWidth = 300.dp
@@ -245,7 +271,7 @@ fun SecondaryCards(
                             }
                         },
                 ) {
-                    GlanceCard(index, status, nowMs, onFactionClick)
+                    GlanceCard(index, status, nowMs, active = page == index, onFactionClick)
                 }
             }
         }
@@ -257,10 +283,11 @@ private fun GlanceCard(
     index: Int,
     status: UserStatus,
     nowMs: Long,
+    active: Boolean,
     onFactionClick: () -> Unit,
 ) {
     when (index) {
-        0 -> TravelCard(status, nowMs)
+        0 -> TravelCard(status, nowMs, active)
         1 -> CooldownsCard(status, nowMs)
         2 -> FactionCard(status, nowMs, onFactionClick)
         3 -> BankCard(status, nowMs)
@@ -307,12 +334,19 @@ private fun JobCard(job: JobInfo?) {
 }
 
 @Composable
-private fun TravelCard(status: UserStatus, nowMs: Long) {
+private fun TravelCard(status: UserStatus, nowMs: Long, active: Boolean) {
     val travel = status.travel
     val arrival = travel?.arrived
     val travelling = arrival != null && arrival * 1000L > nowMs
 
-    StatusCard(title = "Travel", icon = Icons.AutoMirrored.Filled.Send, tint = TravelColor) {
+    StatusCard(
+        title = "Travel",
+        icon = Icons.AutoMirrored.Filled.Send,
+        tint = TravelColor,
+        backdrop = {
+            TravelFlightBackdrop(travelling = travelling, active = active)
+        },
+    ) {
         if (!travelling) {
             Text("In Torn", style = MaterialTheme.typography.headlineSmall)
             Text(
@@ -329,17 +363,35 @@ private fun TravelCard(status: UserStatus, nowMs: Long) {
 
         val destination = travel?.destination ?: "Unknown"
         val origin = if (destination.equals("Torn", ignoreCase = true)) "Abroad" else "Torn"
-        Text("$origin → $destination", style = MaterialTheme.typography.headlineSmall)
-        val leftMs = arrival * 1000L - nowMs
-        Text(
-            when {
-                leftMs <= 0 -> "Landed"
-                leftMs < 5 * 60_000L -> "Almost landed"
-                else -> "In flight"
-            },
-            style = MaterialTheme.typography.bodyMedium,
-            color = TravelColor,
-        )
+        val departed = travel?.departed ?: 0L
+        val totalMs = ((arrival - departed) * 1000L).coerceAtLeast(1L)
+        val leftMs = (arrival * 1000L - nowMs).coerceAtLeast(0L)
+        val progress = ((totalMs - leftMs).toFloat() / totalMs).coerceIn(0f, 1f)
+
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                origin,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = TravelColor,
+                modifier = Modifier.size(20.dp),
+            )
+            Text(
+                destination,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Spacer(Modifier.height(8.dp))
+        FlightStatusPill(leftMs)
+        Spacer(Modifier.height(14.dp))
+        FlightProgress(progress)
         Spacer(Modifier.height(14.dp))
         InfoLine("Time left", Formatting.duration(leftMs / 1000L))
         InfoLine("Arrives", Formatting.dateTime(arrival, nowMs))
@@ -490,6 +542,7 @@ private fun StatusCard(
     icon: ImageVector,
     tint: Color,
     modifier: Modifier = Modifier,
+    backdrop: @Composable BoxScope.() -> Unit = {},
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -505,7 +558,7 @@ private fun StatusCard(
             MaterialTheme.colorScheme.surfaceVariant,
             0.30f,
         ),
-    )
+)
     val elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
 
     if (onClick != null) {
@@ -518,7 +571,7 @@ private fun StatusCard(
             colors = colors,
             elevation = elevation,
         ) {
-            StatusCardBody(title, icon, tint, trailing, content)
+            StatusCardBody(title, icon, tint, trailing, content, backdrop)
         }
     } else {
         Card(
@@ -527,7 +580,7 @@ private fun StatusCard(
             colors = colors,
             elevation = elevation,
         ) {
-            StatusCardBody(title, icon, tint, trailing, content)
+            StatusCardBody(title, icon, tint, trailing, content, backdrop)
         }
     }
 }
@@ -539,32 +592,247 @@ private fun StatusCardBody(
     tint: Color,
     trailing: (@Composable () -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
+    backdrop: @Composable BoxScope.() -> Unit = {},
 ) {
-    Column(Modifier.fillMaxSize().padding(18.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(34.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(tint.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = tint,
-                    modifier = Modifier.size(18.dp),
-                )
+    Box(Modifier.fillMaxSize()) {
+        // Backdrop layer. matchParentSize makes it fill the Box's final size
+        // (driven by the content Column below). A plain fillMaxSize() collapses
+        // to 0 height here: the Card only sets a min height, so inside the
+        // LazyColumn the incoming max-height constraint is unbounded and
+        // fillMaxSize() resolves to 0 for a child with no intrinsic height.
+        Box(
+            Modifier
+                .matchParentSize()
+                .clip(GlanceCardShape),
+            content = backdrop,
+        )
+        Column(Modifier.fillMaxSize().padding(18.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(tint.copy(alpha = 0.18f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = tint,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Text(title, style = MaterialTheme.typography.titleMedium, color = tint)
+                if (trailing != null) {
+                    Spacer(Modifier.weight(1f))
+                    trailing()
+                }
             }
-            Spacer(Modifier.width(10.dp))
-            Text(title, style = MaterialTheme.typography.titleMedium, color = tint)
-            if (trailing != null) {
-                Spacer(Modifier.weight(1f))
-                trailing()
+            Spacer(Modifier.height(14.dp))
+            content()
+        }
+    }
+}
+
+@Composable
+private fun FlightStatusPill(leftMs: Long) {
+    val label = when {
+        leftMs <= 0L -> "Landed"
+        leftMs < 5 * 60_000L -> "Almost landed"
+        else -> "In flight"
+    }
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(TravelColor.copy(alpha = 0.16f))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(TravelColor))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = TravelColor,
+            fontWeight = FontWeight.SemiBold,
+        )
+        if (leftMs > 0L) {
+            Text(
+                "  ·  ${Formatting.duration(leftMs / 1000L)}",
+                style = MaterialTheme.typography.labelMedium,
+                color = TravelColor.copy(alpha = 0.75f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun FlightProgress(progress: Float) {
+    val track = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .clip(RoundedCornerShape(3.dp))
+            .background(track),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth(progress.coerceIn(0f, 1f))
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(3.dp))
+                .background(TravelColor),
+        )
+    }
+}
+
+/** Loop duration of one full flight pass. */
+private const val FlightLoopMs = 6_500
+
+@Composable
+private fun TravelFlightBackdrop(travelling: Boolean, active: Boolean) {
+    val animated = travelling && active && rememberAnimationsEnabled()
+    if (animated) AnimatedFlightArc() else StaticFlightArc()
+}
+
+@Composable
+private fun AnimatedFlightArc() {
+    val transition = rememberInfiniteTransition(label = "travel-flight")
+    val progress: State<Float> = transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = FlightLoopMs, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "travel-flight-progress",
+    )
+    FlightCanvas(progress = progress)
+}
+
+@Composable
+private fun StaticFlightArc() {
+    FlightCanvas(progress = null)
+}
+
+@Composable
+private fun FlightCanvas(progress: State<Float>?) {
+    // The arc, plane and dash are built once per size and reused across frames,
+    // so the per-frame draw allocates nothing. The holder rebuilds only when the
+    // canvas is measured at a new size.
+    val geometry = remember { FlightGeometry() }
+    Canvas(
+        Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(24.dp)),
+    ) {
+        val geo = geometry.getOrBuild(size.width, size.height, this)
+        drawPath(
+            path = geo.arc,
+            color = TravelColor.copy(alpha = 0.12f),
+            style = Stroke(1.2.dp.toPx(), pathEffect = geo.dash, cap = StrokeCap.Round),
+        )
+
+        // Deferred read: reading the animation value here invalidates only the
+        // draw, never composition, so a frame costs a single draw pass.
+        val p = progress?.value
+        if (p == null) return@Canvas
+
+        val head = p * geo.length
+        val tail = (head - 0.32f * geo.length).coerceAtLeast(0f)
+        geo.segment.reset()
+        geo.measure.getSegment(tail, head, geo.segment, true)
+        drawPath(
+            path = geo.segment,
+            brush = Brush.linearGradient(
+                colors = listOf(Color.Transparent, TravelColor.copy(alpha = 0.55f)),
+                start = geo.measure.getPosition(tail),
+                end = geo.measure.getPosition(head),
+            ),
+            style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
+        )
+
+        val pos = geo.measure.getPosition(head)
+        val tangent = geo.measure.getTangent(head)
+        val angle = Math.toDegrees(atan2(tangent.y, tangent.x).toDouble()).toFloat()
+        val fadeIn = (p / 0.10f).coerceAtMost(1f)
+        val fadeOut = ((1f - p) / 0.22f).coerceAtMost(1f)
+        val alpha = min(fadeIn, fadeOut) * 0.95f
+        if (alpha > 0.01f) {
+            withTransform({
+                translate(pos.x, pos.y)
+                rotate(angle, pivot = Offset.Zero)
+            }) {
+                drawPath(geo.plane, color = TravelColor.copy(alpha = alpha))
             }
         }
-        Spacer(Modifier.height(14.dp))
-        content()
+    }
+}
+
+/**
+ * Flight arc geometry, built once per size and reused across frames so the
+ * per-frame draw allocates nothing. [getOrBuild] rebuilds only when the canvas
+ * is measured at a new size, mirroring what `drawWithCache` would do.
+ */
+private class FlightGeometry {
+    private var width = -1f
+    private var height = -1f
+    lateinit var arc: Path
+    lateinit var measure: PathMeasure
+    var length = 0f
+    lateinit var plane: Path
+    lateinit var segment: Path
+    lateinit var dash: PathEffect
+
+    fun getOrBuild(w: Float, h: Float, density: Density): FlightGeometry {
+        if (width != w || height != h) {
+            width = w
+            height = h
+            arc = buildFlightArc(w, h)
+            measure = PathMeasure().apply { setPath(arc, false) }
+            length = measure.length
+            plane = buildPlanePath(heightPx = with(density) { 13.dp.toPx() })
+            segment = Path()
+            dash = PathEffect.dashPathEffect(
+                floatArrayOf(with(density) { 6.dp.toPx() }, with(density) { 9.dp.toPx() }),
+            )
+        }
+        return this
+    }
+}
+
+/** Gentle arc: enters just off the left edge low, exits the right edge higher. */
+private fun buildFlightArc(w: Float, h: Float): Path = Path().apply {
+    moveTo(-0.10f * w, 0.98f * h)
+    cubicTo(
+        0.30f * w, 0.86f * h,
+        0.66f * w, 0.62f * h,
+        1.12f * w, 0.46f * h,
+    )
+}
+
+/** Plane silhouette pointing +x, centred on the origin; tuned for ~13 dp. */
+private fun buildPlanePath(heightPx: Float): Path {
+    val s = heightPx / 0.90f
+    return Path().apply {
+        moveTo(0.50f * s, 0f)
+        lineTo(0.02f * s, -0.16f * s)
+        lineTo(-0.28f * s, -0.45f * s)
+        lineTo(-0.40f * s, -0.45f * s)
+        lineTo(-0.22f * s, -0.12f * s)
+        lineTo(-0.44f * s, -0.10f * s)
+        lineTo(-0.50f * s, -0.20f * s)
+        lineTo(-0.52f * s, -0.16f * s)
+        lineTo(-0.46f * s, 0f)
+        lineTo(-0.52f * s, 0.16f * s)
+        lineTo(-0.50f * s, 0.20f * s)
+        lineTo(-0.44f * s, 0.10f * s)
+        lineTo(-0.22f * s, 0.12f * s)
+        lineTo(-0.40f * s, 0.45f * s)
+        lineTo(-0.28f * s, 0.45f * s)
+        lineTo(0.02f * s, 0.16f * s)
+        close()
     }
 }
 
@@ -630,5 +898,49 @@ private fun TimerLine(row: TimerRow, nowMs: Long) {
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF10100F)
+@Composable
+private fun TravelCardPreview() {
+    TornEfficientTheme {
+        val nowMs = System.currentTimeMillis()
+        val departed = (nowMs / 1000L) - 4 * 60
+        val arrived = (nowMs / 1000L) + 12 * 60
+        SecondaryCards(
+            status = UserStatus(
+                playerId = 1L,
+                name = "TestPlayer",
+                level = 1,
+                rank = null,
+                status = "In flight",
+                energy = 80,
+                nerve = 60,
+                health = 100,
+                happy = 70,
+                money = 5000L,
+                chain = 0,
+                maxEnergy = 100,
+                maxNerve = 100,
+                maxHealth = 100,
+                maxHappy = 100,
+                energySecondsPerPoint = 2,
+                nerveSecondsPerPoint = 3,
+                job = null,
+                travel = TravelInfo("Japan", departed, arrived),
+                cooldowns = null,
+                education = null,
+                battleStats = null,
+                organizedCrime = null,
+                faction = null,
+                war = null,
+                bank = null,
+                hof = null,
+                lastUpdated = nowMs,
+            ),
+            nowMs = nowMs,
+            onFactionClick = {},
+        )
     }
 }
