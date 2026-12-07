@@ -58,7 +58,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -78,6 +77,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import android.provider.Settings
@@ -538,9 +538,14 @@ private fun StatusCard(
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
     ) {
         Box(Modifier.fillMaxSize()) {
+            // Backdrop layer. matchParentSize makes it fill the Box's final size
+            // (driven by the content Column below). A plain fillMaxSize() collapses
+            // to 0 height here: the Card only sets a min height, so inside the
+            // LazyColumn the incoming max-height constraint is unbounded and
+            // fillMaxSize() resolves to 0 for a child with no intrinsic height.
             Box(
                 Modifier
-                    .fillMaxSize()
+                    .matchParentSize()
                     .clip(RoundedCornerShape(24.dp)),
                 content = backdrop,
             )
@@ -665,58 +670,88 @@ private fun StaticFlightArc() {
 
 @Composable
 private fun FlightCanvas(progress: State<Float>?) {
+    // The arc, plane and dash are built once per size and reused across frames,
+    // so the per-frame draw allocates nothing. The holder rebuilds only when the
+    // canvas is measured at a new size.
+    val geometry = remember { FlightGeometry() }
     Canvas(
         Modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(24.dp))
-            .drawWithCache {
-                val arc = buildFlightArc(size.width, size.height)
-                val measure = PathMeasure().apply { setPath(arc, false) }
-                val length = measure.length
-                val plane = buildPlanePath(heightPx = 13.dp.toPx())
-                val segment = Path()
-                val dash = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 9.dp.toPx()))
-                onDrawBehind {
-                    drawPath(
-                        path = arc,
-                        color = TravelColor.copy(alpha = 0.12f),
-                        style = Stroke(1.2.dp.toPx(), pathEffect = dash, cap = StrokeCap.Round),
-                    )
+            .clip(RoundedCornerShape(24.dp)),
+    ) {
+        val geo = geometry.getOrBuild(size.width, size.height, this)
+        drawPath(
+            path = geo.arc,
+            color = TravelColor.copy(alpha = 0.12f),
+            style = Stroke(1.2.dp.toPx(), pathEffect = geo.dash, cap = StrokeCap.Round),
+        )
 
-                    val p = progress?.value
-                    if (p == null) return@onDrawBehind
+        // Deferred read: reading the animation value here invalidates only the
+        // draw, never composition, so a frame costs a single draw pass.
+        val p = progress?.value
+        if (p == null) return@Canvas
 
-                    val head = p * length
-                    val tail = (head - 0.32f * length).coerceAtLeast(0f)
-                    segment.reset()
-                    measure.getSegment(tail, head, segment, true)
-                    drawPath(
-                        path = segment,
-                        brush = Brush.linearGradient(
-                            colors = listOf(Color.Transparent, TravelColor.copy(alpha = 0.55f)),
-                            start = measure.getPosition(tail),
-                            end = measure.getPosition(head),
-                        ),
-                        style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
-                    )
+        val head = p * geo.length
+        val tail = (head - 0.32f * geo.length).coerceAtLeast(0f)
+        geo.segment.reset()
+        geo.measure.getSegment(tail, head, geo.segment, true)
+        drawPath(
+            path = geo.segment,
+            brush = Brush.linearGradient(
+                colors = listOf(Color.Transparent, TravelColor.copy(alpha = 0.55f)),
+                start = geo.measure.getPosition(tail),
+                end = geo.measure.getPosition(head),
+            ),
+            style = Stroke(2.dp.toPx(), cap = StrokeCap.Round),
+        )
 
-                    val pos = measure.getPosition(head)
-                    val tangent = measure.getTangent(head)
-                    val angle = Math.toDegrees(atan2(tangent.y, tangent.x).toDouble()).toFloat()
-                    val fadeIn = (p / 0.10f).coerceAtMost(1f)
-                    val fadeOut = ((1f - p) / 0.22f).coerceAtMost(1f)
-                    val alpha = min(fadeIn, fadeOut) * 0.95f
-                    if (alpha > 0.01f) {
-                        withTransform({
-                            translate(pos.x, pos.y)
-                            rotate(angle, pivot = Offset.Zero)
-                        }) {
-                            drawPath(plane, color = TravelColor.copy(alpha = alpha))
-                        }
-                    }
-                }
-            },
-    ) {}
+        val pos = geo.measure.getPosition(head)
+        val tangent = geo.measure.getTangent(head)
+        val angle = Math.toDegrees(atan2(tangent.y, tangent.x).toDouble()).toFloat()
+        val fadeIn = (p / 0.10f).coerceAtMost(1f)
+        val fadeOut = ((1f - p) / 0.22f).coerceAtMost(1f)
+        val alpha = min(fadeIn, fadeOut) * 0.95f
+        if (alpha > 0.01f) {
+            withTransform({
+                translate(pos.x, pos.y)
+                rotate(angle, pivot = Offset.Zero)
+            }) {
+                drawPath(geo.plane, color = TravelColor.copy(alpha = alpha))
+            }
+        }
+    }
+}
+
+/**
+ * Flight arc geometry, built once per size and reused across frames so the
+ * per-frame draw allocates nothing. [getOrBuild] rebuilds only when the canvas
+ * is measured at a new size, mirroring what `drawWithCache` would do.
+ */
+private class FlightGeometry {
+    private var width = -1f
+    private var height = -1f
+    lateinit var arc: Path
+    lateinit var measure: PathMeasure
+    var length = 0f
+    lateinit var plane: Path
+    lateinit var segment: Path
+    lateinit var dash: PathEffect
+
+    fun getOrBuild(w: Float, h: Float, density: Density): FlightGeometry {
+        if (width != w || height != h) {
+            width = w
+            height = h
+            arc = buildFlightArc(w, h)
+            measure = PathMeasure().apply { setPath(arc, false) }
+            length = measure.length
+            plane = buildPlanePath(heightPx = with(density) { 13.dp.toPx() })
+            segment = Path()
+            dash = PathEffect.dashPathEffect(
+                floatArrayOf(with(density) { 6.dp.toPx() }, with(density) { 9.dp.toPx() }),
+            )
+        }
+        return this
+    }
 }
 
 /** Gentle arc: enters just off the left edge low, exits the right edge higher. */
