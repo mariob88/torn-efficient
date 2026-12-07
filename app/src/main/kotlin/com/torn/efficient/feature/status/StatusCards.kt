@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
@@ -292,7 +293,7 @@ private fun GlanceCard(
         0 -> TravelCard(status, nowMs, active)
         1 -> CooldownsCard(status, nowMs, active)
         2 -> FactionCard(status, nowMs, onFactionClick)
-        3 -> BankCard(status, nowMs)
+        3 -> BankCard(status, nowMs, active)
         else -> JobCard(status.job)
     }
 }
@@ -512,8 +513,13 @@ private fun FactionCard(status: UserStatus, nowMs: Long, onClick: () -> Unit) {
 }
 
 @Composable
-private fun BankCard(status: UserStatus, nowMs: Long) {
-    StatusCard(title = "City bank", icon = Icons.Filled.Lock, tint = BankColor) {
+private fun BankCard(status: UserStatus, nowMs: Long, active: Boolean) {
+    StatusCard(
+        title = "City bank",
+        icon = Icons.Filled.Lock,
+        tint = BankColor,
+        backdrop = { BankGraphBackdrop(active = active) },
+    ) {
         val bank = status.bank
         if (bank == null) {
             Text("No investment", style = MaterialTheme.typography.headlineSmall)
@@ -1030,6 +1036,173 @@ private class ClockGeometry {
         }
         return this
     }
+}
+
+// --- city bank graph backdrop ----------------------------------------------
+
+/** One loop: the line draws itself, the arrowhead rides it, then it fades. */
+private const val BankGraphLoopMs = 6_000
+
+/** Arrowhead pulse period: a gentle "heartbeat" on top of the draw loop. */
+private const val BankGraphPulseMs = 1_200
+
+@Composable
+private fun BankGraphBackdrop(active: Boolean) {
+    val animated = active && rememberAnimationsEnabled()
+    if (animated) {
+        val transition = rememberInfiniteTransition(label = "bank-graph")
+        val progress: State<Float> = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = BankGraphLoopMs, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart,
+            ),
+            label = "bank-graph-progress",
+        )
+        val pulse: State<Float> = transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = BankGraphPulseMs, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "bank-graph-pulse",
+        )
+        BankGraphCanvas(progress = progress, pulse = pulse)
+    } else {
+        BankGraphCanvas(progress = null, pulse = null)
+    }
+}
+
+@Composable
+private fun BankGraphCanvas(progress: State<Float>?, pulse: State<Float>?) {
+    // Line, arrowhead and pulse geometry are built once per size and reused
+    // across frames, so the per-frame draw allocates nothing.
+    val geometry = remember { BankGraphGeometry() }
+    Canvas(
+        Modifier
+            .fillMaxSize()
+            .clip(RoundedCornerShape(24.dp)),
+    ) {
+        val geo = geometry.getOrBuild(size.width, size.height, this)
+
+        // Deferred reads: invalidates only the draw, never composition.
+        val p = progress?.value
+        val pulseValue = pulse?.value ?: 0f
+
+        // Faint static baseline so the card still reads as a graph when idle.
+        drawPath(
+            path = geo.line,
+            color = BankColor.copy(alpha = 0.14f),
+            style = Stroke(geo.lineStrokePx, cap = StrokeCap.Round),
+        )
+
+        if (p == null) {
+            // Idle: a small, dim, static arrowhead at the line's end.
+            drawArrowhead(geo, alpha = 0.30f, scale = 0.8f)
+            return@Canvas
+        }
+
+        // The line draws itself from left to right over the first 80% of the
+        // loop, then the whole graph fades out over the last 20% so the loop
+        // restarts seamlessly.
+        val drawFraction = (p / 0.80f).coerceIn(0f, 1f)
+        val fade = ((1.0f - p) / 0.20f).coerceIn(0f, 1f)
+        val head = drawFraction * geo.length
+        geo.segment.reset()
+        geo.measure.getSegment(0f, head, geo.segment, true)
+        drawPath(
+            path = geo.segment,
+            color = BankColor.copy(alpha = 0.55f * fade),
+            style = Stroke(geo.lineStrokePx, cap = StrokeCap.Round),
+        )
+
+        // Arrowhead riding the line's end, pulsing in size and alpha.
+        val pos = geo.measure.getPosition(head)
+        val tangent = geo.measure.getTangent(head)
+        val angle = Math.toDegrees(atan2(tangent.y, tangent.x).toDouble()).toFloat()
+        val pulseScale = 0.85f + 0.30f * pulseValue
+        val pulseAlpha = (0.45f + 0.45f * pulseValue) * fade
+        withTransform({
+            translate(pos.x, pos.y)
+            rotate(angle, pivot = Offset.Zero)
+            scale(pulseScale, pulseScale, pivot = Offset.Zero)
+        }) {
+            drawPath(geo.arrow, color = BankColor.copy(alpha = pulseAlpha))
+        }
+    }
+}
+
+/**
+ * Draws [geo.arrow] (built at unit scale, tip at the origin pointing +x) at
+ * the line's end. Caller must not be inside a transform.
+ */
+private fun DrawScope.drawArrowhead(geo: BankGraphGeometry, alpha: Float, scale: Float) {
+    val pos = geo.measure.getPosition(geo.length)
+    val tangent = geo.measure.getTangent(geo.length)
+    val angle = Math.toDegrees(atan2(tangent.y, tangent.x).toDouble()).toFloat()
+    withTransform({
+        translate(pos.x, pos.y)
+        rotate(angle, pivot = Offset.Zero)
+        scale(scale, scale, pivot = Offset.Zero)
+    }) {
+        drawPath(geo.arrow, color = BankColor.copy(alpha = alpha))
+    }
+}
+
+/**
+ * Bank graph geometry, built once per size and reused across frames so the
+ * per-frame draw allocates nothing. [getOrBuild] rebuilds only when the canvas
+ * is measured at a new size, mirroring what `drawWithCache` would do.
+ */
+private class BankGraphGeometry {
+    private var width = -1f
+    private var height = -1f
+    lateinit var line: Path
+    lateinit var measure: PathMeasure
+    lateinit var arrow: Path
+    lateinit var segment: Path
+    var length = 0f
+    var lineStrokePx = 0f
+
+    fun getOrBuild(w: Float, h: Float, density: Density): BankGraphGeometry {
+        if (width != w || height != h) {
+            width = w
+            height = h
+            line = buildBankGraphLine(w, h)
+            measure = PathMeasure().apply { setPath(line, false) }
+            length = measure.length
+            lineStrokePx = with(density) { 2.dp.toPx() }
+            arrow = buildArrowheadPath(with(density) { 9.dp.toPx() })
+            segment = Path()
+        }
+        return this
+    }
+}
+
+/**
+ * Minimalist rising line: a gentle upward trend with one small dip, ending at
+ * the upper-right of the card.
+ */
+private fun buildBankGraphLine(w: Float, h: Float): Path = Path().apply {
+    moveTo(0.10f * w, 0.78f * h)
+    lineTo(0.30f * w, 0.66f * h)
+    lineTo(0.46f * w, 0.72f * h)
+    lineTo(0.66f * w, 0.48f * h)
+    lineTo(0.82f * w, 0.54f * h)
+    lineTo(0.92f * w, 0.30f * h)
+}
+
+/**
+ * Small upward arrowhead, tip at the origin pointing +x, built at [size] px.
+ * The caller rotates it to the line's tangent before drawing.
+ */
+private fun buildArrowheadPath(size: Float): Path = Path().apply {
+    moveTo(0f, 0f)
+    lineTo(-size, -size * 0.55f)
+    lineTo(-size, size * 0.55f)
+    close()
 }
 
 @Composable
