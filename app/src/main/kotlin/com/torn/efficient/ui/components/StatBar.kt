@@ -8,6 +8,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -19,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -29,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import com.torn.efficient.ui.Formatting
 import kotlin.math.PI
@@ -41,6 +44,9 @@ import kotlin.math.sin
  * the animation group only exists in that state, so a full bar costs zero
  * frames. [fillAt] (epoch seconds) adds a local countdown and its wall-clock
  * conversion, both computed without any API call.
+ *
+ * [onDoubleTap], when set, fires on a double tap anywhere on the bar (used to
+ * arm a phone timer for the fill moment); a single tap is ignored.
  */
 @Composable
 fun StatBar(
@@ -51,11 +57,23 @@ fun StatBar(
     modifier: Modifier = Modifier,
     fillAt: Long? = null,
     nowMs: Long = 0L,
+    onDoubleTap: (() -> Unit)? = null,
 ) {
     val ratio = if (max <= 0) 0f else (value.toFloat() / max).coerceIn(0f, 1f)
     val full = max > 0 && value >= max
 
-    Column(modifier = modifier.fillMaxWidth()) {
+    // pointerInput(Unit) captures the lambda on first composition, so read the
+    // latest handler through a remembered state to survive recompositions.
+    val onDoubleTapState = rememberUpdatedState(onDoubleTap)
+    val barModifier = modifier.fillMaxWidth().let { base ->
+        if (onDoubleTap != null) {
+            base.pointerInput(Unit) { detectTapGestures(onDoubleTap = { _ -> onDoubleTapState.value?.invoke() }) }
+        } else {
+            base
+        }
+    }
+
+    Column(modifier = barModifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.weight(1f))

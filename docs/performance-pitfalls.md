@@ -39,6 +39,11 @@ pulls, screen opens, countdown expires). Timers exist only for known game-state 
 (travel, energy/nerve regen, hospital, jail), and polling intervals must be **adaptive**
 (tight while a countdown is live, wide when idle).
 
+Double-tap phone timers (energy/nerve fill, landing, cooldown end) are **one-shot exact
+`AlarmManager.setAlarmClock` alarms** — the OS wakes the device at the deadline and
+`TimerReceiver` posts a notification. No polling, no WorkManager, no background loop:
+the app spends zero battery between the tap and the fire (see `core/timer/`).
+
 ### 3. WebView-centric execution
 ~15 webview widgets (`lib/widgets/webviews/`), including an in-app browser with tabs/stacks,
 a `memory_widget_browser` that keeps a WebView alive, and a userscript system that injects

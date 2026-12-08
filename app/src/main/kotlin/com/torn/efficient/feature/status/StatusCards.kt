@@ -11,6 +11,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.layout.Box
@@ -53,6 +54,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -76,6 +78,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -85,6 +88,7 @@ import androidx.compose.ui.zIndex
 import com.torn.efficient.core.model.JobInfo
 import com.torn.efficient.core.model.TravelInfo
 import com.torn.efficient.core.model.UserStatus
+import com.torn.efficient.core.timer.TimerService
 import androidx.compose.ui.tooling.preview.Preview
 import com.torn.efficient.ui.theme.TornEfficientTheme
 import com.torn.efficient.ui.rememberAnimationsEnabled
@@ -128,6 +132,7 @@ fun SecondaryCards(
     status: UserStatus,
     nowMs: Long,
     onFactionClick: () -> Unit,
+    scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
@@ -277,7 +282,7 @@ fun SecondaryCards(
                             }
                         },
                 ) {
-                    GlanceCard(index, status, nowMs, active = page == index, onFactionClick)
+                    GlanceCard(index, status, nowMs, active = page == index, onFactionClick, scheduleTimer)
                 }
             }
         }
@@ -291,10 +296,11 @@ private fun GlanceCard(
     nowMs: Long,
     active: Boolean,
     onFactionClick: () -> Unit,
+    scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit,
 ) {
     when (index) {
-        0 -> TravelCard(status, nowMs, active)
-        1 -> CooldownsCard(status, nowMs, active)
+        0 -> TravelCard(status, nowMs, active, scheduleTimer)
+        1 -> CooldownsCard(status, nowMs, active, scheduleTimer)
         2 -> FactionCard(status, nowMs, active, onFactionClick)
         3 -> BankCard(status, nowMs, active)
         else -> JobCard(status.job, active)
@@ -345,7 +351,12 @@ private fun JobCard(job: JobInfo?, active: Boolean) {
 }
 
 @Composable
-private fun TravelCard(status: UserStatus, nowMs: Long, active: Boolean) {
+private fun TravelCard(
+    status: UserStatus,
+    nowMs: Long,
+    active: Boolean,
+    scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit,
+) {
     val travel = status.travel
     val arrival = travel?.arrived
     val travelling = arrival != null && arrival * 1000L > nowMs
@@ -356,6 +367,19 @@ private fun TravelCard(status: UserStatus, nowMs: Long, active: Boolean) {
         tint = TravelColor,
         backdrop = {
             TravelFlightBackdrop(travelling = travelling, active = active)
+        },
+        onDoubleTap = if (travelling) {
+            {
+                arrival?.let {
+                    scheduleTimer(
+                        "Landing at ${travel?.destination ?: "Unknown"}",
+                        it,
+                        TimerService.TRAVEL_CHANNEL,
+                    )
+                }
+            }
+        } else {
+            null
         },
     ) {
         if (!travelling) {
@@ -410,7 +434,12 @@ private fun TravelCard(status: UserStatus, nowMs: Long, active: Boolean) {
 }
 
 @Composable
-private fun CooldownsCard(status: UserStatus, nowMs: Long, active: Boolean) {
+private fun CooldownsCard(
+    status: UserStatus,
+    nowMs: Long,
+    active: Boolean,
+    scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit,
+) {
     val rows = buildList {
         status.cooldowns?.drugUntil?.takeIf { it * 1000L > nowMs }?.let {
             add(TimerRow("Drug", "Cooldown", it))
@@ -445,7 +474,17 @@ private fun CooldownsCard(status: UserStatus, nowMs: Long, active: Boolean) {
         }
         rows.forEachIndexed { index, row ->
             if (index > 0) Spacer(Modifier.height(12.dp))
-            TimerLine(row, nowMs)
+            TimerLine(
+                row = row,
+                nowMs = nowMs,
+                onDoubleTap = {
+                    scheduleTimer(
+                        row.subtitle?.let { "${row.title} · $it" } ?: row.title,
+                        row.until,
+                        TimerService.STATUS_CHANNEL,
+                    )
+                },
+            )
         }
     }
 }
@@ -574,12 +613,28 @@ private fun StatusCard(
     /** Let the backdrop span the whole card instead of only the text block. */
     backdropFillsCard: Boolean = false,
     onClick: (() -> Unit)? = null,
+    onDoubleTap: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // pointerInput(Unit) captures the lambda on first composition, so read the
+    // latest handler through a remembered state to survive recompositions.
+    val onDoubleTapState = rememberUpdatedState(onDoubleTap)
     val cardModifier = modifier
         .width(GlanceCardWidth)
         .heightIn(min = GlanceCardMinHeight)
+        .let { base ->
+            if (onDoubleTap != null) {
+                // detectTapGestures does not consume the down event, so it
+                // coexists with the deck's horizontal drag and the LazyColumn's
+                // vertical scroll; only a clean double tap fires the handler.
+                base.pointerInput(Unit) {
+                    detectTapGestures(onDoubleTap = { _ -> onDoubleTapState.value?.invoke() })
+                }
+            } else {
+                base
+            }
+        }
     val colors = CardDefaults.cardColors(
         // Solid equivalent of surfaceVariant at 30% over the background, so
         // the cards behind never show through the card in front.
@@ -1720,8 +1775,24 @@ private data class TimerRow(
 )
 
 @Composable
-private fun TimerLine(row: TimerRow, nowMs: Long) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+private fun TimerLine(
+    row: TimerRow,
+    nowMs: Long,
+    onDoubleTap: (() -> Unit)? = null,
+) {
+    // pointerInput(Unit) captures the lambda on first composition, so read the
+    // latest handler through a remembered state to survive recompositions.
+    val onDoubleTapState = rememberUpdatedState(onDoubleTap)
+    val rowModifier = Modifier.fillMaxWidth().let { base ->
+        if (onDoubleTap != null) {
+            base.pointerInput(Unit) {
+                detectTapGestures(onDoubleTap = { _ -> onDoubleTapState.value?.invoke() })
+            }
+        } else {
+            base
+        }
+    }
+    Row(modifier = rowModifier, verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(row.title, style = MaterialTheme.typography.bodyMedium)
             row.subtitle?.let {

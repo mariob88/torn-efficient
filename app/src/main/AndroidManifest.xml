@@ -5,6 +5,12 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- Required on Android 13+ to post local alerts (computed from cached state). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Double-tap timers schedule exact alarms (AlarmManager.setAlarmClock).
+         Both are auto-granted on install; the user can revoke SCHEDULE_EXACT_ALARM
+         on Android 12+, so the app checks canScheduleExactAlarms() at runtime and
+         deep-links to the settings page when it is not allowed. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
 
     <application
         android:name=".TornApp"
@@ -27,5 +33,12 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Posts the "energy full / landed / cooldown ended" notification when a
+             double-tap timer fires. Not exported: only our own exact alarm
+             (a PendingIntent from AlarmManager) may deliver to it. -->
+        <receiver
+            android:name=".core.timer.TimerReceiver"
+            android:exported="false" />
     </application>
 </manifest>
