@@ -45,7 +45,6 @@ import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.get
 import io.ktor.client.request.header
-import io.ktor.client.request.parameter
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
@@ -263,11 +262,11 @@ class TornApiV2(
 
     private suspend fun request(path: String, parameters: Map<String, String>): String {
         val key = keyProvider() ?: throw InvalidKeyException("No API key configured")
+        // Centralized URL construction (SEC-01): the key lives in the query
+        // string, so the full URL is a secret — never log it raw.
+        val url = TornUrl.build(path, parameters, key)
         val response: HttpResponse = try {
-            client.get("https://api.torn.com/v2/$path") {
-                parameter("key", key)
-                parameters.forEach { (k, v) -> parameter(k, v) }
-            }
+            client.get(url)
         } catch (t: Throwable) {
             throw t.toNetworkException()
         }
@@ -301,11 +300,17 @@ class TornApiV2(
         }
     }
 
+    /**
+     * Wrap transport failures in a [NetworkException] whose message and cause
+     * never contain the request URL (SEC-01): Ktor's timeout messages embed
+     * the full URL, so the raw throwable is replaced with a redacted copy.
+     */
     private fun Throwable.toNetworkException(): NetworkException =
         when (this) {
             is NetworkException -> this
-            is HttpRequestTimeoutException -> NetworkException("Torn request timed out", this)
-            else -> NetworkException("Network error contacting Torn", this)
+            is HttpRequestTimeoutException ->
+                NetworkException("Torn request timed out", TornUrl.redactCause(this))
+            else -> NetworkException("Network error contacting Torn", TornUrl.redactCause(this))
         }
 
     private fun UserStatusDto.toDomain(): UserStatus {
