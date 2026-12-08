@@ -104,7 +104,7 @@ class SessionViewModel(
 
     private fun mask(key: String?): String {
         if (key.isNullOrBlank()) return ""
-        // Fully masked: the key is never partially revealed in the UI.
-        return "*".repeat(key.length)
+        // SEC-13: fixed 16-char mask regardless of real length.
+        return "\u2022".repeat(16)
     }
 }
