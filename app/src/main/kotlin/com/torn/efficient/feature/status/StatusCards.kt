@@ -103,6 +103,7 @@ import kotlin.math.sin
 import kotlinx.coroutines.launch
 
 private val GlanceCardWidth = 300.dp
+private val GlanceCardMinHeight = 268.dp
 private val GlanceCardShape = RoundedCornerShape(24.dp)
 
 /** Distance between two card centres: slightly less than the card width, so
@@ -462,6 +463,7 @@ private fun FactionCard(
         icon = Icons.Filled.Person,
         tint = FactionColor,
         backdrop = { FactionFistBackdrop(active = active) },
+        backdropFillsCard = true,
         onClick = if (faction != null) onClick else null,
         trailing = if (faction != null) {
             {
@@ -569,13 +571,15 @@ private fun StatusCard(
     tint: Color,
     modifier: Modifier = Modifier,
     backdrop: @Composable BoxScope.() -> Unit = {},
+    /** Let the backdrop span the whole card instead of only the text block. */
+    backdropFillsCard: Boolean = false,
     onClick: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val cardModifier = modifier
         .width(GlanceCardWidth)
-        .heightIn(min = 268.dp)
+        .heightIn(min = GlanceCardMinHeight)
     val colors = CardDefaults.cardColors(
         // Solid equivalent of surfaceVariant at 30% over the background, so
         // the cards behind never show through the card in front.
@@ -597,7 +601,9 @@ private fun StatusCard(
             colors = colors,
             elevation = elevation,
         ) {
-            StatusCardBody(title, icon, tint, trailing, content, backdrop)
+            StatusCardBody(
+                title, icon, tint, trailing, content, backdrop, backdropFillsCard,
+            )
         }
     } else {
         Card(
@@ -606,7 +612,9 @@ private fun StatusCard(
             colors = colors,
             elevation = elevation,
         ) {
-            StatusCardBody(title, icon, tint, trailing, content, backdrop)
+            StatusCardBody(
+                title, icon, tint, trailing, content, backdrop, backdropFillsCard,
+            )
         }
     }
 }
@@ -619,8 +627,18 @@ private fun StatusCardBody(
     trailing: (@Composable () -> Unit)?,
     content: @Composable ColumnScope.() -> Unit,
     backdrop: @Composable BoxScope.() -> Unit = {},
+    backdropFillsCard: Boolean = false,
 ) {
-    Box(Modifier.fillMaxSize()) {
+    Box(
+        Modifier
+            .fillMaxSize()
+            // The Card only enforces a minimum height, so the content Box would
+            // otherwise shrink to the text block and leave the rest of the card
+            // without a backdrop.
+            .then(
+                if (backdropFillsCard) Modifier.heightIn(min = GlanceCardMinHeight) else Modifier,
+            ),
+    ) {
         // Backdrop layer. matchParentSize makes it fill the Box's final size
         // (driven by the content Column below). A plain fillMaxSize() collapses
         // to 0 height here: the Card only sets a min height, so inside the
@@ -1464,6 +1482,9 @@ private const val FactionPulseMs = 1_200
 private const val FistIconWidth = 307.9f
 private const val FistIconHeight = 404.5f
 
+/** Fraction of the card height the fist spans when centred on the y-axis. */
+private const val FistCardHeightFraction = 0.62f
+
 @Composable
 private fun FactionFistBackdrop(active: Boolean) {
     val animated = active && rememberAnimationsEnabled()
@@ -1539,12 +1560,10 @@ private class FactionFistGeometry {
             width = w
             height = h
             center = Offset(0.66f * w, 0.5f * h)
-            // The traced icon is centred on the origin in design units; fit
-            // it to the card so it spans the box from bottom to top (the
-            // height is the constraining dimension for the card's aspect).
-            val boxW = w
-            val boxH = h
-            val scale = min(boxW / FistIconWidth, boxH / FistIconHeight)
+            // The traced icon is centred on the origin in design units. Size it
+            // to a fraction of the card height so it stays centred on the y-axis
+            // with room above and below for the pulse.
+            val scale = min(w / FistIconWidth, FistCardHeightFraction * h / FistIconHeight)
             fist = Path().apply {
                 addFistIcon()
                 transform(Matrix().apply { scale(scale, scale) })
