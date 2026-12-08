@@ -88,4 +88,18 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
     testImplementation(libs.androidx.room.testing)
+
+    // SEC-04: security-crypto 1.1.0 still declares tink-android 1.8.0 at
+    // runtime. Force the latest Tink so the AEAD/MAC primitives come from a
+    // maintained release (CVE-2026-15432, unreachable via the AEAD paths used
+    // here but flagged by SCA).
+    constraints {
+        implementation(libs.tink.android)
+    }
+}
+
+// SEC-04: lock the full dependency graph so the dependency-review-action
+// SCA gate has real data to review on pull requests.
+dependencyLocking {
+    lockAllConfigurations()
 }
