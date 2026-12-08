@@ -1,5 +1,6 @@
 package com.torn.efficient.feature.status
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +44,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +53,7 @@ import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.DetentionInfo
 import com.torn.efficient.core.model.DetentionKind
 import com.torn.efficient.core.model.UserStatus
+import com.torn.efficient.core.timer.TimerService
 import com.torn.efficient.feature.status.StatusUiState.Loading
 import com.torn.efficient.feature.status.StatusUiState.NotSignedIn
 import com.torn.efficient.feature.status.StatusUiState.Ready
@@ -145,6 +148,25 @@ private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Un
     )
     val elapsedSeconds = ((now - status.lastUpdated) / 1000L).coerceAtLeast(0L)
 
+    // Double-tap timers: schedule an exact alarm at a game-state deadline and
+    // confirm with a toast. Centralised so the bars, travel card and cooldown
+    // lines all share the same permission fallback and feedback.
+    val context = LocalContext.current
+    val scheduleTimer: (String, Long, String) -> Unit = { label, atEpochSeconds, channel ->
+        val timer = container.timerService()
+        val nowMs = System.currentTimeMillis()
+        val result = timer.schedule(label, atEpochSeconds, channel, nowMs)
+        when {
+            result != null -> Toast.makeText(context, result, Toast.LENGTH_SHORT).show()
+            atEpochSeconds * 1000L <= nowMs ->
+                Toast.makeText(context, "Nothing to time — already done", Toast.LENGTH_SHORT).show()
+            !timer.exactAlarmsAllowed() -> {
+                Toast.makeText(context, "Exact alarms are turned off", Toast.LENGTH_SHORT).show()
+                timer.openExactAlarmSettings()
+            }
+        }
+    }
+
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
@@ -179,6 +201,7 @@ private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Un
                     status = status,
                     elapsedSeconds = elapsedSeconds,
                     nowMs = now,
+                    scheduleTimer = scheduleTimer,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
@@ -190,6 +213,7 @@ private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Un
                     onFactionClick = {
                         if (status.faction != null) factionWindowOpen = true
                     },
+                    scheduleTimer = scheduleTimer,
                 )
             }
 
@@ -347,12 +371,35 @@ private fun VitalsCard(
     status: UserStatus,
     elapsedSeconds: Long,
     nowMs: Long,
+    scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = LocalContext.current
     val energy = projected(status.energy, status.maxEnergy, status.energySecondsPerPoint, elapsedSeconds)
     val nerve = projected(status.nerve, status.maxNerve, status.nerveSecondsPerPoint, elapsedSeconds)
     val energyFill = fillAt(status, status.energy, status.maxEnergy, status.energySecondsPerPoint)
     val nerveFill = fillAt(status, status.nerve, status.maxNerve, status.nerveSecondsPerPoint)
+
+    // Double-tap a bar to arm a phone timer for the moment it fills. The
+    // deadline is anchored to the snapshot (value at [status.lastUpdated]) and
+    // recomputed at tap time, so a stale on-screen countdown can't schedule an
+    // alarm in the past. [projectedValue] is only used for the "already full"
+    // check, since it reflects the bar as it reads right now.
+    fun armFillTimer(
+        label: String,
+        projectedValue: Int,
+        snapshotValue: Int,
+        max: Int,
+        secondsPerPoint: Int,
+    ) {
+        if (max <= 0 || projectedValue >= max) {
+            Toast.makeText(context, "$label is already full", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val fillAtEpoch = TimerService.fillAt(status.lastUpdated, snapshotValue, max, secondsPerPoint)
+            ?: return
+        scheduleTimer(label, fillAtEpoch, TimerService.STATUS_CHANNEL)
+    }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -372,6 +419,15 @@ private fun VitalsCard(
                 color = EnergyColor,
                 fillAt = energyFill,
                 nowMs = nowMs,
+                onDoubleTap = {
+                    armFillTimer(
+                        "Energy",
+                        projectedValue = energy,
+                        snapshotValue = status.energy,
+                        max = status.maxEnergy,
+                        secondsPerPoint = status.energySecondsPerPoint,
+                    )
+                },
             )
             StatBar(
                 label = "Nerve",
@@ -380,6 +436,15 @@ private fun VitalsCard(
                 color = NerveColor,
                 fillAt = nerveFill,
                 nowMs = nowMs,
+                onDoubleTap = {
+                    armFillTimer(
+                        "Nerve",
+                        projectedValue = nerve,
+                        snapshotValue = status.nerve,
+                        max = status.maxNerve,
+                        secondsPerPoint = status.nerveSecondsPerPoint,
+                    )
+                },
             )
             StatBar(
                 label = "Health",

@@ -40,6 +40,7 @@ app/src/main/kotlin/com/torn/efficient/
     data/                    Room (status/events/chain), repositories, secure key store
     model/                   UI domain models + GameRules (regen constants)
     notif/                   Local notifications + WorkManager refresh
+    timer/                   Double-tap phone timers (exact AlarmManager alarms)
     di/                      ServiceContainer (manual DI, no Hilt)
   feature/
     status/                  Live status: animated bars, sliding job/travel/cooldown/

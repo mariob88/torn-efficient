@@ -12,6 +12,7 @@ import com.torn.efficient.core.data.repo.FactionWarRepository
 import com.torn.efficient.core.data.repo.ForumRepository
 import com.torn.efficient.core.data.repo.StatusRepository
 import com.torn.efficient.core.notif.NotificationScheduler
+import com.torn.efficient.core.timer.TimerService
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -55,6 +56,8 @@ class ServiceContainer(context: Context) {
 
     private val notificationScheduler = NotificationScheduler(appContext)
 
+    private val timerService = TimerService(appContext)
+
     // Public accessors ------------------------------------------------------
 
     fun statusRepository(): StatusRepository = statusRepository
@@ -64,6 +67,7 @@ class ServiceContainer(context: Context) {
     fun chainRepository(): ChainRepository = chainRepository
     fun settingsRepository(): SettingsRepository = settings
     fun notificationScheduler(): NotificationScheduler = notificationScheduler
+    fun timerService(): TimerService = timerService
     fun scope(): CoroutineScope = appScope
     fun appContext(): Context = appContext
 
