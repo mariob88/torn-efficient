@@ -26,6 +26,7 @@ git config core.hooksPath hooks   # enables the "no direct push" guard
 - [possible-implementation.md](possible-implementation.md) — implementation options & recommendation
 - [docs/performance-pitfalls.md](docs/performance-pitfalls.md) — **read before implementing any feature** (anti-patterns learned from Torn PDA)
 - [docs/gitflow.md](docs/gitflow.md) — branching workflow
+- [security.md](security.md) — static security assessment, findings, and remediation roadmap
 
 ## Architecture (v0 — native read-only core)
 Offline-first, Jetpack Compose, **zero WebView**. The UI renders instantly from a
