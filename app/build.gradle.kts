@@ -8,6 +8,11 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Room schema export (SEC-17): write schema JSON to app/schemas/
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 // SEC-05: release signing credentials are never committed. They come from the
 // environment (CI) or from keystore.properties at the repository root (local
 // builds). When neither is present the release build stays unsigned, which is
