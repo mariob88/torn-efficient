@@ -1,0 +1,91 @@
+name: Release
+
+# SEC-05: build and verify a signed release APK.
+#
+# Runs on version tags and on demand. The job fails rather than shipping an
+# unsigned APK or one signed with the Android debug key. The keystore and its
+# passwords come from repository secrets; see docs/release-signing.md.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  signed-release:
+    name: Build and verify signed release
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::RELEASE_KEYSTORE_BASE64 is not configured; cannot sign a release."
+            exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          test -s "$RUNNER_TEMP/release.keystore"
+
+      - name: Build signed release APK
+        env:
+          TORN_RELEASE_STORE_FILE: ${{ runner.temp }}/release.keystore
+          TORN_RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          TORN_RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          TORN_RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Verify the APK is signed with the release key
+        env:
+          EXPECTED_CERT_SHA256: ${{ secrets.RELEASE_CERT_SHA256 }}
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$apk" ]; then
+            echo "::error::No signed APK at $apk. The build is unsigned."
+            exit 1
+          fi
+
+          sdk="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          apksigner=$(find "$sdk/build-tools" -name apksigner -type f 2>/dev/null | sort -V | tail -1)
+          if [ -z "$apksigner" ]; then
+            echo "::error::apksigner not found under $sdk/build-tools."
+            exit 1
+          fi
+
+          # apksigner exits non-zero for unsigned or invalidly signed APKs.
+          if ! certs=$("$apksigner" verify --print-certs "$apk"); then
+            echo "::error::APK signature verification failed (unsigned or invalid)."
+            exit 1
+          fi
+          echo "$certs"
+
+          dn=$(echo "$certs" | sed -n 's/^Signer #1 certificate DN: //p' | head -1)
+          digest=$(echo "$certs" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -1)
+
+          if echo "$dn" | grep -qi 'CN=Android Debug'; then
+            echo "::error::APK is signed with the Android debug certificate."
+            exit 1
+          fi
+
+          if [ -n "$EXPECTED_CERT_SHA256" ]; then
+            normalize() { echo "$1" | tr -d ':' | tr '[:upper:]' '[:lower:]'; }
+            if [ "$(normalize "$digest")" != "$(normalize "$EXPECTED_CERT_SHA256")" ]; then
+              echo "::error::Signer certificate does not match RELEASE_CERT_SHA256."
+              exit 1
+            fi
+          else
+            echo "::warning::RELEASE_CERT_SHA256 is not set; skipping certificate match check."
+          fi
+
+          echo "OK: APK is signed with a non-debug release certificate ($digest)."

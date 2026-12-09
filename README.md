@@ -12,7 +12,13 @@ Private Android application (Kotlin).
 ./gradlew assembleDebug              # build the debug APK
 ./gradlew testDebugUnitTest          # unit tests
 ./gradlew lintDebug                  # lint
+./gradlew assembleRelease            # signed release APK (needs signing config)
 ```
+
+Release signing credentials are never committed; see
+[docs/release-signing.md](docs/release-signing.md). Without them
+`assembleRelease` produces an unsigned APK, and the Release workflow refuses to
+ship an unsigned or debug-signed build.
 
 ## Contributing setup
 ```bash
@@ -26,6 +32,7 @@ git config core.hooksPath hooks   # enables the "no direct push" guard
 - [possible-implementation.md](possible-implementation.md) — implementation options & recommendation
 - [docs/performance-pitfalls.md](docs/performance-pitfalls.md) — **read before implementing any feature** (anti-patterns learned from Torn PDA)
 - [docs/gitflow.md](docs/gitflow.md) — branching workflow
+- [docs/release-signing.md](docs/release-signing.md) — release keystore, secrets, and signature verification
 - [security.md](security.md) — static security assessment, findings, and remediation roadmap
 
 ## Architecture (v0 — native read-only core)

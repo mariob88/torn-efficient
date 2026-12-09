@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,6 +7,40 @@ plugins {
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.ksp)
 }
+
+// SEC-05: release signing credentials are never committed. They come from the
+// environment (CI) or from keystore.properties at the repository root (local
+// builds). When neither is present the release build stays unsigned, which is
+// useful for inspection but must not be distributed; the Release workflow
+// refuses to ship an unsigned or debug-signed APK. See docs/release-signing.md.
+val keystoreProperties = Properties().apply {
+    val file = rootProject.file("keystore.properties")
+    if (file.exists()) {
+        file.inputStream().use { load(it) }
+    }
+}
+
+fun signingSetting(envName: String, propertyName: String): String? =
+    System.getenv(envName)?.takeIf { it.isNotBlank() }
+        ?: keystoreProperties.getProperty(propertyName)?.takeIf { it.isNotBlank() }
+
+val releaseStoreFile = signingSetting("TORN_RELEASE_STORE_FILE", "storeFile")
+val releaseStorePassword = signingSetting("TORN_RELEASE_STORE_PASSWORD", "storePassword")
+val releaseKeyAlias = signingSetting("TORN_RELEASE_KEY_ALIAS", "keyAlias")
+val releaseKeyPassword = signingSetting("TORN_RELEASE_KEY_PASSWORD", "keyPassword")
+val releaseSigningValues = listOf(
+    releaseStoreFile,
+    releaseStorePassword,
+    releaseKeyAlias,
+    releaseKeyPassword
+)
+val configuredSigningValues = releaseSigningValues.count { it != null }
+check(configuredSigningValues == 0 || configuredSigningValues == releaseSigningValues.size) {
+    "Release signing is partially configured. Set all of TORN_RELEASE_STORE_FILE, " +
+        "TORN_RELEASE_STORE_PASSWORD, TORN_RELEASE_KEY_ALIAS and " +
+        "TORN_RELEASE_KEY_PASSWORD (or the matching keystore.properties keys), or none."
+}
+val hasReleaseSigning = configuredSigningValues == releaseSigningValues.size
 
 android {
     namespace = "com.torn.efficient"
@@ -18,6 +54,18 @@ android {
         versionName = "0.1.0"
     }
 
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                // Relative paths are resolved against the repository root.
+                storeFile = rootProject.file(releaseStoreFile!!)
+                storePassword = releaseStorePassword
+                keyAlias = releaseKeyAlias
+                keyPassword = releaseKeyPassword
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -25,6 +73,9 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            // Null when no release credentials are configured: the build still
+            // produces an unsigned APK instead of silently using the debug key.
+            signingConfig = signingConfigs.findByName("release")
         }
     }
 
