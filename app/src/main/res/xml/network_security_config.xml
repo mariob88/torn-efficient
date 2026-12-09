@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  SEC-03: TLS hardening and explicit cleartext policy.
+
+  The app talks to exactly one host, https://api.torn.com, over TLS. This
+  configuration documents that intent and keeps it enforced even if a future
+  change (a new client, a redirect, a WebView, a debug build) would otherwise
+  fall back to platform defaults:
+
+  - cleartextTrafficPermitted="false" for every destination, so an accidental
+    http:// URL fails closed instead of silently sending the API key in the
+    clear. targetSdk 35 already defaults to this; stating it here makes the
+    policy explicit and lint-checkable.
+  - System trust anchors only. User-installed CAs are not trusted, so a
+    device-local MITM proxy cannot read the API key. This matches the
+    targetSdk 35 default and pins the intent in place.
+
+  Certificate pinning is deliberately not configured yet. OkHttp must be
+  upgraded past CVE-2026-129482 before CertificatePinner can be used safely
+  (see SEC-03/SEC-04 in security.md); adding a pin without a rotation plan
+  would brick the app when Torn rotates its certificate.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <!-- Torn API: HTTPS only, platform trust anchors, no user CAs. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">api.torn.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+</network-security-config>
