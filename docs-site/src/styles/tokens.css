@@ -1,0 +1,131 @@
+:root {
+  /* Dark theme (default) — modern synthwave */
+  --void: #05030f;
+  --night: #0b0820;
+  --elevated: #120e2b;
+  --border: #2a2350;
+  --text: #ede9ff;
+  --text-dim: #a9a3c9;
+  --magenta: #ff2e97;
+  --magenta-soft: #ff6fb5;
+  --cyan: #22d3ee;
+  --cyan-soft: #7de8f5;
+  --violet: #7a3cff;
+  --sun-core: #ffe29a;
+  --sun-mid: #ff9a62;
+  --sun-edge: #ff4d8d;
+  --crimson: #b00020;
+  --amber: #ffb300;
+  --focus: #22d3ee;
+
+  /* Spacing scale */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 4rem;
+
+  /* Border radius */
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --glow-magenta: 0 0 16px var(--magenta);
+  --glow-cyan: 0 0 16px var(--cyan);
+  --glow-violet: 0 0 24px var(--violet);
+
+  /* Typography */
+  --font-display: 'Orbitron', sans-serif;
+  --font-body: 'Inter', sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  /* Layout */
+  --content-max: 68ch;
+  --sidebar-width: 280px;
+  --header-height: 60px;
+
+  /* Transitions */
+  --transition-fast: 120ms ease;
+  --transition-base: 200ms ease;
+  --transition-slow: 300ms ease;
+}
+
+/* Light theme — warm sunset */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --void: #fff6f0;
+    --night: #ffffff;
+    --elevated: #fffaf8;
+    --border: #eadce6;
+    --text: #1a1024;
+    --text-dim: #5a4a6a;
+    --magenta: #a0104b;
+    --magenta-soft: #c2185b;
+    --cyan: #0e7490;
+    --cyan-soft: #149db8;
+    --violet: #6a2cd8;
+    --sun-core: #ffd87a;
+    --sun-mid: #ff9a62;
+    --sun-edge: #e85d7a;
+    --crimson: #b00020;
+    --amber: #e68a00;
+    --focus: #0e7490;
+    --shadow-sm: 0 1px 2px rgba(26, 16, 36, 0.1);
+    --shadow-md: 0 4px 12px rgba(26, 16, 36, 0.12);
+    --shadow-lg: 0 8px 24px rgba(26, 16, 36, 0.15);
+    --glow-magenta: 0 0 16px var(--magenta);
+    --glow-cyan: 0 0 16px var(--cyan);
+    --glow-violet: 0 0 24px var(--violet);
+  }
+}
+
+/* Explicit dark mode override */
+[data-theme="dark"] {
+  --void: #05030f;
+  --night: #0b0820;
+  --elevated: #120e2b;
+  --border: #2a2350;
+  --text: #ede9ff;
+  --text-dim: #a9a3c9;
+  --magenta: #ff2e97;
+  --magenta-soft: #ff6fb5;
+  --cyan: #22d3ee;
+  --cyan-soft: #7de8f5;
+  --violet: #7a3cff;
+  --sun-core: #ffe29a;
+  --sun-mid: #ff9a62;
+  --sun-edge: #ff4d8d;
+  --crimson: #b00020;
+  --amber: #ffb300;
+  --focus: #22d3ee;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --glow-magenta: 0 0 16px var(--magenta);
+  --glow-cyan: 0 0 16px var(--cyan);
+  --glow-violet: 0 0 24px var(--violet);
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition-fast: 0ms;
+    --transition-base: 0ms;
+    --transition-slow: 0ms;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
