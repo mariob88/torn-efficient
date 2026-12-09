@@ -34,7 +34,7 @@ torn-efficient es una **aplicación Android no oficial** para el RPG de navegado
 
 ## Estado
 
-**v0 — núcleo estable**. Las cuatro pestañas principales (Estado, Facción, Eventos, Cadena) están completas para uso de solo lectura. La función de **acciones / navegador bajo demanda** (enlaces pulsables que abren un WebView precalentado) está en fase de diseño — ver [Proyecto → Acciones y navegador (borrador)](/torn-efficient/es/project/actions-browser-draft/).
+**v0 — núcleo estable**. Las cuatro pestañas principales (Estado, Facción, Eventos, Cadena) son funcionales para uso de solo lectura. **La pantalla de Cadena se está rediseñando** — la implementación actual es un trabajo en progreso. La función de **acciones / navegador bajo demanda** (enlaces pulsables que abren un WebView precalentado) está en fase de diseño — ver [Proyecto → Acciones y navegador (borrador)](/torn-efficient/es/project/actions-browser-draft/).
 
 ---
 

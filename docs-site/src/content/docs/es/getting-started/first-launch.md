@@ -18,8 +18,8 @@ sidebar:
 1. Inicia sesión en [Torn.com](https://www.torn.com)
 2. Ve a **Preferencias** → pestaña **API**
 3. Genera una clave nueva (o usa una existente)
-4. **Copia la clave** — ¡solo se muestra una vez!
-5. **Selecciona ámbitos**: Mínimo `basic`, `bars`, `battlestats`, `cooldowns`, `events`, `forum`, `faction`, `personal`
+4. **Copia la clave** — puedes verla en cualquier momento en Preferencias → API
+5. **Selecciona ámbito**: Elige `public`, `minimal`, `limited` o `full` (la app necesita al menos `minimal`)
 
 > ⚠️ **Nunca compartas tu clave API.** Cualquiera con ella tiene acceso de lectura completo a tus datos de Torn.
 

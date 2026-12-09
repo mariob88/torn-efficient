@@ -18,8 +18,8 @@ sidebar:
 1. Log in to [Torn.com](https://www.torn.com)
 2. Go to **Preferences** → **API** tab
 3. Generate a new key (or use existing)
-4. **Copy the key** — it's shown only once!
-5. **Select scopes**: At minimum `basic`, `bars`, `battlestats`, `cooldowns`, `events`, `forum`, `faction`, `personal`
+4. **Copy the key** — you can view it anytime in Preferences → API
+5. **Select scope**: Choose `public`, `minimal`, `limited`, or `full` (the app needs at least `minimal`)
 
 > ⚠️ **Never share your API key.** Anyone with it has full read access to your Torn account data.
 

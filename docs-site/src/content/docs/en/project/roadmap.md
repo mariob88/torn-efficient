@@ -14,7 +14,7 @@ sidebar:
 - Status tab: vitals, battle stats, hospital/jail, cooldowns
 - Faction war: score bars, chains, member columns, scout
 - Events & forums: category tabs, feed, thread reader
-- Chain: targets, position, advance/reset, persistence
+- Chain: targets, position, advance/reset, persistence *(redesign in progress)*
 - Account: API key entry/validation, Keystore, sign-out
 - Notifications: energy, nerve, travel; channels, gating
 - Appearance: dark/light, animations toggle

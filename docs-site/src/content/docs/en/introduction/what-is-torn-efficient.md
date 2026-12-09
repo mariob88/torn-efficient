@@ -34,7 +34,7 @@ torn-efficient is an **unofficial Android application** for the [Torn](https://w
 
 ## Status
 
-**v0 — stable core**. The four main tabs (Status, Faction, Events, Chain) are feature-complete for read-only use. The **actions / on-demand browser** feature (tappable links opening a warmed WebView) is in design phase — see [Project → Actions & on-demand browser (draft)](/torn-efficient/project/actions-browser-draft/).
+**v0 — stable core**. The four main tabs (Status, Faction, Events, Chain) are functional for read-only use. **Chain screen is being redesigned** — current implementation is a work in progress. The **actions / on-demand browser** feature (tappable links opening a warmed WebView) is in design phase — see [Project → Actions & on-demand browser (draft)](/torn-efficient/project/actions-browser-draft/).
 
 ---
 

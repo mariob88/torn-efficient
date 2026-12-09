@@ -14,7 +14,7 @@ sidebar:
 - Pestaña Estado: vitales, stats de batalla, hospital/cárcel, cooldowns
 - Guerra de facción: barras de puntuación, cadenas, columnas de miembros, explorador
 - Eventos y foros: pestañas de categoría, feed, lector de hilos
-- Cadena: objetivos, posición, avance/reinicio, persistencia
+- Cadena: objetivos, posición, avance/reinicio, persistencia *(rediseño en curso)*
 - Cuenta: entrada/validación clave API, Keystore, cerrar sesión
 - Notificaciones: energía, nervio, viaje; canales, gating
 - Apariencia: oscuro/claro, toggle de animaciones

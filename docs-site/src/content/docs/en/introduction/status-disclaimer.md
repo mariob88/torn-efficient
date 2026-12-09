@@ -17,7 +17,7 @@ sidebar:
 | Status tab | ✅ Complete |
 | Faction war | ✅ Complete |
 | Events & forums | ✅ Complete |
-| Chain | ✅ Complete |
+| Chain | 🔄 Redesign in progress |
 | Account & security | ✅ Complete |
 | Notifications | ✅ Complete |
 | Appearance | ✅ Complete |

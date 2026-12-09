@@ -17,7 +17,7 @@ sidebar:
 | Pestaña Estado | ✅ Completa |
 | Guerra de facción | ✅ Completa |
 | Eventos y foros | ✅ Completa |
-| Cadena | ✅ Completa |
+| Cadena | 🔄 Rediseño en curso |
 | Cuenta y seguridad | ✅ Completa |
 | Notificaciones | ✅ Completa |
 | Apariencia | ✅ Completa |
