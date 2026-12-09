@@ -1,17 +1,9 @@
 package com.torn.efficient.core.notif
 
-import android.Manifest
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
-import com.torn.efficient.MainActivity
-import com.torn.efficient.R
 import com.torn.efficient.core.model.UserStatus
 
 /**
@@ -84,23 +76,9 @@ class NotificationScheduler(private val context: Context) {
         text: String,
         bigText: String? = null,
     ) {
-        if (!hasPermission()) return
-        val openApp = PendingIntent.getActivity(
-            context,
-            id,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-        val builder = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(R.drawable.ic_stat_torn)
-            .setContentTitle(title)
-            .setContentText(text)
-            .setContentIntent(openApp)
-            .setShowWhen(true)
+        if (!Notifier.hasPermission(context)) return
+        val builder = Notifier.builder(context, channel, id, title, text)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .setAutoCancel(true)
         if (bigText != null) {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
         }
@@ -110,11 +88,6 @@ class NotificationScheduler(private val context: Context) {
             // Permission revoked between the check above and the post — ignore.
         }
     }
-
-    private fun hasPermission(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
 
     companion object {
         private const val KEY_ENERGY_FULL = "energy_full"

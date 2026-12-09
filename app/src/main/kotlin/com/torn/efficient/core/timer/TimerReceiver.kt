@@ -1,18 +1,12 @@
 package com.torn.efficient.core.timer
 
-import android.Manifest
-import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.content.pm.PackageManager
-import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.content.ContextCompat
-import com.torn.efficient.MainActivity
-import com.torn.efficient.R
 import com.torn.efficient.core.notif.NotificationChannels
+import com.torn.efficient.core.notif.Notifier
 
 /**
  * Receives the exact alarm fired by [TimerService] and posts the "your
@@ -32,27 +26,17 @@ class TimerReceiver : BroadcastReceiver() {
         if (id == 0 || atMs <= 0L) return
 
         NotificationChannels.ensure(context)
-        if (!hasNotificationPermission(context)) return
+        if (!Notifier.hasPermission(context)) return
 
         val channel = intent.getStringExtra(EXTRA_CHANNEL) ?: NotificationChannels.STATUS
 
-        val openApp = PendingIntent.getActivity(
-            context,
-            id,
-            Intent(context, MainActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
-            },
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
-        )
-
-        val builder = NotificationCompat.Builder(context, channel)
-            .setSmallIcon(R.drawable.ic_stat_torn)
-            .setContentTitle(label)
-            .setContentText("Tap to open torn-efficient.")
-            .setContentIntent(openApp)
-            .setShowWhen(true)
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
+        val builder = Notifier.builder(
+            context = context,
+            channel = channel,
+            id = id,
+            title = label,
+            text = "Tap to open torn-efficient.",
+        ).setPriority(NotificationCompat.PRIORITY_HIGH)
 
         try {
             NotificationManagerCompat.from(context).notify(id, builder.build())
@@ -60,11 +44,6 @@ class TimerReceiver : BroadcastReceiver() {
             // Permission revoked between the check above and the post — ignore.
         }
     }
-
-    private fun hasNotificationPermission(context: Context): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
-            PackageManager.PERMISSION_GRANTED
 
     companion object {
         const val EXTRA_ID = "com.torn.efficient.timer.id"

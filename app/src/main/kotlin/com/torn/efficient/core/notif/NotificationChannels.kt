@@ -1,5 +1,6 @@
 package com.torn.efficient.core.notif
 
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
@@ -29,6 +30,9 @@ object NotificationChannels {
             ).apply {
                 description = "Energy/nerve full and other status alerts"
                 setLightColor(STATUS_COLOR)
+                // SEC-08: per-notification visibility is private too; keep the
+                // channel default aligned so new alerts cannot leak by default.
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             },
         )
         manager.createNotificationChannel(
@@ -39,6 +43,9 @@ object NotificationChannels {
             ).apply {
                 description = "Travel arrival alerts"
                 setLightColor(TRAVEL_COLOR)
+                // SEC-08: align with STATUS channel so arrival alerts cannot leak
+                // on non-secure lock screens.
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             },
         )
     }
