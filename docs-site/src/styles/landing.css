@@ -24,16 +24,6 @@ body:has(.hero) .sl-container {
   padding-inline: 0;
 }
 
-/* Header is hidden on the splash page — remove the space Starlight reserves
-   for it (and the panel's top padding) so the sunset starts flush at the top */
-body:has(.hero) .main-frame {
-  padding-top: 0;
-}
-
-body:has(.hero) .content-panel {
-  padding-top: 0;
-}
-
 /* ============================================================
    LANDING PAGE HERO — full viewport, seamless animations
    ============================================================ */
@@ -49,29 +39,20 @@ body:has(.hero) .content-panel {
   padding: 0;
   margin: 0;
   overflow: hidden;
-  /* Synthwave sunset sky — deep indigo top → magenta/pink mid → warm peach horizon */
-  background: linear-gradient(180deg,
-    #241146 0%,
-    #391a63 18%,
-    #5a267f 36%,
-    #8d3490 52%,
-    #c1479a 66%,
-    #ee659e 78%,
-    #ff8f90 89%,
-    #ffb98d 100%);
+  background: var(--night);
   isolation: isolate;
   box-sizing: border-box;
 }
 
-/* Horizon glow + ambient color wash */
+/* Night sky base layer */
 .hero::before {
   content: '';
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 75% 48% at 50% 96%, color-mix(in srgb, #ffd39a 55%, transparent) 0%, transparent 62%),
-    radial-gradient(circle at 14% 22%, color-mix(in srgb, var(--violet) 28%, transparent) 0%, transparent 46%),
-    radial-gradient(circle at 86% 18%, color-mix(in srgb, var(--magenta) 24%, transparent) 0%, transparent 46%);
+    radial-gradient(ellipse 80% 50% at 50% 100%, color-mix(in srgb, var(--violet) 15%, transparent) 0%, transparent 70%),
+    radial-gradient(circle at 20% 80%, color-mix(in srgb, var(--magenta) 8%, transparent) 0%, transparent 40%),
+    radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--cyan) 8%, transparent) 0%, transparent 40%);
   pointer-events: none;
 }
 
@@ -158,14 +139,14 @@ body:has(.hero) .content-panel {
   z-index: 1;
 }
 
-/* Fade mask: transparent at sun center, blends into the warm sunset sky */
+/* Fade mask: transparent at sun center, solid night sky above */
 .sun::before {
   content: '';
   position: absolute;
   inset: -20px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 30%, transparent 0%, color-mix(in srgb, #e8649a 100%, transparent) 70%);
+    radial-gradient(circle at 50% 25%, transparent 0%, color-mix(in srgb, var(--night) 100%, transparent) 65%);
   pointer-events: none;
   z-index: 2;
 }
@@ -290,11 +271,11 @@ body:has(.hero) .content-panel {
 
 .hero-subtitle {
   font-size: clamp(1.1rem, 2.5vw, 1.4rem);
-  color: #f7f2ff;
+  color: var(--text-dim);
   font-weight: 400;
   margin: 0;
   max-width: 70ch;
-  text-shadow: 0 1px 12px rgba(30, 8, 50, 0.55);
+  text-shadow: none;
 }
 
 .hero-actions {
@@ -353,7 +334,7 @@ body:has(.hero) .content-panel {
   flex-wrap: wrap;
   margin-top: var(--space-xl);
   padding-top: var(--space-xl);
-  border-top: 1px solid color-mix(in srgb, #fff 28%, transparent);
+  border-top: 1px solid var(--border);
   width: 100%;
   padding: var(--space-xl) var(--space-3xl) 0;
   box-sizing: border-box;
@@ -376,8 +357,7 @@ body:has(.hero) .content-panel {
   font-family: var(--font-mono);
   font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 700;
-  color: #fff;
-  text-shadow: 0 0 18px color-mix(in srgb, var(--magenta) 60%, transparent);
+  color: var(--magenta);
   line-height: 1;
   white-space: nowrap;
   /* Force consistent visual height by using a zero-width space for single chars */
@@ -389,12 +369,11 @@ body:has(.hero) .content-panel {
 
 .stat-label {
   font-size: clamp(0.6rem, 1.1vw, 0.75rem);
-  color: #f3ecff;
+  color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   line-height: 1.2;
   white-space: nowrap;
-  text-shadow: 0 1px 8px rgba(30, 8, 50, 0.5);
 }
 
 /* Section grid — full width, cards expand to fill */
