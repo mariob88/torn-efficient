@@ -322,6 +322,7 @@
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
+  min-height: 3.5rem; /* Ensure consistent height for alignment */
 }
 
 .stat-value {
@@ -331,6 +332,7 @@
   font-weight: 700;
   color: var(--magenta);
   line-height: 1;
+  margin-bottom: 0; /* Ensure consistent baseline */
 }
 
 .stat-label {
