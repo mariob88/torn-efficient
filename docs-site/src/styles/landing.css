@@ -314,7 +314,7 @@
 
 .stat-item {
   flex: 1;
-  min-width: 100px;
+  min-width: 120px; /* Increased for longer text like "cache-first" */
   text-align: center;
   padding: 0 var(--space-sm);
   display: flex;
@@ -333,6 +333,7 @@
   color: var(--magenta);
   line-height: 1;
   margin-bottom: 0; /* Ensure consistent baseline */
+  white-space: nowrap; /* Prevent wrapping of values like "cache-first" */
 }
 
 .stat-label {
@@ -342,6 +343,7 @@
   text-transform: uppercase;
   letter-spacing: 0.08em;
   line-height: 1.2;
+  white-space: nowrap; /* Prevent wrapping of labels */
 }
 
 /* Section grid — full width, cards expand to fill */
