@@ -22,6 +22,12 @@ import com.torn.efficient.core.notif.NotificationChannels
 class TimerService(private val context: Context) {
 
     /**
+     * SEC-11: labels of the alarms currently armed, so a disconnect can cancel
+     * them all (AlarmManager cannot enumerate its own alarms).
+     */
+    private val prefs = context.getSharedPreferences("torn_timers", Context.MODE_PRIVATE)
+
+    /**
      * Schedule [label] to fire at [atEpochSeconds]. Returns a human-readable
      * summary for toast feedback, or null when nothing was scheduled
      * (deadline already in the past, or exact alarms not allowed).
@@ -60,6 +66,7 @@ class TimerService(private val context: Context) {
             AlarmManager.AlarmClockInfo(atMs, buildShowIntent(id)),
             pending,
         )
+        prefs.edit().putStringSet(KEY_LABELS, armedLabels() + label).apply()
         return "Timer set: $label in ${durationText(atMs - nowMs)}"
     }
 
@@ -69,10 +76,41 @@ class TimerService(private val context: Context) {
             context,
             notificationId(label),
             Intent(context, TimerReceiver::class.java),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
         )
-        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+        if (pending != null) {
+            (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+            pending.cancel()
+        }
+        prefs.edit().putStringSet(KEY_LABELS, armedLabels() - label).apply()
     }
+
+    /**
+     * SEC-11: cancel every alarm this app armed. Called when the API key is
+     * removed so a stale "energy full / arrived / cooldown ended" alert cannot
+     * fire for a player who is no longer signed in.
+     */
+    fun cancelAll() {
+        val labels = armedLabels()
+        if (labels.isEmpty()) return
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        labels.forEach { label ->
+            val pending = PendingIntent.getBroadcast(
+                context,
+                notificationId(label),
+                Intent(context, TimerReceiver::class.java),
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE,
+            )
+            if (pending != null) {
+                alarmManager.cancel(pending)
+                pending.cancel()
+            }
+        }
+        prefs.edit().remove(KEY_LABELS).apply()
+    }
+
+    private fun armedLabels(): Set<String> =
+        prefs.getStringSet(KEY_LABELS, emptySet()).orEmpty().toSet()
 
     /**
      * True when [AlarmManager.setAlarmClock] may be used. On Android 13+ the
@@ -137,6 +175,7 @@ class TimerService(private val context: Context) {
         const val TRAVEL_CHANNEL = NotificationChannels.TRAVEL
 
         private const val ID_BASE = 3000
+        private const val KEY_LABELS = "armed_labels"
     }
 }
 

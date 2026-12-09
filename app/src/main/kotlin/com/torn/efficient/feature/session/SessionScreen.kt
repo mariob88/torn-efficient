@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -59,6 +60,7 @@ fun SessionScreen(
     val vm: SessionViewModel = viewModel { SessionViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
+    var confirmRemove by remember { mutableStateOf(false) }
 
     // SEC-09: set FLAG_SECURE on the window while this screen is visible
     // to prevent screenshots/recordings of the API key.
@@ -100,7 +102,11 @@ fun SessionScreen(
                         onSave = { vm.saveKey(input); input = "" },
                     )
                 } else {
-                    KeyContent(state = state, onValidate = vm::validate, onRemove = vm::clearKey)
+                    KeyContent(
+                        state = state,
+                        onValidate = vm::validate,
+                        onRemove = { confirmRemove = true },
+                    )
                 }
 
                 state.message?.let {
@@ -139,6 +145,35 @@ fun SessionScreen(
                 )
             }
         }
+    }
+
+    if (confirmRemove) {
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text("Remove key and local data?") },
+            text = {
+                Text(
+                    "This deletes your API key, cached status and events, chain targets and " +
+                        "notes, scheduled timers and notifications from this device. " +
+                        "It cannot be undone."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRemove = false
+                        vm.clearKey()
+                    },
+                ) {
+                    Text("Remove")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemove = false }) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 }
 
@@ -258,7 +293,7 @@ private fun KeyContent(
             onClick = onRemove,
             modifier = Modifier.align(Alignment.CenterHorizontally),
         ) {
-            Text("Remove key")
+            Text("Remove key & local data")
         }
     }
 }

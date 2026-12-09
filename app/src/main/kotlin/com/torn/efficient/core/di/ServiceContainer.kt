@@ -4,6 +4,7 @@ import android.content.Context
 import com.torn.efficient.core.api.RateGovernor
 import com.torn.efficient.core.api.TornApi
 import com.torn.efficient.core.api.TornApiV2
+import com.torn.efficient.core.data.LocalDataPurger
 import com.torn.efficient.core.data.db.TornDatabase
 import com.torn.efficient.core.data.prefs.SettingsRepository
 import com.torn.efficient.core.data.repo.ChainRepository
@@ -12,6 +13,7 @@ import com.torn.efficient.core.data.repo.FactionWarRepository
 import com.torn.efficient.core.data.repo.ForumRepository
 import com.torn.efficient.core.data.repo.StatusRepository
 import com.torn.efficient.core.notif.NotificationScheduler
+import com.torn.efficient.core.notif.RefreshScheduler
 import com.torn.efficient.core.timer.TimerService
 import io.ktor.client.engine.okhttp.OkHttp
 import kotlinx.coroutines.CoroutineScope
@@ -58,6 +60,19 @@ class ServiceContainer(context: Context) {
 
     private val timerService = TimerService(appContext)
 
+    /** SEC-11: "Remove key" also wipes every local trace of the player. */
+    private val localDataPurger = LocalDataPurger(
+        clearStatus = { database.statusDao().clear() },
+        clearEvents = { database.eventDao().clear() },
+        clearChain = {
+            database.chainDao().clearAll()
+            database.chainDao().clearState()
+        },
+        cancelRefresh = { RefreshScheduler.cancel(appContext) },
+        clearNotifications = { notificationScheduler.clearState() },
+        cancelTimers = { timerService.cancelAll() },
+    )
+
     // Public accessors ------------------------------------------------------
 
     fun statusRepository(): StatusRepository = statusRepository
@@ -68,6 +83,7 @@ class ServiceContainer(context: Context) {
     fun settingsRepository(): SettingsRepository = settings
     fun notificationScheduler(): NotificationScheduler = notificationScheduler
     fun timerService(): TimerService = timerService
+    fun localDataPurger(): LocalDataPurger = localDataPurger
     fun scope(): CoroutineScope = appScope
     fun appContext(): Context = appContext
 

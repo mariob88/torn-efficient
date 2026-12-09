@@ -32,6 +32,16 @@ class NotificationScheduler(private val context: Context) {
         maybeTravelArrived(status)
     }
 
+    /**
+     * SEC-11: forget every transition flag and drop any posted game-state
+     * notification when the API key is removed, so a reconnect starts clean and
+     * the shade does not keep showing the previous player's energy/nerve/travel.
+     */
+    fun clearState() {
+        prefs.edit().clear().apply()
+        manager.cancelAll()
+    }
+
     private fun maybeEnergyFull(s: UserStatus) {
         val full = s.energy >= s.maxEnergy && s.maxEnergy > 0
         if (full && !prefs.getBoolean(KEY_ENERGY_FULL, false)) {

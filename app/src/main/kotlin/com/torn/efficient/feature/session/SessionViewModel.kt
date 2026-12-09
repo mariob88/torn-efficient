@@ -56,14 +56,43 @@ class SessionViewModel(
         settings.saveKey(trimmed)
         refreshLocal() // New key: validity resets to "not verified".
         _state.update { it.copy(message = "Key saved.") }
-        // Kick off an immediate refresh so the status screen populates without waiting.
+        // Re-arm the periodic safety net (a previous "Remove key" cancels it)
+        // and kick off an immediate refresh so the status screen populates.
+        RefreshScheduler.schedulePeriodic(context)
         RefreshScheduler.refreshNow(context)
         validate()
     }
 
     fun clearKey() {
+        // Drop the key first: RefreshWorker self-gates on hasKey, so an
+        // in-flight refresh cannot write new data after the purge.
         settings.clearKey()
-        _state.update { SessionUiState() }
+        _state.update {
+            it.copy(
+                hasKey = false,
+                maskedKey = "",
+                validity = null,
+                validating = false,
+                lastValidatedAt = 0,
+                message = null,
+            )
+        }
+        // The purge runs on the application scope, not viewModelScope: leaving
+        // the Account tab must not cancel a data deletion halfway through.
+        container.scope().launch {
+            try {
+                // SEC-11: cached status, events, chain targets/notes, pending
+                // refresh work, notifications and timers all go with the key.
+                container.localDataPurger().purge()
+                _state.update { it.copy(message = "Key removed and local data deleted.") }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                _state.update {
+                    it.copy(message = "Key removed. Some cached data could not be deleted.")
+                }
+            }
+        }
     }
 
     fun validate() {
