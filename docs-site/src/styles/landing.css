@@ -202,7 +202,7 @@
 }
 
 /* ============================================================
-   HERO CONTENT — centered, max-width for readability
+   HERO CONTENT — full width, content centered with padding
    ============================================================ */
 
 .hero-content {
@@ -210,13 +210,11 @@
   z-index: 10;
   text-align: center;
   width: 100%;
-  max-width: 800px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-lg);
-  padding: 0 var(--space-xl);
-  margin: 0 auto;
+  padding: 0 var(--space-3xl);
 }
 
 .hero-title {
@@ -310,9 +308,7 @@
   padding-top: var(--space-xl);
   border-top: 1px solid var(--border);
   width: 100%;
-  max-width: 800px;
-  margin-left: auto;
-  margin-right: auto;
+  padding: var(--space-xl) var(--space-3xl) 0;
   box-sizing: border-box;
 }
 
@@ -346,15 +342,13 @@
   line-height: 1.2;
 }
 
-/* Section grid — centered, max-width matching hero */
+/* Section grid — full width, cards expand to fill */
 .section-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 1.5rem;
   width: 100%;
-  max-width: 800px;
-  margin: 0 auto;
-  padding: var(--space-3xl) var(--space-xl);
+  padding: var(--space-3xl) var(--space-3xl);
   box-sizing: border-box;
 }
 
@@ -421,17 +415,15 @@
 /* Disclaimer aside */
 .disclaimer {
   margin-top: var(--space-3xl);
-  padding: 1.5rem;
+  padding: 1.5rem var(--space-3xl);
   background: color-mix(in srgb, var(--elevated) 85%, var(--night));
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  max-width: 800px;
   width: 100%;
-  margin-left: auto;
-  margin-right: auto;
   text-align: left;
   position: relative;
   z-index: 5;
+  box-sizing: border-box;
 }
 
 .disclaimer-title {
