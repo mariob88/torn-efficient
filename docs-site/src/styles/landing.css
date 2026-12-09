@@ -1,19 +1,25 @@
 @import './tokens.css';
 
-/* Landing page hero */
+/* ============================================================
+   LANDING PAGE HERO — full viewport, seamless animations
+   ============================================================ */
+
 .hero {
   position: relative;
   min-height: 100vh;
+  width: 100vw;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: var(--space-3xl) var(--space-xl);
+  padding: 0;
+  margin: 0;
   overflow: hidden;
   background: var(--night);
   isolation: isolate;
 }
 
+/* Night sky base layer */
 .hero::before {
   content: '';
   position: absolute;
@@ -32,7 +38,7 @@
   overflow: hidden;
 }
 
-/* Star field */
+/* Star field — seamless 0→100% opacity loop */
 .stars {
   position: absolute;
   inset: 0;
@@ -46,16 +52,18 @@
     radial-gradient(1.5px 1.5px at 85% 45%, var(--cyan), transparent),
     radial-gradient(1px 1px at 45% 10%, var(--text), transparent);
   background-size: 100% 100%;
-  animation: star-twinkle 8s ease-in-out infinite alternate;
+  animation: star-twinkle 12s ease-in-out infinite;
 }
 
 @keyframes star-twinkle {
   0% { opacity: 0.5; }
-  50% { opacity: 0.9; }
+  25% { opacity: 0.8; }
+  50% { opacity: 1; }
+  75% { opacity: 0.8; }
   100% { opacity: 0.5; }
 }
 
-/* Perspective grid */
+/* Perspective grid — seamless continuous movement */
 .grid-plane {
   position: absolute;
   bottom: 0;
@@ -81,25 +89,16 @@
   transform: perspective(500px) rotateX(62deg) translateY(20%);
   transform-origin: bottom center;
   mask-image: linear-gradient(0deg, transparent 0%, black 40%, black 100%);
-  animation: grid-move 60s linear infinite;
+  animation: grid-move 80s linear infinite;
   opacity: 0.5;
 }
 
 @keyframes grid-move {
   0% { background-position: 0 0, 0 0; }
-  100% { background-position: 0 640px, 640px 0; }
+  100% { background-position: 0 656px, 656px 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .grid-plane {
-    animation: none;
-  }
-  .stars {
-    animation: none;
-  }
-}
-
-/* Segmented sun - positioned lower, with fade at top */
+/* Segmented sun — positioned low, with night-sky fade mask */
 .sun {
   position: absolute;
   bottom: 5vh;
@@ -115,18 +114,19 @@
   z-index: 1;
 }
 
-/* Sun gradient fade overlay - fades out above the sun so it doesn't hit disclaimer */
+/* Fade mask: transparent at sun center, solid night sky above */
 .sun::before {
   content: '';
   position: absolute;
   inset: -20px;
   border-radius: 50%;
   background:
-    radial-gradient(circle at 50% 30%, transparent 0%, color-mix(in srgb, var(--night) 100%, transparent) 70%);
+    radial-gradient(circle at 50% 25%, transparent 0%, color-mix(in srgb, var(--night) 100%, transparent) 65%);
   pointer-events: none;
   z-index: 2;
 }
 
+/* Subtle glow pulse — seamless 0→50→100% loop */
 .sun::after {
   content: '';
   position: absolute;
@@ -135,7 +135,7 @@
   background: radial-gradient(circle at 50% 50%, transparent 50%, color-mix(in srgb, var(--magenta) 15%, transparent) 100%);
   filter: blur(50px);
   opacity: 0.3;
-  animation: sun-pulse 6s ease-in-out infinite;
+  animation: sun-pulse 8s ease-in-out infinite;
   z-index: 0;
 }
 
@@ -145,13 +145,7 @@
   100% { transform: scale(1); opacity: 0.2; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sun::after {
-    animation: none;
-  }
-}
-
-/* Wireframe mountains */
+/* Wireframe mountains — seamless parallax */
 .mountains {
   position: absolute;
   bottom: 0;
@@ -176,41 +170,51 @@
 
 .mountain-back {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='1.5' d='M0,350 Q200,150 400,280 T800,180 T1200,300 V400 H0 Z'/%3E%3C/svg%3E");
-  animation: parallax-slow 40s linear infinite;
+  animation: parallax-slow 180s linear infinite;
 }
 
 .mountain-front {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='2' d='M0,380 Q150,200 300,320 T600,220 T900,350 T1200,280 V400 H0 Z'/%3E%3C/svg%3E");
-  animation: parallax-fast 25s linear infinite;
+  animation: parallax-fast 120s linear infinite;
   opacity: 0.4;
 }
 
 @keyframes parallax-slow {
   0% { transform: translateX(0); }
-  100% { transform: translateX(-100px); }
+  50% { transform: translateX(-100px); }
+  100% { transform: translateX(0); }
 }
 
 @keyframes parallax-fast {
   0% { transform: translateX(0); }
-  100% { transform: translateX(-200px); }
+  50% { transform: translateX(-200px); }
+  100% { transform: translateX(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .grid-plane,
+  .stars,
+  .sun::after,
   .mountain-layer {
     animation: none;
   }
 }
 
-/* Hero content */
+/* ============================================================
+   HERO CONTENT — full width, centered, no max-width constraint
+   ============================================================ */
+
 .hero-content {
   position: relative;
   z-index: 10;
   text-align: center;
-  max-width: 800px;
+  width: 100%;
+  max-width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-lg);
+  padding: 0 var(--space-xl);
 }
 
 .hero-title {
@@ -242,7 +246,7 @@
   color: var(--text-dim);
   font-weight: 400;
   margin: 0;
-  max-width: 600px;
+  max-width: 70ch;
   text-shadow: none;
 }
 
@@ -294,27 +298,30 @@
   transform: translateY(-2px);
 }
 
-/* Stat strip */
+/* Stat strip — full width, evenly distributed */
 .stat-strip {
   display: flex;
-  gap: 2rem;
-  justify-content: center;
+  gap: 0;
+  justify-content: space-between;
   flex-wrap: wrap;
   margin-top: var(--space-xl);
   padding-top: var(--space-xl);
   border-top: 1px solid var(--border);
   width: 100%;
-  max-width: 800px;
+  max-width: 100%;
 }
 
 .stat-item {
+  flex: 1;
+  min-width: 120px;
   text-align: center;
+  padding: 0 var(--space-md);
 }
 
 .stat-value {
   display: block;
   font-family: var(--font-mono);
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 700;
   color: var(--magenta);
   line-height: 1;
@@ -322,21 +329,21 @@
 
 .stat-label {
   display: block;
-  font-size: 0.8rem;
+  font-size: clamp(0.7rem, 1.2vw, 0.8rem);
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin-top: 0.25rem;
 }
 
-/* Section grid */
+/* Section grid — full width, cards expand to fill */
 .section-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 1.5rem;
-  max-width: 1000px;
   width: 100%;
-  margin: 0 auto;
+  max-width: 100%;
+  margin: 0;
   padding: var(--space-3xl) var(--space-xl);
 }
 
@@ -354,6 +361,7 @@
   flex-direction: column;
   align-items: center;
   text-align: center;
+  height: 100%;
 }
 
 .neon-card::before {
@@ -396,6 +404,7 @@
   color: var(--text-dim);
   margin: 0;
   line-height: 1.6;
+  flex: 1;
 }
 
 /* Disclaimer aside */
@@ -406,6 +415,9 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   max-width: 800px;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
   text-align: left;
   position: relative;
   z-index: 5;
@@ -432,7 +444,7 @@
 /* Responsive */
 @media (max-width: 768px) {
   .hero {
-    padding: var(--space-2xl) var(--space-md);
+    padding: 0;
   }
 
   .sun {
@@ -442,7 +454,7 @@
   }
 
   .stat-strip {
-    gap: 1.5rem;
+    gap: 0;
   }
 
   .stat-value {
