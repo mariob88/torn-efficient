@@ -314,36 +314,38 @@
 
 .stat-item {
   flex: 1;
-  min-width: 120px; /* Increased for longer text like "cache-first" */
+  min-width: 120px;
   text-align: center;
   padding: 0 var(--space-sm);
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-rows: 1fr auto; /* value row, label row */
   align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  min-height: 3.5rem; /* Ensure consistent height for alignment */
+  justify-items: center;
+  row-gap: 0.25rem;
+  min-height: 3.5rem;
 }
 
 .stat-value {
-  display: block;
   font-family: var(--font-mono);
   font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 700;
   color: var(--magenta);
   line-height: 1;
-  margin-bottom: 0; /* Ensure consistent baseline */
-  white-space: nowrap; /* Prevent wrapping of values like "cache-first" */
+  white-space: nowrap;
+  /* Force consistent visual height by using a zero-width space for single chars */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2ch; /* Minimum width of 2 characters */
 }
 
 .stat-label {
-  display: block;
   font-size: clamp(0.6rem, 1.1vw, 0.75rem);
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   line-height: 1.2;
-  white-space: nowrap; /* Prevent wrapping of labels */
+  white-space: nowrap;
 }
 
 /* Section grid — full width, cards expand to fill */
