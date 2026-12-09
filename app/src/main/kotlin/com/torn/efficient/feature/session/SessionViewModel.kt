@@ -2,6 +2,7 @@ package com.torn.efficient.feature.session
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.torn.efficient.core.api.ErrorMessages
 import com.torn.efficient.core.api.NetworkException
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.notif.RefreshScheduler
@@ -124,12 +125,8 @@ class SessionViewModel(
         }
     }
 
-    /** Friendly wording for a failed verification; mirrors `StatusViewModel.describe`. */
-    private fun describeValidationFailure(error: Throwable): String =
-        when (error) {
-            is NetworkException -> "Couldn't reach Torn. Your key is saved — verify again when you're back online."
-            else -> "Couldn't verify the key. It remains saved — try again later."
-        }
+    /** Friendly wording for a failed verification; mirrors `ErrorMessages.forSession`. */
+    private fun describeValidationFailure(error: Throwable): String = ErrorMessages.forSession(error)
 
     private fun mask(key: String?): String {
         if (key.isNullOrBlank()) return ""
