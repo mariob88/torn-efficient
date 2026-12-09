@@ -11,7 +11,7 @@
 | Assessment type | Static source review (white-box), architecture and threat-model review |
 | Overall risk | **Low–Medium** |
 | Findings | **2 Medium, 9 Low, 7 Informational, 1 future design risk** |
-| Remediation | **14 resolved, 1 partial, 2 open, 1 accepted, 1 future design risk** |
+| Remediation | **15 resolved, 1 partial, 1 open, 1 accepted, 1 future design risk** |
 
 > **Remediation status legend.** Each finding in [§4](#4-findings) carries a
 > **Status** line: ✅ **Resolved** (fix committed on `fix/security-hardening`),
@@ -269,7 +269,7 @@ future features are added. Each finding states impact and likelihood in prose.
 | SEC-12 | Info | CWE-209 | Raw exception messages are surfaced to the UI | ✅ Resolved |
 | SEC-13 | Info | CWE-200 | Masked key reveals its length | ✅ Resolved |
 | SEC-14 | Info | CWE-272 | Unused permission and unused dependencies expand surface | ✅ Resolved |
-| SEC-15 | Info | N/A (policy) | `USE_EXACT_ALARM` is Play-policy sensitive | ❌ Open |
+| SEC-15 | Info | N/A (policy) | `USE_EXACT_ALARM` is Play-policy sensitive | ✅ Resolved |
 | SEC-16 | Info | CWE-684 | Torn API error-code mapping is inconsistent and partly incorrect | ✅ Resolved |
 | SEC-17 | Info | N/A (availability) | `fallbackToDestructiveMigration` can silently wipe cached data | ✅ Resolved |
 | SEC-18 | Info | CWE-926 | `MainActivity` is exported (launcher-only; accepted risk) | ➖ Accepted |
@@ -935,7 +935,7 @@ not needed. Verify the merged manifest and run the test suite after removal.
 
 ### SEC-15 — `USE_EXACT_ALARM` is Play-policy sensitive
 
-**Status:** ❌ Open — pending a distribution decision (Play vs sideload). The runtime guard is in place; only the policy/sideloading documentation is outstanding.
+**Status:** ✅ Resolved — distribution documented as sideload-only in `docs/distribution.md`. Both `USE_EXACT_ALARM` and `SCHEDULE_EXACT_ALARM` remain declared; the runtime guard (`TimerService.exactAlarmsAllowed()` + `openExactAlarmSettings()`) handles revoked `SCHEDULE_EXACT_ALARM` gracefully. No Play policy review required.
 
 **Severity:** Informational  
 **CWE:** N/A (policy/compliance)  
@@ -1468,7 +1468,7 @@ repository.
 | **P2** | SEC-12 | Fixed error strings; sanitize unknown errors | S | Internal detail disclosure | ✅ `245cf68` |
 | **P2** | SEC-13 | Fixed-length mask | XS | Key length disclosure | ✅ `8ad7200` |
 | **P2** | SEC-14 | Remove unused permission/dependencies | S | Extra surface/size | ✅ `bbc64b3` |
-| **P2** | SEC-15 | Confirm Play policy or document sideload | XS | Distribution rejection | ❌ Open |
+| **P2** | SEC-15 | Confirm Play policy or document sideload | XS | Distribution rejection | ✅ `docs/distribution.md` |
 | **P2** | SEC-16 | Fix error-code mapping; share parser | S | Misleading errors | ✅ `915d4a1` |
 | **P2** | SEC-17 | Real Room migrations; export schema | S–M | Data loss on upgrade | ✅ `fb4e3d5` |
 | **P2** | SEC-18 | Keep launcher export; validate any future deep links | XS | None today | ➖ Accepted |
