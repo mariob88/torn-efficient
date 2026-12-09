@@ -1,6 +1,30 @@
 @import './tokens.css';
 
 /* ============================================================
+   LANDING PAGE OVERRIDES — splash page only (body:has(.hero))
+   - Hide Starlight's top header bar and the duplicate <h1> panel
+   - Release Starlight's content width so the card grid spans
+     the full browser width (grid keeps its own 4rem gutter)
+   ============================================================ */
+
+body:has(.hero) .header {
+  display: none;
+}
+
+/* First content-panel on the splash page holds only <h1 id="_top"> */
+body:has(.hero) main > .content-panel:first-child {
+  display: none;
+}
+
+body:has(.hero) .content-panel,
+body:has(.hero) .sl-container {
+  max-width: none;
+  width: 100%;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+/* ============================================================
    LANDING PAGE HERO — full viewport, seamless animations
    ============================================================ */
 
