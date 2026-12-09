@@ -11,7 +11,7 @@
 | Assessment type | Static source review (white-box), architecture and threat-model review |
 | Overall risk | **Low–Medium** |
 | Findings | **2 Medium, 9 Low, 7 Informational, 1 future design risk** |
-| Remediation | **12 resolved, 1 partial, 4 open, 1 accepted, 1 future design risk** |
+| Remediation | **13 resolved, 1 partial, 3 open, 1 accepted, 1 future design risk** |
 
 > **Remediation status legend.** Each finding in [§4](#4-findings) carries a
 > **Status** line: ✅ **Resolved** (fix committed on `fix/security-hardening`),
@@ -270,7 +270,7 @@ future features are added. Each finding states impact and likelihood in prose.
 | SEC-13 | Info | CWE-200 | Masked key reveals its length | ✅ Resolved |
 | SEC-14 | Info | CWE-272 | Unused permission and unused dependencies expand surface | ✅ Resolved |
 | SEC-15 | Info | N/A (policy) | `USE_EXACT_ALARM` is Play-policy sensitive | ❌ Open |
-| SEC-16 | Info | CWE-684 | Torn API error-code mapping is inconsistent and partly incorrect | ❌ Open |
+| SEC-16 | Info | CWE-684 | Torn API error-code mapping is inconsistent and partly incorrect | ✅ Resolved |
 | SEC-17 | Info | N/A (availability) | `fallbackToDestructiveMigration` can silently wipe cached data | ❌ Open |
 | SEC-18 | Info | CWE-926 | `MainActivity` is exported (launcher-only; accepted risk) | ➖ Accepted |
 | SEC-19 | Design risk | CWE-749, CWE-79 | The documented v1 WebView/userscript design would be High risk if implemented as written | ➖ Future |
@@ -964,7 +964,7 @@ app prompts and does not crash; review the Play policy for exact alarms.
 
 ### SEC-16 — Torn API error-code mapping is inconsistent and partly incorrect
 
-**Status:** ❌ Open — `TornApiV2` still maps code 16 → `RateLimitException` (should be access-level) and `9/10/11` → `DailyLimitException`.
+**Status:** ✅ Resolved — `915d4a1`. The parser is centralized in `TornApiErrors.throwIfApiError()`, shared by both `TornApiV2` and `TornRequester`, and aligned with Torn's published codes: `2 → InvalidKeyException`, `5 → RateLimitException`, `7/16 → AccessLevelException`, `14 → DailyLimitException`, and `9/10/11` (API disabled / key owner in federal jail / key change error) plus unknown codes → `ApiResponseException` carrying the code. `TornApiErrorsTest` covers codes 2, 5, 7, 9, 10, 11, 14, 16 and the pass-through edge cases.
 
 **Severity:** Informational  
 **CWE:** CWE-684 (Incorrect Provision of Specified Functionality)  
@@ -1315,8 +1315,8 @@ cleanest fix.
 ### 8.4 Error handling
 
 - HTTP 429 → `RateLimitException`; non-2xx → `NetworkException`.
-- Torn's HTTP-200 JSON error bodies are parsed and mapped (with the mapping issues
-  in SEC-16, still open).
+- Torn's HTTP-200 JSON error bodies are parsed and mapped by the centralized
+  `TornApiErrors` parser (SEC-16, resolved).
 - Transport exceptions are wrapped with generic messages and redacted causes
   (SEC-01, resolved).
 - View models map known exceptions to fixed strings via `ErrorMessages`; unknown
@@ -1469,7 +1469,7 @@ repository.
 | **P2** | SEC-13 | Fixed-length mask | XS | Key length disclosure | ✅ `8ad7200` |
 | **P2** | SEC-14 | Remove unused permission/dependencies | S | Extra surface/size | ✅ `bbc64b3` |
 | **P2** | SEC-15 | Confirm Play policy or document sideload | XS | Distribution rejection | ❌ Open |
-| **P2** | SEC-16 | Fix error-code mapping; share parser | S | Misleading errors | ❌ Open |
+| **P2** | SEC-16 | Fix error-code mapping; share parser | S | Misleading errors | ✅ `915d4a1` |
 | **P2** | SEC-17 | Real Room migrations; export schema | S–M | Data loss on upgrade | ❌ Open |
 | **P2** | SEC-18 | Keep launcher export; validate any future deep links | XS | None today | ➖ Accepted |
 | **Design** | SEC-19 | Threat model and controls before v1 WebView | L | Account compromise via userscripts | ➖ Future |
