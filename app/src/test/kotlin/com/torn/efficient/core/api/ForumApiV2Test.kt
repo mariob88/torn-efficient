@@ -412,13 +412,15 @@ class ForumApiV2Test {
     }
 
     @Test
-    fun `throws DailyLimitException for API error code 9`() = runTest {
-        val json = """{"error": {"code": 9, "error": "Daily limit reached"}}"""
-        val requester = TornRequester({ "k" }, mockClient(json))
-        val api = ForumApiV2(requester)
-        val result = runCatching { api.getCategories() }
-        assertTrue(result.isFailure)
-        assertTrue(result.exceptionOrNull() is DailyLimitException)
+    fun `throws ApiResponseException for API error code 9 (API disabled)`() {
+        // Code 9 is "API disabled" — not a daily limit (SEC-16).
+        val exc = runCatching {
+            TornRequester.throwIfApiError(
+                """{"error": {"code": 9, "error": "API disabled"}}""",
+            )
+        }.exceptionOrNull()
+        assertTrue(exc is ApiResponseException)
+        assertEquals(9, (exc as ApiResponseException).code)
     }
 
     @Test

@@ -6,7 +6,6 @@ import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
-import com.torn.efficient.core.api.model.ApiErrorDto
 
 /**
  * Extracted HTTP request logic from [TornApiV2].
@@ -50,24 +49,10 @@ class TornRequester(
     companion object {
         /**
          * Parse and throw the appropriate [ApiException] for API error bodies.
+         * Delegates to [TornApiErrors] so every client shares one mapping
+         * (SEC-16).
          */
-        fun throwIfApiError(body: String) {
-            val trimmed = body.trimStart()
-            if (!trimmed.startsWith("{")) return
-            val error = runCatching { TornJson.decodeFromString<ApiErrorDto>(body) }.getOrNull()
-                ?: return
-            val apiError = error.error ?: return
-            val code = apiError.code ?: return
-            if (code == 0) return
-            val message = apiError.error ?: "API error $code"
-            when (code) {
-                2 -> throw InvalidKeyException(message)
-                7 -> throw AccessLevelException(message)
-                9, 10, 11 -> throw DailyLimitException(message)
-                16 -> throw AccessLevelException(message)
-                else -> throw ApiResponseException(code, message)
-            }
-        }
+        fun throwIfApiError(body: String) = TornApiErrors.throwIfApiError(body)
     }
 
     /**

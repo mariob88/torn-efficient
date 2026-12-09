@@ -1,7 +1,6 @@
 package com.torn.efficient.core.api
 
 import android.util.Log
-import com.torn.efficient.core.api.model.ApiErrorDto
 import com.torn.efficient.core.api.model.BarDto
 import com.torn.efficient.core.api.model.BarsDto
 import com.torn.efficient.core.api.model.BattleStatDto
@@ -273,26 +272,8 @@ class TornApiV2(
             throw NetworkException("HTTP ${response.status.value} from Torn")
         }
         // Torn reports errors in the body with HTTP 200 — inspect before decoding.
-        throwIfApiError(body)
+        TornApiErrors.throwIfApiError(body)
         return body
-    }
-
-    private fun throwIfApiError(body: String) {
-        val trimmed = body.trimStart()
-        if (!trimmed.startsWith("{")) return
-        val error = runCatching { TornJson.decodeFromString<ApiErrorDto>(body) }.getOrNull()
-            ?: return
-        val apiError = error.error ?: return
-        val code = apiError.code ?: return
-        if (code == 0) return
-        val message = apiError.error ?: "API error $code"
-        when (code) {
-            2 -> throw InvalidKeyException(message)
-            7 -> throw AccessLevelException(message)
-            9, 10, 11 -> throw DailyLimitException(message)
-            16 -> throw RateLimitException(message)
-            else -> throw ApiResponseException(code, message)
-        }
     }
 
     /**
