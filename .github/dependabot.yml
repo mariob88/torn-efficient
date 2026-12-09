@@ -1,0 +1,13 @@
+# SEC-04: keep Gradle and GitHub Actions dependencies current.
+# SEC-10: GitHub Actions are pinned to commit SHAs; Dependabot rewrites the SHA
+# and the trailing `# vX.Y.Z` comment when a new release is available.
+version: 2
+updates:
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"

@@ -2,6 +2,7 @@ package com.torn.efficient.feature.session
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.torn.efficient.core.api.ErrorMessages
 import com.torn.efficient.core.api.NetworkException
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.notif.RefreshScheduler
@@ -56,14 +57,43 @@ class SessionViewModel(
         settings.saveKey(trimmed)
         refreshLocal() // New key: validity resets to "not verified".
         _state.update { it.copy(message = "Key saved.") }
-        // Kick off an immediate refresh so the status screen populates without waiting.
+        // Re-arm the periodic safety net (a previous "Remove key" cancels it)
+        // and kick off an immediate refresh so the status screen populates.
+        RefreshScheduler.schedulePeriodic(context)
         RefreshScheduler.refreshNow(context)
         validate()
     }
 
     fun clearKey() {
+        // Drop the key first: RefreshWorker self-gates on hasKey, so an
+        // in-flight refresh cannot write new data after the purge.
         settings.clearKey()
-        _state.update { SessionUiState() }
+        _state.update {
+            it.copy(
+                hasKey = false,
+                maskedKey = "",
+                validity = null,
+                validating = false,
+                lastValidatedAt = 0,
+                message = null,
+            )
+        }
+        // The purge runs on the application scope, not viewModelScope: leaving
+        // the Account tab must not cancel a data deletion halfway through.
+        container.scope().launch {
+            try {
+                // SEC-11: cached status, events, chain targets/notes, pending
+                // refresh work, notifications and timers all go with the key.
+                container.localDataPurger().purge()
+                _state.update { it.copy(message = "Key removed and local data deleted.") }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                _state.update {
+                    it.copy(message = "Key removed. Some cached data could not be deleted.")
+                }
+            }
+        }
     }
 
     fun validate() {
@@ -95,16 +125,12 @@ class SessionViewModel(
         }
     }
 
-    /** Friendly wording for a failed verification; mirrors `StatusViewModel.describe`. */
-    private fun describeValidationFailure(error: Throwable): String =
-        when (error) {
-            is NetworkException -> "Couldn't reach Torn. Your key is saved — verify again when you're back online."
-            else -> "Couldn't verify the key. It remains saved — try again later."
-        }
+    /** Friendly wording for a failed verification; mirrors `ErrorMessages.forSession`. */
+    private fun describeValidationFailure(error: Throwable): String = ErrorMessages.forSession(error)
 
     private fun mask(key: String?): String {
         if (key.isNullOrBlank()) return ""
-        // Fully masked: the key is never partially revealed in the UI.
-        return "*".repeat(key.length)
+        // SEC-13: fixed 16-char mask regardless of real length.
+        return "\u2022".repeat(16)
     }
 }

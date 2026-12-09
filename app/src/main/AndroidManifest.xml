@@ -2,7 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- SEC-14: ACCESS_NETWORK_STATE is intentionally not declared here. The app
+         code never reads connectivity state; WorkManager re-declares it in its
+         own manifest if it is ever needed, so the merged manifest is unchanged. -->
     <!-- Required on Android 13+ to post local alerts (computed from cached state). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Double-tap timers schedule exact alarms (AlarmManager.setAlarmClock).
@@ -14,12 +16,11 @@
 
     <application
         android:name=".TornApp"
-        android:allowBackup="true"
-        android:fullBackupContent="@xml/backup_rules"
-        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.TornEfficient">
 

@@ -1,0 +1,598 @@
+{
+  "formatVersion": 1,
+  "database": {
+    "version": 4,
+    "identityHash": "9df7aaaa9f3363e468ba2612147631bf",
+    "entities": [
+      {
+        "tableName": "status",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `playerId` INTEGER NOT NULL, `name` TEXT NOT NULL, `level` INTEGER NOT NULL, `rank` TEXT, `status` TEXT, `energy` INTEGER NOT NULL, `nerve` INTEGER NOT NULL, `health` INTEGER NOT NULL, `happy` INTEGER NOT NULL, `money` INTEGER NOT NULL, `chain` INTEGER NOT NULL, `maxEnergy` INTEGER NOT NULL, `maxNerve` INTEGER NOT NULL, `maxHealth` INTEGER NOT NULL, `maxHappy` INTEGER NOT NULL, `energySecondsPerPoint` INTEGER NOT NULL, `nerveSecondsPerPoint` INTEGER NOT NULL, `jobName` TEXT, `jobPosition` TEXT, `travelDestination` TEXT, `travelDeparted` INTEGER, `travelArrived` INTEGER, `lastUpdated` INTEGER NOT NULL, `jobPoints` INTEGER, `workEndurance` INTEGER, `workIntelligence` INTEGER, `workManualLabor` INTEGER, `workTotal` INTEGER, `drugUntil` INTEGER, `medicalUntil` INTEGER, `boosterUntil` INTEGER, `educationCourseId` INTEGER, `educationCourseName` TEXT, `educationUntil` INTEGER, `battleStrength` INTEGER, `battleStrengthModifier` INTEGER, `battleDefense` INTEGER, `battleDefenseModifier` INTEGER, `battleSpeed` INTEGER, `battleSpeedModifier` INTEGER, `battleDexterity` INTEGER, `battleDexterityModifier` INTEGER, `battleTotal` INTEGER, `ocName` TEXT, `ocDifficulty` INTEGER, `ocStatus` TEXT, `ocReadyAt` INTEGER, `ocExpiresAt` INTEGER, `factionId` INTEGER, `factionName` TEXT, `factionTag` TEXT, `factionPosition` TEXT, `warOpponent` TEXT, `warMode` TEXT, `warOurScore` INTEGER, `warTheirScore` INTEGER, `warTarget` INTEGER, `warStart` INTEGER, `warEnd` INTEGER, `warId` INTEGER, `warOpponentId` INTEGER, `warOpponentTag` TEXT, `warRules` TEXT, `warOurChain` INTEGER NOT NULL, `warTheirChain` INTEGER NOT NULL, `warWinnerId` INTEGER, `bankAmount` INTEGER, `bankProfit` INTEGER, `bankUntil` INTEGER, `bankRate` REAL, `hofAttacks` INTEGER, `hofDefends` INTEGER, `hofBattleStatsPosition` INTEGER, `hofRankPosition` INTEGER, `hofLevelPosition` INTEGER, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "playerId",
+            "columnName": "playerId",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "level",
+            "columnName": "level",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "rank",
+            "columnName": "rank",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "status",
+            "columnName": "status",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "energy",
+            "columnName": "energy",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nerve",
+            "columnName": "nerve",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "health",
+            "columnName": "health",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "happy",
+            "columnName": "happy",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "money",
+            "columnName": "money",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "chain",
+            "columnName": "chain",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxEnergy",
+            "columnName": "maxEnergy",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxNerve",
+            "columnName": "maxNerve",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxHealth",
+            "columnName": "maxHealth",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "maxHappy",
+            "columnName": "maxHappy",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "energySecondsPerPoint",
+            "columnName": "energySecondsPerPoint",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "nerveSecondsPerPoint",
+            "columnName": "nerveSecondsPerPoint",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jobName",
+            "columnName": "jobName",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "jobPosition",
+            "columnName": "jobPosition",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "travelDestination",
+            "columnName": "travelDestination",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "travelDeparted",
+            "columnName": "travelDeparted",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "travelArrived",
+            "columnName": "travelArrived",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "lastUpdated",
+            "columnName": "lastUpdated",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "jobPoints",
+            "columnName": "jobPoints",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "workEndurance",
+            "columnName": "workEndurance",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "workIntelligence",
+            "columnName": "workIntelligence",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "workManualLabor",
+            "columnName": "workManualLabor",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "workTotal",
+            "columnName": "workTotal",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "drugUntil",
+            "columnName": "drugUntil",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "medicalUntil",
+            "columnName": "medicalUntil",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "boosterUntil",
+            "columnName": "boosterUntil",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "educationCourseId",
+            "columnName": "educationCourseId",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "educationCourseName",
+            "columnName": "educationCourseName",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "educationUntil",
+            "columnName": "educationUntil",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "battleStrength",
+            "columnName": "battleStrength",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "battleStrengthModifier",
+            "columnName": "battleStrengthModifier",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "battleDefense",
+            "columnName": "battleDefense",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "battleDefenseModifier",
+            "columnName": "battleDefenseModifier",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "battleSpeed",
+            "columnName": "battleSpeed",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "battleSpeedModifier",
+            "columnName": "battleSpeedModifier",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "battleDexterity",
+            "columnName": "battleDexterity",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "battleDexterityModifier",
+            "columnName": "battleDexterityModifier",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "battleTotal",
+            "columnName": "battleTotal",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "ocName",
+            "columnName": "ocName",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "ocDifficulty",
+            "columnName": "ocDifficulty",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "ocStatus",
+            "columnName": "ocStatus",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "ocReadyAt",
+            "columnName": "ocReadyAt",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "ocExpiresAt",
+            "columnName": "ocExpiresAt",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "factionId",
+            "columnName": "factionId",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "factionName",
+            "columnName": "factionName",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "factionTag",
+            "columnName": "factionTag",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "factionPosition",
+            "columnName": "factionPosition",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "warOpponent",
+            "columnName": "warOpponent",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "warMode",
+            "columnName": "warMode",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "warOurScore",
+            "columnName": "warOurScore",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "warTheirScore",
+            "columnName": "warTheirScore",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "warTarget",
+            "columnName": "warTarget",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "warStart",
+            "columnName": "warStart",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "warEnd",
+            "columnName": "warEnd",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "warId",
+            "columnName": "warId",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "warOpponentId",
+            "columnName": "warOpponentId",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "warOpponentTag",
+            "columnName": "warOpponentTag",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "warRules",
+            "columnName": "warRules",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "warOurChain",
+            "columnName": "warOurChain",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "warTheirChain",
+            "columnName": "warTheirChain",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "warWinnerId",
+            "columnName": "warWinnerId",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "bankAmount",
+            "columnName": "bankAmount",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "bankProfit",
+            "columnName": "bankProfit",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "bankUntil",
+            "columnName": "bankUntil",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "bankRate",
+            "columnName": "bankRate",
+            "affinity": "REAL",
+            "notNull": false
+          },
+          {
+            "fieldPath": "hofAttacks",
+            "columnName": "hofAttacks",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "hofDefends",
+            "columnName": "hofDefends",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "hofBattleStatsPosition",
+            "columnName": "hofBattleStatsPosition",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "hofRankPosition",
+            "columnName": "hofRankPosition",
+            "affinity": "INTEGER",
+            "notNull": false
+          },
+          {
+            "fieldPath": "hofLevelPosition",
+            "columnName": "hofLevelPosition",
+            "affinity": "INTEGER",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "events",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `text` TEXT NOT NULL, `timestamp` INTEGER NOT NULL, `data` TEXT, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "text",
+            "columnName": "text",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "timestamp",
+            "columnName": "timestamp",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "data",
+            "columnName": "data",
+            "affinity": "TEXT",
+            "notNull": false
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "chain_targets",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `notes` TEXT, `position` INTEGER NOT NULL, `active` INTEGER NOT NULL)",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "name",
+            "columnName": "name",
+            "affinity": "TEXT",
+            "notNull": true
+          },
+          {
+            "fieldPath": "notes",
+            "columnName": "notes",
+            "affinity": "TEXT",
+            "notNull": false
+          },
+          {
+            "fieldPath": "position",
+            "columnName": "position",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "active",
+            "columnName": "active",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": true,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      },
+      {
+        "tableName": "chain_state",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `currentPosition` INTEGER NOT NULL, `lastUpdated` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "fields": [
+          {
+            "fieldPath": "id",
+            "columnName": "id",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "currentPosition",
+            "columnName": "currentPosition",
+            "affinity": "INTEGER",
+            "notNull": true
+          },
+          {
+            "fieldPath": "lastUpdated",
+            "columnName": "lastUpdated",
+            "affinity": "INTEGER",
+            "notNull": true
+          }
+        ],
+        "primaryKey": {
+          "autoGenerate": false,
+          "columnNames": [
+            "id"
+          ]
+        },
+        "indices": [],
+        "foreignKeys": []
+      }
+    ],
+    "views": [],
+    "setupQueries": [
+      "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9df7aaaa9f3363e468ba2612147631bf')"
+    ]
+  }
+}

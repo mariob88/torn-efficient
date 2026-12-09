@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.torn.efficient.core.api.ApiException
 import com.torn.efficient.core.api.DailyLimitException
+import com.torn.efficient.core.api.ErrorMessages
 import com.torn.efficient.core.api.InvalidKeyException
 import com.torn.efficient.core.api.NetworkException
 import com.torn.efficient.core.di.ServiceContainer
@@ -182,11 +183,5 @@ class FactionWarViewModel(
         close()
     }
 
-    private fun describe(e: Throwable): String = when (e) {
-        is InvalidKeyException -> "API key invalid or expired."
-        is NetworkException -> "Couldn't reach Torn."
-        is DailyLimitException -> "Torn daily read limit reached."
-        is ApiException -> e.message ?: "API error"
-        else -> e.message ?: "Refresh failed"
-    }
+    private fun describe(e: Throwable): String = ErrorMessages.forFactionWar(e)
 }

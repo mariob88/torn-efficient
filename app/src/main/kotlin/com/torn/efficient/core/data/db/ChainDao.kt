@@ -23,6 +23,10 @@ interface ChainDao {
     @Query("DELETE FROM chain_targets WHERE id = :id")
     suspend fun delete(id: Long)
 
+    /** SEC-11: wipe every chaining target when the API key is removed. */
+    @Query("DELETE FROM chain_targets")
+    suspend fun clearAll()
+
     @Query("UPDATE chain_targets SET active = 0")
     suspend fun clearActive()
 
@@ -34,4 +38,8 @@ interface ChainDao {
 
     @Upsert
     suspend fun upsertState(state: ChainStateEntity)
+
+    /** SEC-11: wipe the live chain counter when the API key is removed. */
+    @Query("DELETE FROM chain_state")
+    suspend fun clearState()
 }

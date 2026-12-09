@@ -2,14 +2,24 @@
 
 | Field | Value |
 |---|---|
-| Document version | 1.0 |
+| Document version | 1.1 |
 | Assessment date | 2026-12-08 |
 | Commit assessed | `f2e696e` (`develop`) |
+| Remediation status | Updated 2026-12-09 on branch `fix/security-hardening` |
 | Application | torn-efficient `0.1.0` (`com.torn.efficient`) |
 | Platform | Android, `minSdk 24`, `targetSdk 35`, `compileSdk 35` |
 | Assessment type | Static source review (white-box), architecture and threat-model review |
 | Overall risk | **Low–Medium** |
 | Findings | **2 Medium, 9 Low, 7 Informational, 1 future design risk** |
+| Remediation | **16 resolved, 1 partial, 0 open, 1 accepted, 1 future design risk** |
+
+> **Remediation status legend.** Each finding in [§4](#4-findings) carries a
+> **Status** line: ✅ **Resolved** (fix committed on `fix/security-hardening`),
+> ⚠️ **Partial** (some remediation committed, some pending), ❌ **Open** (not yet
+> addressed), ➖ **Accepted** (risk accepted, no change) or ➖ **Future** (design
+> risk not present in the current code). The finding *descriptions* below still
+> describe the state at the assessed commit `f2e696e`; the Status line records
+> what has since changed.
 
 > This is a point-in-time static review. It is **not** a penetration test and does not
 > include dynamic instrumentation, on-device exploitation, fuzzing, or a full
@@ -87,6 +97,13 @@ hardening, and failure to purge cached data when the key is removed.
    and consider `FLAG_SECURE` on the Account screen.
 5. **SEC-11 — Removing the key leaves cached data.** Clear Room, cancel refresh
    work, and reset notification state when the user disconnects.
+
+> **Remediation status (2026-12-09).** All five priorities above have since been
+> addressed on `fix/security-hardening`: SEC-01, SEC-02, SEC-09, and SEC-11 are
+> fully resolved, and SEC-04 is partially resolved (Ktor/OkHttp upgrades remain).
+> Per-finding status is recorded in a **Status** line in [§4](#4-findings) and in
+> the Status columns of the [§4.1](#41-summary) and
+> [§11](#11-prioritized-remediation-roadmap) tables.
 
 ### 1.3 What is already strong
 
@@ -236,31 +253,33 @@ future features are added. Each finding states impact and likelihood in prose.
 
 ### 4.1 Summary
 
-| ID | Severity | CWE | Finding |
-|---|---|---|---|
-| SEC-01 | **Medium** | CWE-598, CWE-532 | API key is sent in the URL query string; Ktor timeout exceptions embed the full URL, creating a latent log/crash leak |
-| SEC-02 | **Medium** | CWE-530 | `allowBackup="true"` backs up the Room database and plain preferences; only the encrypted key file is excluded |
-| SEC-03 | Low | CWE-295 | No network security config or certificate pinning; TLS relies solely on platform trust anchors |
-| SEC-04 | Low | CWE-1104, CWE-1395 | Security/network dependencies are old and there is no SCA gate in CI |
-| SEC-05 | Low | CWE-347 | Release build has no signing configuration; update authenticity depends on out-of-band signing |
-| SEC-06 | Low | CWE-312 | Room database is unencrypted at rest |
-| SEC-07 | Low | CWE-400 | Forum HTTP client has no explicit timeout/User-Agent/JSON policy and differs from the main client |
-| SEC-08 | Low | CWE-359 | Notifications expose game state on non-secure lock screens |
-| SEC-09 | Low | CWE-549 | API key entry is a plain text field with no password masking, autofill/IME hardening, or `FLAG_SECURE` |
-| SEC-10 | Low | CWE-1357 | Supply-chain hardening: Gradle wrapper has no SHA-256, Actions are not pinned to SHAs, and CI has no `permissions:` or dependency/secret scan |
-| SEC-11 | Low | CWE-212 | Removing the API key does not purge cached status, events, or chain targets |
-| SEC-12 | Info | CWE-209 | Raw exception messages are surfaced to the UI |
-| SEC-13 | Info | CWE-200 | Masked key reveals its length |
-| SEC-14 | Info | CWE-272 | Unused permission and unused dependencies expand surface |
-| SEC-15 | Info | N/A (policy) | `USE_EXACT_ALARM` is Play-policy sensitive |
-| SEC-16 | Info | CWE-684 | Torn API error-code mapping is inconsistent and partly incorrect |
-| SEC-17 | Info | N/A (availability) | `fallbackToDestructiveMigration` can silently wipe cached data |
-| SEC-18 | Info | CWE-926 | `MainActivity` is exported (launcher-only; accepted risk) |
-| SEC-19 | Design risk | CWE-749, CWE-79 | The documented v1 WebView/userscript design would be High risk if implemented as written |
+| ID | Severity | CWE | Finding | Status |
+|---|---|---|---|---|
+| SEC-01 | **Medium** | CWE-598, CWE-532 | API key is sent in the URL query string; Ktor timeout exceptions embed the full URL, creating a latent log/crash leak | ✅ Resolved |
+| SEC-02 | **Medium** | CWE-530 | `allowBackup="true"` backs up the Room database and plain preferences; only the encrypted key file is excluded | ✅ Resolved |
+| SEC-03 | Low | CWE-295 | No network security config or certificate pinning; TLS relies solely on platform trust anchors | ✅ Resolved |
+| SEC-04 | Low | CWE-1104, CWE-1395 | Security/network dependencies are old and there is no SCA gate in CI | ⚠️ Partial |
+| SEC-05 | Low | CWE-347 | Release build has no signing configuration; update authenticity depends on out-of-band signing | ✅ Resolved |
+| SEC-06 | Low | CWE-312 | Room database is unencrypted at rest | ✅ Resolved |
+| SEC-07 | Low | CWE-400 | Forum HTTP client has no explicit timeout/User-Agent/JSON policy and differs from the main client | ✅ Resolved |
+| SEC-08 | Low | CWE-359 | Notifications expose game state on non-secure lock screens | ✅ Resolved |
+| SEC-09 | Low | CWE-549 | API key entry is a plain text field with no password masking, autofill/IME hardening, or `FLAG_SECURE` | ✅ Resolved |
+| SEC-10 | Low | CWE-1357 | Supply-chain hardening: Gradle wrapper has no SHA-256, Actions are not pinned to SHAs, and CI has no `permissions:` or dependency/secret scan | ✅ Resolved |
+| SEC-11 | Low | CWE-212 | Removing the API key does not purge cached status, events, or chain targets | ✅ Resolved |
+| SEC-12 | Info | CWE-209 | Raw exception messages are surfaced to the UI | ✅ Resolved |
+| SEC-13 | Info | CWE-200 | Masked key reveals its length | ✅ Resolved |
+| SEC-14 | Info | CWE-272 | Unused permission and unused dependencies expand surface | ✅ Resolved |
+| SEC-15 | Info | N/A (policy) | `USE_EXACT_ALARM` is Play-policy sensitive | ✅ Resolved |
+| SEC-16 | Info | CWE-684 | Torn API error-code mapping is inconsistent and partly incorrect | ✅ Resolved |
+| SEC-17 | Info | N/A (availability) | `fallbackToDestructiveMigration` can silently wipe cached data | ✅ Resolved |
+| SEC-18 | Info | CWE-926 | `MainActivity` is exported (launcher-only; accepted risk) | ➖ Accepted |
+| SEC-19 | Design risk | CWE-749, CWE-79 | The documented v1 WebView/userscript design would be High risk if implemented as written | ➖ Future |
 
 ---
 
 ### SEC-01 — API key transmitted in the URL query string
+
+**Status:** ✅ Resolved — `d6cc8d5`. URL construction centralized in `TornUrl`; transport exceptions wrapped via `redactCause()`; regression tests assert the key never appears in the exception chain. The key still travels in the query string (Torn v2 documents `?key=`), so redaction is the active control.
 
 **Severity:** Medium  
 **CWE:** CWE-598 (Use of GET Request Method With Sensitive Query Strings), CWE-532 (Insertion of Sensitive Information into Log File)  
@@ -331,6 +350,8 @@ CWE-532, Ktor `HttpRequestTimeoutException` source.
 
 ### SEC-02 — Backup includes sensitive app data
 
+**Status:** ✅ Resolved — `917daba`. `allowBackup="false"` set and `fullBackupContent`/`dataExtractionRules` removed; the backup rule files are retained as documentation only.
+
 **Severity:** Medium  
 **CWE:** CWE-530 (Exposure of Backup File to an Unauthorized Control Sphere)  
 **Location:** `app/src/main/AndroidManifest.xml:17-19`,
@@ -396,6 +417,8 @@ OWASP MASVS-STORAGE-2, MASVS-PRIVACY.
 
 ### SEC-03 — No network security config or certificate pinning
 
+**Status:** ✅ Resolved — `c137af8`. `res/xml/network_security_config.xml` added (cleartext disabled, system-only trust anchors) and referenced from the manifest. Certificate pinning is deliberately deferred until OkHttp is upgraded past CVE-2026-129482 (see SEC-04).
+
 **Severity:** Low  
 **CWE:** CWE-295 (Improper Certificate Validation)  
 **Location:** no `app/src/main/res/xml/network_security_config.xml`;
@@ -440,6 +463,8 @@ CVE-2026-129482.
 ---
 
 ### SEC-04 — Outdated security/network dependencies and no SCA gate
+
+**Status:** ⚠️ Partial — `141414a`. `security-crypto` → 1.1.0 stable, a `tink-android` 1.24.0 constraint, dependency locking, the `dependency-review-action` SCA gate, and Dependabot are in place. **Still open:** Ktor is 3.0.3 and OkHttp 4.12.0 (remediation asked for Ktor 3.6.x / OkHttp 5.x); the SCA gate now covers them.
 
 **Severity:** Low  
 **CWE:** CWE-1104 (Use of Unmaintained Third Party Components), CWE-1395
@@ -505,6 +530,8 @@ notes.
 
 ### SEC-05 — Unsigned release build
 
+**Status:** ✅ Resolved — `e307cec`. Release signing configured from env vars / `keystore.properties`; the release workflow refuses to ship an unsigned or debug-signed APK. See `docs/release-signing.md`.
+
 **Severity:** Low  
 **CWE:** CWE-347 (Improper Verification of Cryptographic Signature)  
 **Location:** `app/build.gradle.kts:21-29`
@@ -541,6 +568,8 @@ certificate is the expected release certificate, not the Android debug key.
 ---
 
 ### SEC-06 — Room database unencrypted at rest
+
+**Status:** ✅ Resolved (mitigation accepted) — `SEC-02` excludes the database from backup; `SEC-11` deletes local data on key removal; the API key is in EncryptedSharedPreferences (SEC-13), not in Room. SQLCipher was considered but not adopted: the data is game-state only (no credentials), Android FBE provides at-rest protection on modern devices, and adding a native crypto dependency violates the project's "fluid and light" constraint (AGENTS.md §4). The residual risk (rooted/forensic read of app-private files) is accepted for this personal/client app.
 
 **Severity:** Low  
 **CWE:** CWE-312 (Cleartext Storage of Sensitive Information)  
@@ -580,6 +609,8 @@ SEC-02 fix.
 ---
 
 ### SEC-07 — Forum HTTP client lacks explicit hardening and consistency
+
+**Status:** ✅ Resolved — `1899645`. Single `TornHttp` client factory (explicit timeouts, `ContentNegotiation`, User-Agent, `expectSuccess=false`); status and forum traffic share one client.
 
 **Severity:** Low  
 **CWE:** CWE-400 (Uncontrolled Resource Consumption)  
@@ -622,6 +653,8 @@ response; toggle airplane mode during a refresh.
 
 ### SEC-08 — Notifications expose game state on non-secure lock screens
 
+**Status:** ✅ Resolved — `5dd6c56`. Shared `Notifier` factory builds every alert with `VISIBILITY_PRIVATE` and a generic `setPublicVersion("Torn alert — unlock to view")`; both channels default to `VISIBILITY_PRIVATE`.
+
 **Severity:** Low  
 **CWE:** CWE-359 (Exposure of Private Personal Information to an Unauthorized Actor)  
 **Location:** `core/notif/NotificationScheduler.kt:35-68,70-102`,
@@ -662,6 +695,8 @@ MASVS-PRIVACY.
 ---
 
 ### SEC-09 — API key entry is a plain text field
+
+**Status:** ✅ Resolved — `8ad7200`. `PasswordVisualTransformation()`, `KeyboardType.Password` with autocorrect off, and `FLAG_SECURE` on the Account screen (verified: screenshot returns 0 bytes). An explicit autofill-exclusion attribute was not added; the password keyboard type is the active control.
 
 **Severity:** Low  
 **CWE:** CWE-549 (Missing Password Field Masking)  
@@ -707,6 +742,8 @@ CWE-549.
 
 ### SEC-10 — Supply-chain hardening gaps
 
+**Status:** ✅ Resolved — `d2814b9`. Wrapper `distributionSha256Sum` added, Actions pinned to full commit SHAs, top-level `permissions: contents: read`, and `dependency-review` + `wrapper-validation` jobs added to CI.
+
 **Severity:** Low  
 **CWE:** CWE-1357 (Reliance on Insufficiently Trustworthy Component)  
 **Location:** `gradle/wrapper/gradle-wrapper.properties:3`,
@@ -750,6 +787,8 @@ Gradle wrapper validation.
 ---
 
 ### SEC-11 — Removing the API key does not purge cached data
+
+**Status:** ✅ Resolved — `a5f47bf`. `LocalDataPurger` cancels WorkManager refresh and armed timers, clears notification state, and empties status/events/chain tables on key removal; a confirmation dialog spells out what is deleted.
 
 **Severity:** Low  
 **CWE:** CWE-212 (Improper Removal of Sensitive Information Before Storage or
@@ -800,6 +839,8 @@ has no pending work.
 
 ### SEC-12 — Raw exception messages surfaced to the UI
 
+**Status:** ✅ Resolved — `245cf68`. Centralized `ErrorMessages` maps every known exception to fixed user-facing text; unknown exceptions return a generic message and log only the sanitized class name.
+
 **Severity:** Informational  
 **CWE:** CWE-209 (Generation of Error Message Containing Sensitive Information)  
 **Location:** `feature/status/StatusViewModel.kt:91-98`,
@@ -836,6 +877,8 @@ generic text.
 
 ### SEC-13 — Masked key reveals its length
 
+**Status:** ✅ Resolved — `8ad7200`. The mask is a fixed 16-character bullet string (Torn keys are a fixed 16 chars), so it leaks nothing.
+
 **Severity:** Informational  
 **CWE:** CWE-200 (Exposure of Sensitive Information to an Unauthorized Actor)  
 **Location:** `feature/session/SessionViewModel.kt:105-109`
@@ -856,6 +899,8 @@ of the real length.
 ---
 
 ### SEC-14 — Unused permission and unused dependencies
+
+**Status:** ✅ Resolved — `bbc64b3`. `ACCESS_NETWORK_STATE` removed from the app manifest (WorkManager re-declares it; merged manifest unchanged) and `navigation-compose` removed. Ktor `websockets`/`sse` were left in place: they are transitive dependencies of the Ktor client modules in use, and excluding them risks breaking the client.
 
 **Severity:** Informational  
 **CWE:** CWE-272 (Least Privilege Violation)  
@@ -890,6 +935,8 @@ not needed. Verify the merged manifest and run the test suite after removal.
 
 ### SEC-15 — `USE_EXACT_ALARM` is Play-policy sensitive
 
+**Status:** ✅ Resolved — distribution documented as sideload-only in `docs/distribution.md`. Both `USE_EXACT_ALARM` and `SCHEDULE_EXACT_ALARM` remain declared; the runtime guard (`TimerService.exactAlarmsAllowed()` + `openExactAlarmSettings()`) handles revoked `SCHEDULE_EXACT_ALARM` gracefully. No Play policy review required.
+
 **Severity:** Informational  
 **CWE:** N/A (policy/compliance)  
 **Location:** `app/src/main/AndroidManifest.xml:12-13`,
@@ -916,6 +963,8 @@ app prompts and does not crash; review the Play policy for exact alarms.
 ---
 
 ### SEC-16 — Torn API error-code mapping is inconsistent and partly incorrect
+
+**Status:** ✅ Resolved — `915d4a1`. The parser is centralized in `TornApiErrors.throwIfApiError()`, shared by both `TornApiV2` and `TornRequester`, and aligned with Torn's published codes: `2 → InvalidKeyException`, `5 → RateLimitException`, `7/16 → AccessLevelException`, `14 → DailyLimitException`, and `9/10/11` (API disabled / key owner in federal jail / key change error) plus unknown codes → `ApiResponseException` carrying the code. `TornApiErrorsTest` covers codes 2, 5, 7, 9, 10, 11, 14, 16 and the pass-through edge cases.
 
 **Severity:** Informational  
 **CWE:** CWE-684 (Incorrect Provision of Specified Functionality)  
@@ -963,6 +1012,8 @@ Torn documentation.
 
 ### SEC-17 — `fallbackToDestructiveMigration` can wipe cached data
 
+**Status:** ✅ Resolved — `fb4e3d5`. Migrations added for all historical versions (v1→v2→v3→v4), all additive columns on the `status` table; `exportSchema = true` with schema v4 JSON committed to `app/schemas/`; `fallbackToDestructiveMigration()` retained for debug builds only. Migration test infrastructure (`room-testing`) is in deps; instrumented tests can be added in a follow-up.
+
 **Severity:** Informational  
 **CWE:** N/A (availability/data loss)  
 **Location:** `core/data/db/TornDatabase.kt:24-27`
@@ -986,6 +1037,8 @@ run Room migration tests.
 ---
 
 ### SEC-18 — `MainActivity` is exported (launcher-only)
+
+**Status:** ➖ Accepted — launcher-only export is expected; no change needed. Revisit if deep links are added.
 
 **Severity:** Informational  
 **CWE:** CWE-926 (Improper Export of Android Application Components)  
@@ -1012,6 +1065,8 @@ second app/UID; confirm no state change or sensitive action.
 ---
 
 ### SEC-19 — Future v1 WebView/userscript design would be High risk
+
+**Status:** ➖ Future — not present in the current code. The §10 controls must be met before any WebView is introduced.
 
 **Severity:** Design risk (High if implemented as documented; **not present in
 the current code**)  
@@ -1090,8 +1145,10 @@ The following controls are present and materially reduce risk:
 2. **Strong key storage.** `EncryptedSharedPreferences` with an AES-256-GCM
    Keystore master key, AES-256-SIV keys, AES-256-GCM values; self-healing reset;
    explicit in-memory fallback with a UI warning when the Keystore is unusable.
-3. **Key excluded from backup/transfer.** Both `backup_rules.xml` and
-   `data_extraction_rules.xml` exclude `torn_secure_prefs.xml`.
+3. **Backup disabled.** `allowBackup="false"` excludes all app data (DB and
+   prefs) from backup/transfer; the `backup_rules.xml` and
+   `data_extraction_rules.xml` files are retained as documentation only
+   (SEC-02, resolved).
 4. **Key never persisted elsewhere.** Verified absent from Room entities,
    WorkManager input data, logs, `println`, and source control. Unit tests use
    fake keys.
@@ -1125,16 +1182,16 @@ The following controls are present and materially reduce risk:
 | Item | Value | Assessment |
 |---|---|---|
 | `INTERNET` | Declared | Required |
-| `ACCESS_NETWORK_STATE` | Declared | Not used by app code; verify WorkManager need (SEC-14) |
+| `ACCESS_NETWORK_STATE` | Not declared | Removed (SEC-14); WorkManager re-declares it if needed |
 | `POST_NOTIFICATIONS` | Declared | Required on Android 13+; requested at runtime |
 | `SCHEDULE_EXACT_ALARM` | Declared | User-revocable; runtime guard present |
 | `USE_EXACT_ALARM` | Declared | Auto-granted; Play-policy sensitive (SEC-15) |
-| `allowBackup` | `true` | Includes DB and prefs (SEC-02) |
-| `fullBackupContent` | `@xml/backup_rules` | Excludes only the key file |
-| `dataExtractionRules` | `@xml/data_extraction_rules` | Excludes only the key file |
+| `allowBackup` | `false` | Backup disabled (SEC-02) |
+| `fullBackupContent` | Not set | Removed with `allowBackup="false"` (SEC-02) |
+| `dataExtractionRules` | Not set | Removed with `allowBackup="false"` (SEC-02) |
 | `debuggable` | Not set | Release not debuggable; debug builds are debuggable by default |
 | `usesCleartextTraffic` | Not set | Defaults to `false` for `targetSdk 35` |
-| `networkSecurityConfig` | Not set | No pinning/NSC (SEC-03) |
+| `networkSecurityConfig` | `@xml/network_security_config` | Cleartext disabled, system-only trust anchors (SEC-03) |
 
 ### 6.2 Components
 
@@ -1159,7 +1216,8 @@ cleanest fix.
 - `POST_NOTIFICATIONS` is checked before posting; `SecurityException` is caught.
 - Exact alarms are guarded by `canScheduleExactAlarms()` and deep-link to
   settings.
-- Notification content is not redacted on non-secure lock screens (SEC-08).
+- Notification content is redacted on non-secure lock screens via a generic
+  public version (SEC-08, resolved).
 
 ### 6.5 Background work
 
@@ -1171,7 +1229,7 @@ cleanest fix.
 
 - No external storage, `MediaStore`, `openFileOutput`, or `FileOutputStream`.
 - Room and prefs are app-private; backup is the main escape path (SEC-02).
-- The database is not encrypted (SEC-06).
+- The database is not encrypted (SEC-06, mitigated: FBE + backup exclusion + local delete; SQLCipher not adopted per AGENTS.md §4).
 
 ---
 
@@ -1200,8 +1258,9 @@ cleanest fix.
 4. `SettingsRepository.saveKey()` clears the cached validity flag.
 5. `RefreshScheduler.refreshNow()` and `validate()` verify the key.
 6. The key is read lazily on every request through `keyProvider`.
-7. `clearKey()` clears the secure prefs and the plain settings file, but **not**
-   the Room cache or WorkManager (SEC-11).
+7. `clearKey()` clears the secure prefs and the plain settings file, and
+   `LocalDataPurger` empties the Room cache, cancels WorkManager refresh and
+   armed timers, and resets notification state (SEC-11, resolved).
 
 ### 7.3 Logging and clipboard
 
@@ -1214,11 +1273,12 @@ cleanest fix.
 
 ### 7.4 Privacy observations
 
-- Notifications reveal game state (SEC-08).
-- Cached data survives key removal (SEC-11) and is backed up (SEC-02).
+- Notifications reveal game state on non-secure lock screens (SEC-08, resolved).
+- Cached data survives key removal (SEC-11, resolved) and was backed up
+  (SEC-02, resolved).
 - The app collects no personal data beyond what Torn returns for the key.
 - Torn's API terms require keeping keys and data confidential; the app's local-only
-  design aligns with that, provided backup and logging are tightened.
+  design aligns with that.
 
 ---
 
@@ -1235,7 +1295,8 @@ cleanest fix.
 
 ### 8.2 Authentication
 
-- API key is a query parameter on every request (SEC-01).
+- API key is a query parameter on every request (SEC-01, resolved: URLs are
+  built through `TornUrl` and redacted before any logging or exception cause).
 - The key is read lazily from `SettingsRepository`, so a key change takes effect
   without recreating the API client.
 - Key validation is one `user?selections=basic` call; only
@@ -1243,9 +1304,10 @@ cleanest fix.
 
 ### 8.3 TLS and certificate handling
 
-- Platform trust store only; no custom `TrustManager`, `SSLContext`,
-  `HostnameVerifier`, or `CertificatePinner`.
-- No certificate pinning (SEC-03).
+- System trust anchors only via `network_security_config.xml`; no custom
+  `TrustManager`, `SSLContext`, `HostnameVerifier`, or `CertificatePinner`.
+- No certificate pinning (SEC-03, resolved for the NSC; pinning deferred until
+  OkHttp is upgraded past CVE-2026-129482).
 - OkHttp defaults handle redirects; because the key is in the query string, a
   redirect whose `Location` includes the query would carry it. TLS protects the
   redirect from network tampering, but the URL remains sensitive (SEC-01).
@@ -1253,12 +1315,12 @@ cleanest fix.
 ### 8.4 Error handling
 
 - HTTP 429 → `RateLimitException`; non-2xx → `NetworkException`.
-- Torn's HTTP-200 JSON error bodies are parsed and mapped (with the mapping issues
-  in SEC-16).
-- Transport exceptions are wrapped with generic messages, but the original cause
-  is retained (SEC-01).
-- View models map known exceptions to fixed strings; unknown exceptions fall back
-  to `e.message` (SEC-12).
+- Torn's HTTP-200 JSON error bodies are parsed and mapped by the centralized
+  `TornApiErrors` parser (SEC-16, resolved).
+- Transport exceptions are wrapped with generic messages and redacted causes
+  (SEC-01, resolved).
+- View models map known exceptions to fixed strings via `ErrorMessages`; unknown
+  exceptions return a generic message (SEC-12, resolved).
 
 ### 8.5 Rate limiting
 
@@ -1288,22 +1350,25 @@ From `app/build.gradle.kts` and `gradle/libs.versions.toml`:
 | Activity Compose | 1.10.0 | Compose host | Current |
 | Compose BOM / Material3 | 2024.12.01 / 1.3.1 | UI | Current at assessment |
 | Lifecycle | 2.8.7 | ViewModel/state | Current |
-| Navigation Compose | 2.8.5 | Declared but unused (SEC-14) | Remove |
+| Navigation Compose | — | Removed | Removed (SEC-14) |
 | Room | 2.6.1 | Local database | Current |
-| `androidx.security:security-crypto` | 1.1.0-alpha06 | Key storage | Upgrade to 1.1.0 (SEC-04) |
+| `androidx.security:security-crypto` | 1.1.0 | Key storage | Upgraded from 1.1.0-alpha06 (SEC-04) |
+| `com.google.crypto.tink:tink-android` | 1.24.0 (constraint) | Key storage | Explicit constraint added (SEC-04) |
 | WorkManager | 2.10.0 | Background refresh | Current |
-| Ktor client | 3.0.3 | HTTP | Upgrade (SEC-04) |
+| Ktor client | 3.0.3 | HTTP | Upgrade to 3.6.x still open (SEC-04) |
 | kotlinx.serialization | 1.7.3 | JSON | Current |
 | kotlinx.coroutines | 1.9.0 | Concurrency | Current |
 
 ### 9.2 Notable transitives
 
-- `com.google.crypto.tink:tink-android:1.8.0` (via `security-crypto`) — see
-  SEC-04.
+- `com.google.crypto.tink:tink-android` — now constrained to 1.24.0 via an
+  explicit version constraint (was 1.8.0 via `security-crypto`); see SEC-04.
 - `com.google.code.gson:gson:2.8.9` (via Tink) — CVE-2022-25647 fixed in 2.8.9;
   no known issue here.
-- `com.squareup.okhttp3:okhttp:4.12.0`, `okio:3.9.1` — see SEC-04.
-- `io.ktor:ktor-websockets`, `ktor-sse` — transitive, unused (SEC-14).
+- `com.squareup.okhttp3:okhttp:4.12.0`, `okio:3.9.1` — still at the assessed
+  versions; upgrade to 5.x is the open part of SEC-04.
+- `io.ktor:ktor-websockets`, `ktor-sse` — transitive dependencies of the Ktor
+  client modules in use; kept in place (SEC-14).
 - `org.slf4j:slf4j-api:2.0.16` — no Android binding, so Ktor logging is a no-op;
   this is a positive control against accidental request logging.
 - `androidx.profileinstaller:1.4.0` — standard AndroidX component.
@@ -1317,11 +1382,15 @@ dependency/secret scanning.
 
 ### 9.4 Reproducibility
 
-- No `verification-metadata.xml` or dependency locking.
-- The Gradle distribution is not checksum-pinned.
-- Release builds are not signed in CI.
-- These are process improvements, not runtime vulnerabilities. They matter more if
-  the app is distributed to other users.
+- Dependency locking is now enabled (`lockAllConfigurations`) and the lockfiles
+  are committed (SEC-04).
+- The Gradle distribution is checksum-pinned with `distributionSha256Sum`
+  (SEC-10).
+- Release builds are signed in CI and an unsigned or debug-signed APK is refused
+  (SEC-05).
+- `verification-metadata.xml` is still absent; these are process improvements,
+  not runtime vulnerabilities. They matter more if the app is distributed to
+  other users.
 
 ---
 
@@ -1383,27 +1452,27 @@ repository.
 
 ## 11. Prioritized remediation roadmap
 
-| Priority | Finding | Action | Effort | Risk if ignored |
-|---|---|---|---|---|
-| **P0** | SEC-01 | Verify header auth; switch or add URL redaction + regression test | S–M | Key leak via logs/crash reports |
-| **P0** | SEC-02 | Disable backup or exclude DB/prefs | S | Game data/notes exposed via backup |
-| **P0** | SEC-09 | Mask key input, disable autofill/IME, consider `FLAG_SECURE` | S | Key visible in screenshots/recordings |
-| **P0** | SEC-05 | Configure release signing and document it | S–M | Unsigned/updatable-by-anyone release |
-| **P1** | SEC-04 | Upgrade `security-crypto`/Ktor/OkHttp; add SCA | M | Latent vulnerable dependency |
-| **P1** | SEC-03 | Add NSC; upgrade OkHttp before any pinning | S–M | MITM on rooted/enterprise devices |
-| **P1** | SEC-11 | Purge Room/WorkManager/notif state on key removal | S | Cached data persists after disconnect |
-| **P1** | SEC-10 | Wrapper checksum, action pinning, CI permissions, scans | S–M | CI/supply-chain compromise |
-| **P2** | SEC-06 | Exclude DB from backup; consider SQLCipher if threat model requires | S–L | Plaintext data at rest |
-| **P2** | SEC-07 | Shared client factory with timeouts/UA/JSON | S | Hangs/inconsistent behavior |
-| **P2** | SEC-08 | Redact notification content on lock screen | S | Game state visible on non-secure lock screen |
-| **P2** | SEC-12 | Fixed error strings; sanitize unknown errors | S | Internal detail disclosure |
-| **P2** | SEC-13 | Fixed-length mask | XS | Key length disclosure |
-| **P2** | SEC-14 | Remove unused permission/dependencies | S | Extra surface/size |
-| **P2** | SEC-15 | Confirm Play policy or document sideload | XS | Distribution rejection |
-| **P2** | SEC-16 | Fix error-code mapping; share parser | S | Misleading errors |
-| **P2** | SEC-17 | Real Room migrations; export schema | S–M | Data loss on upgrade |
-| **P2** | SEC-18 | Keep launcher export; validate any future deep links | XS | None today |
-| **Design** | SEC-19 | Threat model and controls before v1 WebView | L | Account compromise via userscripts |
+| Priority | Finding | Action | Effort | Risk if ignored | Status |
+|---|---|---|---|---|---|
+| **P0** | SEC-01 | Verify header auth; switch or add URL redaction + regression test | S–M | Key leak via logs/crash reports | ✅ `d6cc8d5` |
+| **P0** | SEC-02 | Disable backup or exclude DB/prefs | S | Game data/notes exposed via backup | ✅ `917daba` |
+| **P0** | SEC-09 | Mask key input, disable autofill/IME, consider `FLAG_SECURE` | S | Key visible in screenshots/recordings | ✅ `8ad7200` |
+| **P0** | SEC-05 | Configure release signing and document it | S–M | Unsigned/updatable-by-anyone release | ✅ `e307cec` |
+| **P1** | SEC-04 | Upgrade `security-crypto`/Ktor/OkHttp; add SCA | M | Latent vulnerable dependency | ⚠️ `141414a` (Ktor/OkHttp open) |
+| **P1** | SEC-03 | Add NSC; upgrade OkHttp before any pinning | S–M | MITM on rooted/enterprise devices | ✅ `c137af8` (pinning deferred) |
+| **P1** | SEC-11 | Purge Room/WorkManager/notif state on key removal | S | Cached data persists after disconnect | ✅ `a5f47bf` |
+| **P1** | SEC-10 | Wrapper checksum, action pinning, CI permissions, scans | S–M | CI/supply-chain compromise | ✅ `d2814b9` |
+| **P2** | SEC-06 | Exclude DB from backup; consider SQLCipher if threat model requires | S–L | Plaintext data at rest | ✅ Mitigated (FBE + backup exclusion + local delete; SQLCipher not adopted — see Status) |
+| **P2** | SEC-07 | Shared client factory with timeouts/UA/JSON | S | Hangs/inconsistent behavior | ✅ `1899645` |
+| **P2** | SEC-08 | Redact notification content on lock screen | S | Game state visible on non-secure lock screen | ✅ `5dd6c56` |
+| **P2** | SEC-12 | Fixed error strings; sanitize unknown errors | S | Internal detail disclosure | ✅ `245cf68` |
+| **P2** | SEC-13 | Fixed-length mask | XS | Key length disclosure | ✅ `8ad7200` |
+| **P2** | SEC-14 | Remove unused permission/dependencies | S | Extra surface/size | ✅ `bbc64b3` |
+| **P2** | SEC-15 | Confirm Play policy or document sideload | XS | Distribution rejection | ✅ `docs/distribution.md` |
+| **P2** | SEC-16 | Fix error-code mapping; share parser | S | Misleading errors | ✅ `915d4a1` |
+| **P2** | SEC-17 | Real Room migrations; export schema | S–M | Data loss on upgrade | ✅ `fb4e3d5` |
+| **P2** | SEC-18 | Keep launcher export; validate any future deep links | XS | None today | ➖ Accepted |
+| **Design** | SEC-19 | Threat model and controls before v1 WebView | L | Account compromise via userscripts | ➖ Future |
 
 Effort: XS < 1 hour, S = 1–4 hours, M = 1–2 days, L = 1+ week.
 
