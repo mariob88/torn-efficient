@@ -11,7 +11,7 @@
 | Assessment type | Static source review (white-box), architecture and threat-model review |
 | Overall risk | **Low–Medium** |
 | Findings | **2 Medium, 9 Low, 7 Informational, 1 future design risk** |
-| Remediation | **13 resolved, 1 partial, 3 open, 1 accepted, 1 future design risk** |
+| Remediation | **14 resolved, 1 partial, 2 open, 1 accepted, 1 future design risk** |
 
 > **Remediation status legend.** Each finding in [§4](#4-findings) carries a
 > **Status** line: ✅ **Resolved** (fix committed on `fix/security-hardening`),
@@ -271,7 +271,7 @@ future features are added. Each finding states impact and likelihood in prose.
 | SEC-14 | Info | CWE-272 | Unused permission and unused dependencies expand surface | ✅ Resolved |
 | SEC-15 | Info | N/A (policy) | `USE_EXACT_ALARM` is Play-policy sensitive | ❌ Open |
 | SEC-16 | Info | CWE-684 | Torn API error-code mapping is inconsistent and partly incorrect | ✅ Resolved |
-| SEC-17 | Info | N/A (availability) | `fallbackToDestructiveMigration` can silently wipe cached data | ❌ Open |
+| SEC-17 | Info | N/A (availability) | `fallbackToDestructiveMigration` can silently wipe cached data | ✅ Resolved |
 | SEC-18 | Info | CWE-926 | `MainActivity` is exported (launcher-only; accepted risk) | ➖ Accepted |
 | SEC-19 | Design risk | CWE-749, CWE-79 | The documented v1 WebView/userscript design would be High risk if implemented as written | ➖ Future |
 
@@ -1012,7 +1012,7 @@ Torn documentation.
 
 ### SEC-17 — `fallbackToDestructiveMigration` can wipe cached data
 
-**Status:** ❌ Open — `fallbackToDestructiveMigration()` and `exportSchema = false` are still in place.
+**Status:** ✅ Resolved — `fb4e3d5`. Migrations added for all historical versions (v1→v2→v3→v4), all additive columns on the `status` table; `exportSchema = true` with schema v4 JSON committed to `app/schemas/`; `fallbackToDestructiveMigration()` retained for debug builds only. Migration test infrastructure (`room-testing`) is in deps; instrumented tests can be added in a follow-up.
 
 **Severity:** Informational  
 **CWE:** N/A (availability/data loss)  
@@ -1470,7 +1470,7 @@ repository.
 | **P2** | SEC-14 | Remove unused permission/dependencies | S | Extra surface/size | ✅ `bbc64b3` |
 | **P2** | SEC-15 | Confirm Play policy or document sideload | XS | Distribution rejection | ❌ Open |
 | **P2** | SEC-16 | Fix error-code mapping; share parser | S | Misleading errors | ✅ `915d4a1` |
-| **P2** | SEC-17 | Real Room migrations; export schema | S–M | Data loss on upgrade | ❌ Open |
+| **P2** | SEC-17 | Real Room migrations; export schema | S–M | Data loss on upgrade | ✅ `fb4e3d5` |
 | **P2** | SEC-18 | Keep launcher export; validate any future deep links | XS | None today | ➖ Accepted |
 | **Design** | SEC-19 | Threat model and controls before v1 WebView | L | Account compromise via userscripts | ➖ Future |
 
