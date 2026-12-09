@@ -161,8 +161,8 @@ fun SessionScreen(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        confirmRemove = false
                         vm.clearKey()
+                        confirmRemove = false
                     },
                 ) {
                     Text("Remove")
