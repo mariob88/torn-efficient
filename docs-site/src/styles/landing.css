@@ -1,0 +1,444 @@
+@import './tokens.css';
+
+/* Landing page hero */
+.hero {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: var(--space-3xl) var(--space-xl);
+  overflow: hidden;
+  background: var(--night);
+}
+
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 100%, color-mix(in srgb, var(--violet) 15%, transparent) 0%, transparent 70%),
+    radial-gradient(circle at 20% 80%, color-mix(in srgb, var(--magenta) 8%, transparent) 0%, transparent 40%),
+    radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--cyan) 8%, transparent) 0%, transparent 40%);
+  pointer-events: none;
+}
+
+.hero-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+/* Star field */
+.stars {
+  position: absolute;
+  inset: 0;
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, var(--text), transparent),
+    radial-gradient(1px 1px at 30% 40%, var(--text-dim), transparent),
+    radial-gradient(1.5px 1.5px at 50% 60%, var(--sun-core), transparent),
+    radial-gradient(1px 1px at 70% 30%, var(--text), transparent),
+    radial-gradient(2px 2px at 90% 80%, var(--sun-mid), transparent),
+    radial-gradient(1px 1px at 15% 70%, var(--text-dim), transparent),
+    radial-gradient(1.5px 1.5px at 85% 45%, var(--cyan), transparent),
+    radial-gradient(1px 1px at 45% 10%, var(--text), transparent);
+  background-size: 100% 100%;
+  animation: star-twinkle 4s ease-in-out infinite alternate;
+}
+
+@keyframes star-twinkle {
+  0% { opacity: 0.6; }
+  100% { opacity: 1; }
+}
+
+/* Perspective grid */
+.grid-plane {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60vh;
+  min-height: 300px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 40px,
+      color-mix(in srgb, var(--violet) 25%, transparent) 40px,
+      color-mix(in srgb, var(--violet) 25%, transparent) 41px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 40px,
+      color-mix(in srgb, var(--violet) 20%, transparent) 40px,
+      color-mix(in srgb, var(--violet) 20%, transparent) 41px
+    );
+  transform: perspective(500px) rotateX(62deg) translateY(20%);
+  transform-origin: bottom center;
+  mask-image: linear-gradient(0deg, transparent 0%, black 40%, black 100%);
+  animation: grid-move 24s linear infinite;
+  opacity: 0.6;
+}
+
+@keyframes grid-move {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 0 320px, 320px 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-plane {
+    animation: none;
+  }
+  .stars {
+    animation: none;
+  }
+}
+
+/* Segmented sun */
+.sun {
+  position: absolute;
+  bottom: 15vh;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 60%, var(--sun-core) 0%, var(--sun-mid) 45%, var(--sun-edge) 100%);
+  box-shadow:
+    0 0 60px 20px color-mix(in srgb, var(--sun-edge) 60%, transparent),
+    0 0 120px 40px color-mix(in srgb, var(--sun-mid) 30%, transparent);
+  z-index: 1;
+}
+
+.sun::before {
+  content: '';
+  position: absolute;
+  inset: -8px;
+  border-radius: 50%;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 8px,
+    color-mix(in srgb, var(--sun-edge) 40%, transparent) 8px,
+    color-mix(in srgb, var(--sun-edge) 40%, transparent) 16px
+  );
+  mask-image: radial-gradient(circle at 50% 50%, black 70%, transparent 100%);
+  opacity: 0.7;
+}
+
+.sun::after {
+  content: '';
+  position: absolute;
+  inset: -20px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, transparent 60%, color-mix(in srgb, var(--magenta) 20%, transparent) 100%);
+  filter: blur(40px);
+  opacity: 0.5;
+  animation: sun-pulse 4s ease-in-out infinite alternate;
+}
+
+@keyframes sun-pulse {
+  0% { transform: scale(1); opacity: 0.4; }
+  100% { transform: scale(1.05); opacity: 0.6; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sun::after {
+    animation: none;
+  }
+}
+
+/* Wireframe mountains */
+.mountains {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 40vh;
+  min-height: 200px;
+  z-index: 2;
+}
+
+.mountain-layer {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
+  background-repeat: no-repeat;
+  background-position: center bottom;
+  background-size: cover;
+  opacity: 0.3;
+}
+
+.mountain-back {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='1.5' d='M0,350 Q200,150 400,280 T800,180 T1200,300 V400 H0 Z'/%3E%3C/svg%3E");
+  animation: parallax-slow 30s linear infinite;
+}
+
+.mountain-front {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='2' d='M0,380 Q150,200 300,320 T600,220 T900,350 T1200,280 V400 H0 Z'/%3E%3C/svg%3E");
+  animation: parallax-fast 20s linear infinite;
+  opacity: 0.5;
+}
+
+@keyframes parallax-slow {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50px); }
+}
+
+@keyframes parallax-fast {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mountain-layer {
+    animation: none;
+  }
+}
+
+/* Hero content */
+.hero-content {
+  position: relative;
+  z-index: 10;
+  text-align: center;
+  max-width: 800px;
+}
+
+.hero-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin: 0 0 1rem;
+  background: linear-gradient(135deg, var(--sun-core) 0%, var(--sun-mid) 50%, var(--sun-edge) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 0 40px color-mix(in srgb, var(--sun-edge) 40%, transparent);
+}
+
+.hero-title::after {
+  content: '';
+  display: block;
+  width: 120px;
+  height: 2px;
+  margin: 1rem auto 0;
+  background: linear-gradient(90deg, var(--magenta), var(--cyan));
+  opacity: 0.8;
+}
+
+.hero-subtitle {
+  font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+  color: var(--text-dim);
+  font-weight: 400;
+  margin: 0 0 2.5rem;
+  max-width: 600px;
+  margin-left: auto;
+  margin-right: auto;
+  text-shadow: none;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 3rem;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1.75rem;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--magenta);
+  color: var(--void);
+  border-color: var(--magenta);
+}
+
+.btn-primary:hover {
+  background: var(--magenta-soft);
+  border-color: var(--magenta-soft);
+  box-shadow: var(--glow-magenta);
+  transform: translateY(-2px);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.btn-secondary:hover {
+  background: color-mix(in srgb, var(--cyan) 15%, transparent);
+  box-shadow: var(--glow-cyan);
+  transform: translateY(-2px);
+}
+
+/* Stat strip */
+.stat-strip {
+  display: flex;
+  gap: 2rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 2rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+
+.stat-item {
+  text-align: center;
+}
+
+.stat-value {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--magenta);
+  line-height: 1;
+}
+
+.stat-label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-top: 0.25rem;
+}
+
+/* Section grid */
+.section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  max-width: 1000px;
+  width: 100%;
+  margin: 0 auto;
+  padding: 0 var(--space-xl);
+}
+
+.neon-card {
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  text-decoration: none;
+  color: inherit;
+  transition: all var(--transition-base);
+  position: relative;
+  overflow: hidden;
+}
+
+.neon-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--magenta) 10%, transparent), transparent);
+  opacity: 0;
+  transition: opacity var(--transition-base);
+}
+
+.neon-card:hover {
+  border-color: var(--magenta);
+  box-shadow: var(--shadow-lg), 0 0 24px color-mix(in srgb, var(--magenta) 30%, transparent);
+  transform: translateY(-4px);
+}
+
+.neon-card:hover::before {
+  opacity: 1;
+}
+
+.neon-card-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 1rem;
+  color: var(--magenta);
+}
+
+.neon-card-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+  color: var(--text);
+}
+
+.neon-card-desc {
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* Disclaimer aside */
+.disclaimer {
+  margin-top: 3rem;
+  padding: 1.5rem;
+  background: color-mix(in srgb, var(--elevated) 80%, var(--night));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  max-width: 800px;
+  text-align: left;
+}
+
+.disclaimer-title {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--amber);
+  margin: 0 0 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.disclaimer-text {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .hero {
+    padding: var(--space-2xl) var(--space-md);
+  }
+
+  .sun {
+    width: 200px;
+    height: 200px;
+    bottom: 10vh;
+  }
+
+  .stat-strip {
+    gap: 1.5rem;
+  }
+
+  .stat-value {
+    font-size: 1.5rem;
+  }
+
+  .section-grid {
+    grid-template-columns: 1fr;
+  }
+}

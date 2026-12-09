@@ -1,0 +1,19 @@
+---
+// Screenshot: framed, captioned, zoomable image
+import { Image } from 'astro:assets';
+interface Props {
+  src: ImageMetadata;
+  alt: string;
+  caption?: string;
+}
+const { src, alt, caption } = Astro.props;
+---
+
+<figure class="screenshot-frame">
+  <Image src={src} alt={alt} loading="lazy" decoding="async" />
+  {caption && <figcaption class="screenshot-caption">{caption}</figcaption>}
+</figure>
+
+<style>
+  /* Styles are in components.css */
+</style>

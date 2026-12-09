@@ -1,0 +1,57 @@
+---
+// Hero: landing page hero override for Starlight
+import HeroScene from './HeroScene.astro';
+---
+
+<div class="hero" role="banner">
+  <HeroScene />
+  <div class="hero-content">
+    <h1 class="hero-title">torn-efficient</h1>
+    <p class="hero-subtitle">
+      An unofficial Android app for the Torn browser game — offline-first, cache-friendly, built with Compose.
+    </p>
+    <div class="hero-actions">
+      <a href="/torn-efficient/getting-started/requirements/" class="btn btn-primary">Get started</a>
+      <a href="/torn-efficient/architecture/overview/" class="btn btn-secondary">Architecture</a>
+    </div>
+    <div class="stat-strip">
+      <div class="stat-item">
+        <span class="stat-value">4</span>
+        <span class="stat-label">Tabs</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">100%</span>
+        <span class="stat-label">Compose</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">73</span>
+        <span class="stat-label">Kotlin files</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">24</span>
+        <span class="stat-label">minSdk</span>
+      </div>
+      <div class="stat-item">
+        <span class="stat-value">cache-first</span>
+        <span class="stat-label">Data flow</span>
+      </div>
+    </div>
+  </div>
+  <aside class="disclaimer">
+    <p class="disclaimer-title">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="12" cy="12" r="10"></circle>
+        <line x1="12" y1="8" x2="12" y2="12"></line>
+        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+      </svg>
+      Unofficial fan project
+    </p>
+    <p class="disclaimer-text">
+      Not affiliated with Torn or M. M. G. (Multiplayer Massive Gaming). API key is stored locally on your device. No backend, no analytics, no data leaves your phone.
+    </p>
+  </aside>
+</div>
+
+<style>
+  /* Styles are in landing.css */
+</style>

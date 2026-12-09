@@ -1,0 +1,38 @@
+{
+  "404": "Página no encontrada",
+  "search": {
+    "placeholder": "Buscar...",
+    "noResults": "No se encontraron resultados para \"{query}\"",
+    "results": "Resultados de búsqueda para \"{query}\""
+  },
+  "sidebar": {
+    "toggle": "Alternar barra lateral",
+    "label": "Navegación"
+  },
+  "toc": {
+    "label": "En esta página"
+  },
+  "edit": "Editar esta página",
+  "lastUpdated": "Última actualización",
+  "contributors": "Colaboradores",
+  "page": {
+    "next": "Siguiente",
+    "previous": "Anterior"
+  },
+  "language": {
+    "label": "Idioma",
+    "select": "Seleccionar idioma"
+  },
+  "theme": {
+    "label": "Tema",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "auto": "Automático"
+  },
+  "skipLink": "Saltar al contenido principal",
+  "builtWith": "Construido con Starlight",
+  "onThisPage": "En esta página",
+  "related": "Relacionado",
+  "minRead": "min de lectura",
+  "tableOfContents": "Tabla de contenidos"
+}

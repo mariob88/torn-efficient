@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://mariob88.github.io/torn-efficient/sitemap-index.xml
