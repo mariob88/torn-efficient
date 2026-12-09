@@ -33,6 +33,7 @@ git config core.hooksPath hooks   # enables the "no direct push" guard
 - [docs/performance-pitfalls.md](docs/performance-pitfalls.md) — **read before implementing any feature** (anti-patterns learned from Torn PDA)
 - [docs/gitflow.md](docs/gitflow.md) — branching workflow
 - [docs/release-signing.md](docs/release-signing.md) — release keystore, secrets, and signature verification
+- [docs/supply-chain.md](docs/supply-chain.md) — wrapper checksum, pinned Actions, CI permissions, secret scanning
 - [security.md](security.md) — static security assessment, findings, and remediation roadmap
 
 ## Architecture (v0 — native read-only core)
