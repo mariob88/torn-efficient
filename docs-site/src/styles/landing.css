@@ -184,22 +184,26 @@ body:has(.hero) .sl-container {
 .mountain-layer {
   position: absolute;
   bottom: 0;
-  left: 0;
-  right: 0;
+  /* Extend past both edges of the hero so the parallax translate never
+     exposes a gap (max travel is 160px, 30% covers down to ~530px wide) */
+  left: -30%;
+  width: 160%;
   height: 100%;
-  background-repeat: no-repeat;
-  background-position: center bottom;
-  background-size: cover;
+  /* Wave paths are horizontally tileable (same start/end height + slope),
+     so repeat-x makes the wave endless — no visible sprite edge */
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  background-size: auto 100%;
   opacity: 0.25;
 }
 
 .mountain-back {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='1.5' d='M0,350 Q200,150 400,280 T800,180 T1200,300 V400 H0 Z'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='1.5' d='M0,260 C100,190 200,190 300,260 S500,330 600,260 S800,190 900,260 S1100,330 1200,260'/%3E%3C/svg%3E");
   animation: parallax-slow 30s linear infinite;
 }
 
 .mountain-front {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='2' d='M0,380 Q150,200 300,320 T600,220 T900,350 T1200,280 V400 H0 Z'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='2' d='M0,300 C100,380 200,380 300,300 S500,220 600,300 S800,380 900,300 S1100,220 1200,300'/%3E%3C/svg%3E");
   animation: parallax-fast 20s linear infinite;
   opacity: 0.4;
 }
