@@ -1,6 +1,56 @@
 ---
-// Hero: landing page hero override for Starlight
+// Hero: landing page hero override for Starlight with i18n support
 import HeroScene from './HeroScene.astro';
+
+// Get current locale from Starlight
+const locale = (Astro.locals.starlightRoute?.locale as string) || 'en';
+
+// Translation map for Hero content
+interface Stat { value: string; label: string; }
+interface Translation {
+  subtitle: string;
+  getStarted: string;
+  architecture: string;
+  stats: Stat[];
+  disclaimerTitle: string;
+  disclaimerText: string;
+}
+const translations: Record<string, Translation> = {
+  en: {
+    subtitle: 'An unofficial Android app for the Torn browser game — offline-first, cache-friendly, built with Compose.',
+    getStarted: 'Get started',
+    architecture: 'Architecture',
+    stats: [
+      { value: '4', label: 'Tabs' },
+      { value: '100%', label: 'Compose' },
+      { value: '73', label: 'Kotlin files' },
+      { value: '24', label: 'minSdk' },
+      { value: 'cache-first', label: 'Data flow' }
+    ],
+    disclaimerTitle: 'Unofficial fan project',
+    disclaimerText: 'Not affiliated with Torn or M. M. G. (Multiplayer Massive Gaming). API key is stored locally on your device. No backend, no analytics, no data leaves your phone.'
+  },
+  es: {
+    subtitle: 'Una app no oficial de Android para el juego de navegador Torn — offline-first, cache-friendly, construida con Compose.',
+    getStarted: 'Primeros pasos',
+    architecture: 'Arquitectura',
+    stats: [
+      { value: '4', label: 'Pestañas' },
+      { value: '100%', label: 'Compose' },
+      { value: '73', label: 'Archivos Kotlin' },
+      { value: '24', label: 'minSdk' },
+      { value: 'cache-first', label: 'Flujo de datos' }
+    ],
+    disclaimerTitle: 'Proyecto de fans no oficial',
+    disclaimerText: 'No afiliado a Torn ni M. M. G. (Multiplayer Massive Gaming). La clave API se almacena localmente en tu dispositivo. Sin backend, sin analíticas, ningún dato sale de tu teléfono.'
+  }
+};
+
+const t = translations[locale] || translations.en;
+
+// Use relative paths that work from both /en/ and /es/
+const getStartedHref = 'getting-started/requirements/';
+const architectureHref = 'architecture/overview/';
 ---
 
 <div class="hero" role="banner">
@@ -8,33 +58,19 @@ import HeroScene from './HeroScene.astro';
   <div class="hero-content">
     <h1 class="hero-title">torn-efficient</h1>
     <p class="hero-subtitle">
-      An unofficial Android app for the Torn browser game — offline-first, cache-friendly, built with Compose.
+      {t.subtitle}
     </p>
     <div class="hero-actions">
-      <a href="/torn-efficient/getting-started/requirements/" class="btn btn-primary">Get started</a>
-      <a href="/torn-efficient/architecture/overview/" class="btn btn-secondary">Architecture</a>
+      <a href={getStartedHref} class="btn btn-primary">{t.getStarted}</a>
+      <a href={architectureHref} class="btn btn-secondary">{t.architecture}</a>
     </div>
     <div class="stat-strip">
-      <div class="stat-item">
-        <span class="stat-value">4</span>
-        <span class="stat-label">Tabs</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-value">100%</span>
-        <span class="stat-label">Compose</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-value">73</span>
-        <span class="stat-label">Kotlin files</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-value">24</span>
-        <span class="stat-label">minSdk</span>
-      </div>
-      <div class="stat-item">
-        <span class="stat-value">cache-first</span>
-        <span class="stat-label">Data flow</span>
-      </div>
+      {t.stats.map((stat: Stat) => (
+        <div class="stat-item">
+          <span class="stat-value">{stat.value}</span>
+          <span class="stat-label">{stat.label}</span>
+        </div>
+      ))}
     </div>
   </div>
   <aside class="disclaimer">
@@ -44,10 +80,10 @@ import HeroScene from './HeroScene.astro';
         <line x1="12" y1="8" x2="12" y2="12"></line>
         <line x1="12" y1="16" x2="12.01" y2="16"></line>
       </svg>
-      Unofficial fan project
+      {t.disclaimerTitle}
     </p>
     <p class="disclaimer-text">
-      Not affiliated with Torn or M. M. G. (Multiplayer Massive Gaming). API key is stored locally on your device. No backend, no analytics, no data leaves your phone.
+      {t.disclaimerText}
     </p>
   </aside>
 </div>
