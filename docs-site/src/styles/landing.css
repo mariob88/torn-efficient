@@ -72,6 +72,23 @@ body:has(.hero) .content-panel {
   pointer-events: none;
 }
 
+/* Dissolve the scene's bottom edge into the page background so the hero
+   meets the card section without a hard line (seamless in both themes).
+   The gradient reaches full --night at 55% of its height, so the last
+   chunk of the hero is exactly the page background — no colour step. */
+.hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26vh;
+  min-height: 180px;
+  background: linear-gradient(180deg, transparent 0%, var(--night) 55%);
+  pointer-events: none;
+  z-index: 3;
+}
+
 .hero-scene {
   position: absolute;
   inset: 0;
@@ -384,11 +401,13 @@ body:has(.hero) .content-panel {
   min-height: 3.5rem;
 }
 
+/* Darker than the accent colours so the figures read against the
+   bright sunset behind the strip */
 .stat-value {
   font-family: var(--font-mono);
   font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 700;
-  color: var(--magenta);
+  color: var(--crimson);
   line-height: 1;
   white-space: nowrap;
   /* Force consistent visual height by using a zero-width space for single chars */
@@ -400,7 +419,7 @@ body:has(.hero) .content-panel {
 
 .stat-label {
   font-size: clamp(0.6rem, 1.1vw, 0.75rem);
-  color: var(--text-dim);
+  color: var(--stat-label);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   line-height: 1.2;
@@ -485,7 +504,7 @@ body:has(.hero) .content-panel {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   width: 100%;
-  text-align: left;
+  text-align: center;
   position: relative;
   z-index: 5;
   box-sizing: border-box;
@@ -499,6 +518,7 @@ body:has(.hero) .content-panel {
   margin: 0 0 0.75rem;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
 }
 

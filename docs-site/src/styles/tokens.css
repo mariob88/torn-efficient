@@ -6,6 +6,8 @@
   --border: #2a2350;
   --text: #ede9ff;
   --text-dim: #a9a3c9;
+  /* Small stat labels — darker than --text-dim so they read on the sunset */
+  --stat-label: #382b73;
   --magenta: #ff2e97;
   --magenta-soft: #ff6fb5;
   --cyan: #22d3ee;
@@ -66,6 +68,8 @@
     --border: #eadce6;
     --text: #1a1024;
     --text-dim: #5a4a6a;
+    /* Small stat labels — darker than --text-dim so they read on the sunset */
+    --stat-label: #453552;
     --magenta: #a0104b;
     --magenta-soft: #c2185b;
     --cyan: #0e7490;
@@ -94,6 +98,8 @@
   --border: #2a2350;
   --text: #ede9ff;
   --text-dim: #a9a3c9;
+  /* Small stat labels — darker than --text-dim so they read on the sunset */
+  --stat-label: #382b73;
   --magenta: #ff2e97;
   --magenta-soft: #ff6fb5;
   --cyan: #22d3ee;
