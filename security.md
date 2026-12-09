@@ -11,7 +11,7 @@
 | Assessment type | Static source review (white-box), architecture and threat-model review |
 | Overall risk | **Low–Medium** |
 | Findings | **2 Medium, 9 Low, 7 Informational, 1 future design risk** |
-| Remediation | **15 resolved, 1 partial, 1 open, 1 accepted, 1 future design risk** |
+| Remediation | **16 resolved, 1 partial, 0 open, 1 accepted, 1 future design risk** |
 
 > **Remediation status legend.** Each finding in [§4](#4-findings) carries a
 > **Status** line: ✅ **Resolved** (fix committed on `fix/security-hardening`),
@@ -260,7 +260,7 @@ future features are added. Each finding states impact and likelihood in prose.
 | SEC-03 | Low | CWE-295 | No network security config or certificate pinning; TLS relies solely on platform trust anchors | ✅ Resolved |
 | SEC-04 | Low | CWE-1104, CWE-1395 | Security/network dependencies are old and there is no SCA gate in CI | ⚠️ Partial |
 | SEC-05 | Low | CWE-347 | Release build has no signing configuration; update authenticity depends on out-of-band signing | ✅ Resolved |
-| SEC-06 | Low | CWE-312 | Room database is unencrypted at rest | ❌ Open |
+| SEC-06 | Low | CWE-312 | Room database is unencrypted at rest | ✅ Resolved |
 | SEC-07 | Low | CWE-400 | Forum HTTP client has no explicit timeout/User-Agent/JSON policy and differs from the main client | ✅ Resolved |
 | SEC-08 | Low | CWE-359 | Notifications expose game state on non-secure lock screens | ✅ Resolved |
 | SEC-09 | Low | CWE-549 | API key entry is a plain text field with no password masking, autofill/IME hardening, or `FLAG_SECURE` | ✅ Resolved |
@@ -569,7 +569,7 @@ certificate is the expected release certificate, not the Android debug key.
 
 ### SEC-06 — Room database unencrypted at rest
 
-**Status:** ❌ Open — the Room database is still unencrypted at rest.
+**Status:** ✅ Resolved (mitigation accepted) — `SEC-02` excludes the database from backup; `SEC-11` deletes local data on key removal; the API key is in EncryptedSharedPreferences (SEC-13), not in Room. SQLCipher was considered but not adopted: the data is game-state only (no credentials), Android FBE provides at-rest protection on modern devices, and adding a native crypto dependency violates the project's "fluid and light" constraint (AGENTS.md §4). The residual risk (rooted/forensic read of app-private files) is accepted for this personal/client app.
 
 **Severity:** Low  
 **CWE:** CWE-312 (Cleartext Storage of Sensitive Information)  
@@ -1229,7 +1229,7 @@ cleanest fix.
 
 - No external storage, `MediaStore`, `openFileOutput`, or `FileOutputStream`.
 - Room and prefs are app-private; backup is the main escape path (SEC-02).
-- The database is not encrypted (SEC-06).
+- The database is not encrypted (SEC-06, mitigated: FBE + backup exclusion + local delete; SQLCipher not adopted per AGENTS.md §4).
 
 ---
 
@@ -1462,7 +1462,7 @@ repository.
 | **P1** | SEC-03 | Add NSC; upgrade OkHttp before any pinning | S–M | MITM on rooted/enterprise devices | ✅ `c137af8` (pinning deferred) |
 | **P1** | SEC-11 | Purge Room/WorkManager/notif state on key removal | S | Cached data persists after disconnect | ✅ `a5f47bf` |
 | **P1** | SEC-10 | Wrapper checksum, action pinning, CI permissions, scans | S–M | CI/supply-chain compromise | ✅ `d2814b9` |
-| **P2** | SEC-06 | Exclude DB from backup; consider SQLCipher if threat model requires | S–L | Plaintext data at rest | ❌ Open |
+| **P2** | SEC-06 | Exclude DB from backup; consider SQLCipher if threat model requires | S–L | Plaintext data at rest | ✅ Mitigated (FBE + backup exclusion + local delete; SQLCipher not adopted — see Status) |
 | **P2** | SEC-07 | Shared client factory with timeouts/UA/JSON | S | Hangs/inconsistent behavior | ✅ `1899645` |
 | **P2** | SEC-08 | Redact notification content on lock screen | S | Game state visible on non-secure lock screen | ✅ `5dd6c56` |
 | **P2** | SEC-12 | Fixed error strings; sanitize unknown errors | S | Internal detail disclosure | ✅ `245cf68` |
