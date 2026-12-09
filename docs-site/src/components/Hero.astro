@@ -64,7 +64,9 @@ const architectureHref = 'architecture/overview/';
       <a href={getStartedHref} class="btn btn-primary">{t.getStarted}</a>
       <a href={architectureHref} class="btn btn-secondary">{t.architecture}</a>
     </div>
-    <div class="stat-strip">
+    <!-- not-content: opt out of Starlight's markdown content spacing, which otherwise
+         adds margin-top to every stat item except the first and breaks value alignment -->
+    <div class="stat-strip not-content">
       {t.stats.map((stat: Stat) => (
         <div class="stat-item">
           <span class="stat-value">{stat.value}</span>
