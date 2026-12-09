@@ -20,3 +20,10 @@ keystore.properties
 # Signing (never commit credentials)
 /release
 /debug
+
+# Docs site
+docs-site/node_modules/
+docs-site/dist/
+docs-site/.astro/
+docs-site/.vercel/
+docs-site/*.log
