@@ -95,6 +95,8 @@ android {
 
     buildFeatures {
         compose = true
+        // SEC-07: the shared HTTP client sends "torn-efficient/<versionName>".
+        buildConfig = true
     }
 
     packaging {

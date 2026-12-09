@@ -39,16 +39,11 @@ import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.core.model.WarInfo
 import com.torn.efficient.core.model.WorkStats
 import io.ktor.client.HttpClient
-import io.ktor.client.engine.okhttp.OkHttp
 import io.ktor.client.plugins.HttpRequestTimeoutException
-import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.request.get
-import io.ktor.client.request.header
 import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
-import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.CoroutineScope
 import java.util.Locale
 
@@ -76,7 +71,7 @@ class TornApiV2(
     private val keyProvider: suspend () -> String?,
     private val governor: RateGovernor,
     private val scope: CoroutineScope,
-    private val client: HttpClient = defaultClient(),
+    private val client: HttpClient = TornHttp.client(),
 ) : TornApi {
 
     /** Course id → name; the reference list is static, so one fetch per process is enough. */
@@ -490,14 +485,5 @@ class TornApiV2(
         internal const val STATUS_SELECTIONS =
             "basic,bars,travel,job,money,jobpoints,workstats,cooldowns," +
                 "education,battlestats,organizedcrimes,faction,hof"
-
-        fun defaultClient(): HttpClient = HttpClient(OkHttp) {
-            install(ContentNegotiation) { json(TornJson) }
-            defaultRequest {
-                // A desktop-class UA avoids any mobile-client throttling; harmless for an API client.
-                header("User-Agent", "torn-efficient/0.1 (Kotlin)")
-            }
-            expectSuccess = false
-        }
     }
 }

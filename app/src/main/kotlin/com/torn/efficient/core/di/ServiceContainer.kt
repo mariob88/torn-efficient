@@ -4,6 +4,7 @@ import android.content.Context
 import com.torn.efficient.core.api.RateGovernor
 import com.torn.efficient.core.api.TornApi
 import com.torn.efficient.core.api.TornApiV2
+import com.torn.efficient.core.api.TornHttp
 import com.torn.efficient.core.data.LocalDataPurger
 import com.torn.efficient.core.data.db.TornDatabase
 import com.torn.efficient.core.data.prefs.SettingsRepository
@@ -15,7 +16,7 @@ import com.torn.efficient.core.data.repo.StatusRepository
 import com.torn.efficient.core.notif.NotificationScheduler
 import com.torn.efficient.core.notif.RefreshScheduler
 import com.torn.efficient.core.timer.TimerService
-import io.ktor.client.engine.okhttp.OkHttp
+import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,10 +38,14 @@ class ServiceContainer(context: Context) {
         scope = appScope,
     ).also { it.start() }
 
+    /** SEC-07: one hardened client shared by status and forum traffic. */
+    private val httpClient: HttpClient = TornHttp.client()
+
     private val api: TornApi = TornApiV2(
         keyProvider = { settings.apiKey() },
         governor = governor,
         scope = appScope,
+        client = httpClient,
     )
 
     private val settings: SettingsRepository = SettingsRepository(appContext, api)
@@ -51,9 +56,7 @@ class ServiceContainer(context: Context) {
     private val chainRepository = ChainRepository(database.chainDao())
     private val forumRepository = ForumRepository.create(
         keyProvider = { settings.apiKey() },
-        defaultClient = {
-            io.ktor.client.HttpClient(OkHttp)
-        },
+        defaultClient = { httpClient },
     )
 
     private val notificationScheduler = NotificationScheduler(appContext)
