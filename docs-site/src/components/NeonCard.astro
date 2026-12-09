@@ -2,16 +2,15 @@
 // NeonCard: landing page card with hover glow
 interface Props {
   href: string;
-  icon: string; // inline SVG or path to SVG
   title: string;
   description: string;
 }
-const { href, icon, title, description } = Astro.props;
+const { href, title, description } = Astro.props;
 ---
 
 <a href={href} class="neon-card">
   <div class="neon-card-icon" aria-hidden="true">
-    {icon}
+    <slot name="icon" />
   </div>
   <h3 class="neon-card-title">{title}</h3>
   <p class="neon-card-desc">{description}</p>
