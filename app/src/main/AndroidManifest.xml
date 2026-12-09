@@ -2,7 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- SEC-14: ACCESS_NETWORK_STATE is intentionally not declared here. The app
+         code never reads connectivity state; WorkManager re-declares it in its
+         own manifest if it is ever needed, so the merged manifest is unchanged. -->
     <!-- Required on Android 13+ to post local alerts (computed from cached state). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Double-tap timers schedule exact alarms (AlarmManager.setAlarmClock).
