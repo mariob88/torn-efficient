@@ -15,6 +15,12 @@ export default defineConfig({
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/mariob88/torn-efficient' },
 			],
 			defaultLocale: 'en',
+			customCss: [
+				'./src/styles/tokens.css',
+				'./src/styles/base.css',
+				'./src/styles/landing.css',
+				'./src/styles/components.css',
+			],
 			locales: {
 				en: {
 					label: 'English',

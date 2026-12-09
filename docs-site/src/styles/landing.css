@@ -1,27 +1,92 @@
 @import './tokens.css';
 
-/* Landing page hero */
+/* ============================================================
+   LANDING PAGE OVERRIDES — splash page only (body:has(.hero))
+   - Hide Starlight's top header bar and the duplicate <h1> panel
+   - Release Starlight's content width so the card grid spans
+     the full browser width (grid keeps its own 4rem gutter)
+   ============================================================ */
+
+body:has(.hero) .header {
+  display: none;
+}
+
+/* Starlight reserves space for the (now hidden) header — release it so
+   the hero starts at the very top of the viewport */
+body:has(.hero) .main-frame {
+  padding-top: 0 !important;
+}
+
+/* First content-panel on the splash page holds only <h1 id="_top"> */
+body:has(.hero) main > .content-panel:first-child {
+  display: none;
+}
+
+body:has(.hero) .content-panel,
+body:has(.hero) .sl-container {
+  max-width: none;
+  width: 100%;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+/* Hero must sit flush at the top of the panel — drop the panel's top
+   padding on the splash page only (bottom spacing is kept for the grid) */
+body:has(.hero) .content-panel {
+  padding-top: 0;
+}
+
+/* ============================================================
+   LANDING PAGE HERO — full viewport, seamless animations
+   ============================================================ */
+
 .hero {
   position: relative;
   min-height: 100vh;
+  width: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  padding: var(--space-3xl) var(--space-xl);
+  padding: 0;
+  margin: 0;
   overflow: hidden;
   background: var(--night);
+  isolation: isolate;
+  box-sizing: border-box;
 }
 
+/* Sunset sky base layer — deep night violet up top, burning into the
+   sun gradient colours at the horizon */
 .hero::before {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 80% 50% at 50% 100%, color-mix(in srgb, var(--violet) 15%, transparent) 0%, transparent 70%),
-    radial-gradient(circle at 20% 80%, color-mix(in srgb, var(--magenta) 8%, transparent) 0%, transparent 40%),
-    radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--cyan) 8%, transparent) 0%, transparent 40%);
+  background: linear-gradient(180deg,
+    var(--void) 0%,
+    color-mix(in srgb, var(--night) 70%, var(--violet)) 25%,
+    color-mix(in srgb, var(--violet) 40%, var(--night)) 45%,
+    color-mix(in srgb, var(--magenta) 35%, var(--violet)) 62%,
+    color-mix(in srgb, var(--sun-edge) 45%, var(--magenta)) 80%,
+    color-mix(in srgb, var(--sun-mid) 75%, var(--sun-edge)) 100%);
   pointer-events: none;
+}
+
+/* Dissolve the scene's bottom edge into the page background so the hero
+   meets the card section without a hard line (seamless in both themes).
+   The gradient reaches full --night at 55% of its height, so the last
+   chunk of the hero is exactly the page background — no colour step. */
+.hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26vh;
+  min-height: 180px;
+  background: linear-gradient(180deg, transparent 0%, var(--night) 55%);
+  pointer-events: none;
+  z-index: 3;
 }
 
 .hero-scene {
@@ -31,7 +96,7 @@
   overflow: hidden;
 }
 
-/* Star field */
+/* Star field — smooth twinkle */
 .stars {
   position: absolute;
   inset: 0;
@@ -45,15 +110,18 @@
     radial-gradient(1.5px 1.5px at 85% 45%, var(--cyan), transparent),
     radial-gradient(1px 1px at 45% 10%, var(--text), transparent);
   background-size: 100% 100%;
-  animation: star-twinkle 4s ease-in-out infinite alternate;
+  animation: star-twinkle 6s ease-in-out infinite;
 }
 
 @keyframes star-twinkle {
-  0% { opacity: 0.6; }
-  100% { opacity: 1; }
+  0% { opacity: 0.5; }
+  25% { opacity: 0.8; }
+  50% { opacity: 1; }
+  75% { opacity: 0.8; }
+  100% { opacity: 0.5; }
 }
 
-/* Perspective grid */
+/* Perspective grid — visible continuous movement */
 .grid-plane {
   position: absolute;
   bottom: 0;
@@ -79,143 +147,167 @@
   transform: perspective(500px) rotateX(62deg) translateY(20%);
   transform-origin: bottom center;
   mask-image: linear-gradient(0deg, transparent 0%, black 40%, black 100%);
-  animation: grid-move 24s linear infinite;
-  opacity: 0.6;
+  animation: grid-move 20s linear infinite;
+  opacity: 0.5;
 }
 
 @keyframes grid-move {
   0% { background-position: 0 0, 0 0; }
-  100% { background-position: 0 320px, 320px 0; }
+  100% { background-position: 0 640px, 640px 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .grid-plane {
-    animation: none;
-  }
-  .stars {
-    animation: none;
-  }
-}
-
-/* Segmented sun */
-.sun {
+/* Sun glow halo — soft bloom around the disc */
+.sun-glow {
   position: absolute;
-  bottom: 15vh;
+  top: 34%;
   left: 50%;
   transform: translateX(-50%);
-  width: 280px;
-  height: 280px;
+  width: 480px;
+  height: 480px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 60%, var(--sun-core) 0%, var(--sun-mid) 45%, var(--sun-edge) 100%);
-  box-shadow:
-    0 0 60px 20px color-mix(in srgb, var(--sun-edge) 60%, transparent),
-    0 0 120px 40px color-mix(in srgb, var(--sun-mid) 30%, transparent);
+  background: radial-gradient(circle, color-mix(in srgb, var(--sun-edge) 45%, transparent) 30%, color-mix(in srgb, var(--magenta) 15%, transparent) 60%, transparent 72%);
+  filter: blur(40px);
+  animation: sun-pulse 4s ease-in-out infinite;
+  z-index: 0;
+}
+
+/* Segmented sunset sun — large disc sitting on the horizon, with the
+   classic synthwave horizontal gaps */
+.sun {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, var(--sun-core) 0%, var(--sun-mid) 45%, var(--sun-edge) 100%);
+  overflow: hidden;
   z-index: 1;
 }
 
+/* Horizontal gaps — the striped look. Gaps widen downward, like the
+   reference art (the sun is "sinking" through the lines) */
 .sun::before {
   content: '';
   position: absolute;
-  inset: -8px;
-  border-radius: 50%;
-  background: repeating-linear-gradient(
-    0deg,
-    transparent,
-    transparent 8px,
-    color-mix(in srgb, var(--sun-edge) 40%, transparent) 8px,
-    color-mix(in srgb, var(--sun-edge) 40%, transparent) 16px
-  );
-  mask-image: radial-gradient(circle at 50% 50%, black 70%, transparent 100%);
-  opacity: 0.7;
+  inset: 0;
+  background: repeating-linear-gradient(180deg,
+    transparent 0px,
+    transparent 26px,
+    var(--night) 26px,
+    var(--night) 30px);
+  mask-image: linear-gradient(180deg, transparent 45%, black 75%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 45%, black 75%);
 }
 
+/* Subtle inner rim so the disc reads against the sky */
 .sun::after {
   content: '';
   position: absolute;
-  inset: -20px;
+  inset: 0;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, transparent 60%, color-mix(in srgb, var(--magenta) 20%, transparent) 100%);
-  filter: blur(40px);
-  opacity: 0.5;
-  animation: sun-pulse 4s ease-in-out infinite alternate;
+  box-shadow: inset 0 0 60px color-mix(in srgb, var(--sun-core) 35%, transparent);
 }
 
 @keyframes sun-pulse {
-  0% { transform: scale(1); opacity: 0.4; }
-  100% { transform: scale(1.05); opacity: 0.6; }
+  0% { transform: translateX(-50%) scale(1); opacity: 0.8; }
+  50% { transform: translateX(-50%) scale(1.06); opacity: 1; }
+  100% { transform: translateX(-50%) scale(1); opacity: 0.8; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sun::after {
-    animation: none;
-  }
-}
-
-/* Wireframe mountains */
-.mountains {
+/* City skyline — two parallax layers of building silhouettes. The base
+   line sits at ~92% of the hero height; below it the sky gradient reads
+   as ground haze, like the reference art */
+.city {
   position: absolute;
-  bottom: 0;
+  top: 44%;
   left: 0;
   right: 0;
-  height: 40vh;
-  min-height: 200px;
+  height: 48%;
   z-index: 2;
 }
 
-.mountain-layer {
+.city-layer {
   position: absolute;
   bottom: 0;
-  left: 0;
-  right: 0;
+  /* Extend past both edges of the hero so the parallax translate never
+     exposes a gap (max travel is 160px, 30% covers down to ~530px wide) */
+  left: -30%;
+  width: 160%;
   height: 100%;
-  background-repeat: no-repeat;
-  background-position: center bottom;
-  background-size: cover;
-  opacity: 0.3;
+  /* Wave paths are horizontally tileable (same start/end height + slope),
+     so repeat-x makes the wave endless — no visible sprite edge */
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  background-size: auto 100%;
 }
 
-.mountain-back {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='1.5' d='M0,350 Q200,150 400,280 T800,180 T1200,300 V400 H0 Z'/%3E%3C/svg%3E");
-  animation: parallax-slow 30s linear infinite;
+/* Far layer — dimmer, hazy violet, lighter buildings */
+.city-back {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cpath fill='%237a3cff' d='M0,400 L0,250 L60,250 L60,210 L90,210 L90,250 L150,250 L150,180 L200,180 L200,230 L240,230 L240,150 L260,150 L260,120 L290,120 L290,150 L320,150 L320,230 L380,230 L380,190 L430,190 L430,260 L470,260 L470,160 L520,160 L520,220 L560,220 L560,140 L580,140 L580,110 L600,110 L600,140 L640,140 L640,220 L700,220 L700,180 L760,180 L760,250 L800,250 L800,130 L820,130 L820,100 L840,100 L840,130 L870,130 L870,250 L930,250 L930,200 L990,200 L990,260 L1040,260 L1040,170 L1090,170 L1090,230 L1140,230 L1140,280 L1200,280 L1200,400 Z' opacity='0.55'/%3E%3C/svg%3E");
+  filter: blur(1px);
+  animation: parallax-slow 36s linear infinite;
 }
 
-.mountain-front {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='2' d='M0,380 Q150,200 300,320 T600,220 T900,350 T1200,280 V400 H0 Z'/%3E%3C/svg%3E");
-  animation: parallax-fast 20s linear infinite;
-  opacity: 0.5;
+/* Near layer — solid dark silhouette with antenna spires */
+.city-front {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cpath fill='%230b0820' d='M0,400 L0,300 L40,300 L40,260 L70,260 L70,300 L110,300 L110,220 L125,220 L125,190 L135,190 L135,220 L160,220 L160,300 L210,300 L210,270 L250,270 L250,310 L300,310 L300,180 L320,180 L320,150 L340,150 L340,180 L360,180 L360,310 L420,310 L420,250 L460,250 L460,290 L500,290 L500,200 L515,200 L515,170 L525,170 L525,200 L550,200 L550,290 L610,290 L610,240 L660,240 L660,300 L710,300 L710,160 L730,160 L730,130 L750,130 L750,160 L770,160 L770,300 L830,300 L830,260 L880,260 L880,320 L940,320 L940,210 L955,210 L955,180 L965,180 L965,210 L990,210 L990,320 L1050,320 L1050,270 L1100,270 L1100,310 L1160,310 L1160,280 L1200,280 L1200,400 Z'/%3E%3C/svg%3E");
+  animation: parallax-fast 24s linear infinite;
 }
 
 @keyframes parallax-slow {
   0% { transform: translateX(0); }
-  100% { transform: translateX(-50px); }
+  50% { transform: translateX(-80px); }
+  100% { transform: translateX(0); }
 }
 
 @keyframes parallax-fast {
   0% { transform: translateX(0); }
-  100% { transform: translateX(-100px); }
+  50% { transform: translateX(-160px); }
+  100% { transform: translateX(0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .mountain-layer {
+  .grid-plane,
+  .stars,
+  .sun-glow,
+  .city-layer {
     animation: none;
   }
 }
 
-/* Hero content */
+/* ============================================================
+   HERO CONTENT — full width, content centered with padding
+   ============================================================ */
+
 .hero-content {
   position: relative;
   z-index: 10;
   text-align: center;
-  max-width: 800px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+  padding: 0 var(--space-3xl);
+}
+
+/* Nudge the block up on desktop so the subtitle clears the sun;
+   mobile is compact enough without it */
+@media (min-width: 769px) {
+  .hero-content {
+    transform: translateY(-4vh);
+  }
 }
 
 .hero-title {
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 7vw, 5rem);
+  font-size: clamp(2.25rem, 6vw, 4.25rem);
   font-weight: 800;
   letter-spacing: -0.03em;
   line-height: 1.1;
-  margin: 0 0 1rem;
+  margin: 0;
   background: linear-gradient(135deg, var(--sun-core) 0%, var(--sun-mid) 50%, var(--sun-edge) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -237,10 +329,8 @@
   font-size: clamp(1.1rem, 2.5vw, 1.4rem);
   color: var(--text-dim);
   font-weight: 400;
-  margin: 0 0 2.5rem;
-  max-width: 600px;
-  margin-left: auto;
-  margin-right: auto;
+  margin: 0;
+  max-width: 70ch;
   text-shadow: none;
 }
 
@@ -249,7 +339,7 @@
   gap: 1rem;
   justify-content: center;
   flex-wrap: wrap;
-  margin-bottom: 3rem;
+  margin-top: var(--space-md);
 }
 
 .btn {
@@ -292,48 +382,66 @@
   transform: translateY(-2px);
 }
 
-/* Stat strip */
+/* Stat strip — values top row, labels bottom row, single visual line */
 .stat-strip {
   display: flex;
-  gap: 2rem;
-  justify-content: center;
+  gap: 0;
+  justify-content: space-between;
   flex-wrap: wrap;
-  margin-top: 2rem;
-  padding-top: 2rem;
+  margin-top: var(--space-xl);
+  padding-top: var(--space-xl);
   border-top: 1px solid var(--border);
+  width: 100%;
+  padding: var(--space-xl) var(--space-3xl) 0;
+  box-sizing: border-box;
 }
 
 .stat-item {
+  flex: 1;
+  min-width: 120px;
   text-align: center;
+  padding: 0 var(--space-sm);
+  display: grid;
+  grid-template-rows: 1fr auto; /* value row, label row */
+  align-items: center;
+  justify-items: center;
+  row-gap: 0.25rem;
+  min-height: 3.5rem;
 }
 
+/* Darker than the accent colours so the figures read against the
+   bright sunset behind the strip */
 .stat-value {
-  display: block;
   font-family: var(--font-mono);
-  font-size: 2rem;
+  font-size: clamp(1.5rem, 3vw, 2rem);
   font-weight: 700;
-  color: var(--magenta);
+  color: var(--crimson);
   line-height: 1;
+  white-space: nowrap;
+  /* Force consistent visual height by using a zero-width space for single chars */
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2ch; /* Minimum width of 2 characters */
 }
 
 .stat-label {
-  display: block;
-  font-size: 0.8rem;
-  color: var(--text-dim);
+  font-size: clamp(0.6rem, 1.1vw, 0.75rem);
+  color: var(--stat-label);
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  margin-top: 0.25rem;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-/* Section grid */
+/* Section grid — full width, cards expand to fill */
 .section-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 1.5rem;
-  max-width: 1000px;
   width: 100%;
-  margin: 0 auto;
-  padding: 0 var(--space-xl);
+  padding: var(--space-3xl) var(--space-3xl);
+  box-sizing: border-box;
 }
 
 .neon-card {
@@ -346,6 +454,11 @@
   transition: all var(--transition-base);
   position: relative;
   overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  height: 100%;
 }
 
 .neon-card::before {
@@ -372,6 +485,7 @@
   height: 48px;
   margin-bottom: 1rem;
   color: var(--magenta);
+  flex-shrink: 0;
 }
 
 .neon-card-title {
@@ -387,17 +501,21 @@
   color: var(--text-dim);
   margin: 0;
   line-height: 1.6;
+  flex: 1;
 }
 
 /* Disclaimer aside */
 .disclaimer {
-  margin-top: 3rem;
-  padding: 1.5rem;
-  background: color-mix(in srgb, var(--elevated) 80%, var(--night));
+  margin-top: var(--space-3xl);
+  padding: 1.5rem var(--space-3xl);
+  background: color-mix(in srgb, var(--elevated) 85%, var(--night));
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  max-width: 800px;
-  text-align: left;
+  width: 100%;
+  text-align: center;
+  position: relative;
+  z-index: 5;
+  box-sizing: border-box;
 }
 
 .disclaimer-title {
@@ -405,33 +523,46 @@
   font-size: 1rem;
   font-weight: 600;
   color: var(--amber);
-  margin: 0 0 0.75rem;
+  margin: 0 auto 0.75rem;
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.5rem;
+  /* Starlight's markdown styles cap <p> width — release it so the row
+     fills the box and centers */
+  max-width: none;
 }
 
 .disclaimer-text {
   font-size: 0.9rem;
   color: var(--text-dim);
-  margin: 0;
+  margin: 0 auto;
   line-height: 1.6;
+  /* Starlight's markdown styles cap <p> width — release it so the text
+     fills the box and actually centers */
+  max-width: none;
 }
 
 /* Responsive */
 @media (max-width: 768px) {
   .hero {
-    padding: var(--space-2xl) var(--space-md);
+    padding: 0;
   }
 
   .sun {
-    width: 200px;
-    height: 200px;
-    bottom: 10vh;
+    width: 300px;
+    height: 300px;
+    top: 42%;
+  }
+
+  .sun-glow {
+    width: 380px;
+    height: 380px;
+    top: 36%;
   }
 
   .stat-strip {
-    gap: 1.5rem;
+    gap: 0;
   }
 
   .stat-value {
@@ -440,5 +571,17 @@
 
   .section-grid {
     grid-template-columns: 1fr;
+    padding: var(--space-2xl) var(--space-md);
+    max-width: 100%;
+  }
+
+  .hero-content {
+    max-width: 100%;
+    padding: 0 var(--space-md);
+  }
+
+  .stat-strip {
+    max-width: 100%;
+    padding: var(--space-lg) var(--space-md) var(--space-xl);
   }
 }
