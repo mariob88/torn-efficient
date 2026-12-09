@@ -11,6 +11,12 @@ body:has(.hero) .header {
   display: none;
 }
 
+/* Starlight reserves space for the (now hidden) header — release it so
+   the hero starts at the very top of the viewport */
+body:has(.hero) .main-frame {
+  padding-top: 0 !important;
+}
+
 /* First content-panel on the splash page holds only <h1 id="_top"> */
 body:has(.hero) main > .content-panel:first-child {
   display: none;
@@ -22,6 +28,12 @@ body:has(.hero) .sl-container {
   width: 100%;
   margin-inline: 0;
   padding-inline: 0;
+}
+
+/* Hero must sit flush at the top of the panel — drop the panel's top
+   padding on the splash page only (bottom spacing is kept for the grid) */
+body:has(.hero) .content-panel {
+  padding-top: 0;
 }
 
 /* ============================================================
@@ -44,15 +56,19 @@ body:has(.hero) .sl-container {
   box-sizing: border-box;
 }
 
-/* Night sky base layer */
+/* Sunset sky base layer — deep night violet up top, burning into the
+   sun gradient colours at the horizon */
 .hero::before {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    radial-gradient(ellipse 80% 50% at 50% 100%, color-mix(in srgb, var(--violet) 15%, transparent) 0%, transparent 70%),
-    radial-gradient(circle at 20% 80%, color-mix(in srgb, var(--magenta) 8%, transparent) 0%, transparent 40%),
-    radial-gradient(circle at 80% 20%, color-mix(in srgb, var(--cyan) 8%, transparent) 0%, transparent 40%);
+  background: linear-gradient(180deg,
+    var(--void) 0%,
+    color-mix(in srgb, var(--night) 70%, var(--violet)) 25%,
+    color-mix(in srgb, var(--violet) 40%, var(--night)) 45%,
+    color-mix(in srgb, var(--magenta) 35%, var(--violet)) 62%,
+    color-mix(in srgb, var(--sun-edge) 45%, var(--magenta)) 80%,
+    color-mix(in srgb, var(--sun-mid) 75%, var(--sun-edge)) 100%);
   pointer-events: none;
 }
 
@@ -123,65 +139,79 @@ body:has(.hero) .sl-container {
   100% { background-position: 0 640px, 640px 0; }
 }
 
-/* Segmented sun — positioned low, with night-sky fade mask */
-.sun {
+/* Sun glow halo — soft bloom around the disc */
+.sun-glow {
   position: absolute;
-  bottom: 5vh;
+  top: 34%;
   left: 50%;
   transform: translateX(-50%);
-  width: 260px;
-  height: 260px;
+  width: 480px;
+  height: 480px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 55%, var(--sun-core) 0%, var(--sun-mid) 40%, var(--sun-edge) 100%);
-  box-shadow:
-    0 0 40px 10px color-mix(in srgb, var(--sun-edge) 50%, transparent),
-    0 0 80px 20px color-mix(in srgb, var(--sun-mid) 25%, transparent);
-  z-index: 1;
-}
-
-/* Fade mask: transparent at sun center, solid night sky above */
-.sun::before {
-  content: '';
-  position: absolute;
-  inset: -20px;
-  border-radius: 50%;
-  background:
-    radial-gradient(circle at 50% 25%, transparent 0%, color-mix(in srgb, var(--night) 100%, transparent) 65%);
-  pointer-events: none;
-  z-index: 2;
-}
-
-/* Subtle glow pulse — smooth loop */
-.sun::after {
-  content: '';
-  position: absolute;
-  inset: -40px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 50% 50%, transparent 40%, color-mix(in srgb, var(--sun-edge) 35%, transparent) 100%);
-  filter: blur(60px);
-  opacity: 0.5;
-  animation: sun-pulse 3s ease-in-out infinite;
+  background: radial-gradient(circle, color-mix(in srgb, var(--sun-edge) 45%, transparent) 30%, color-mix(in srgb, var(--magenta) 15%, transparent) 60%, transparent 72%);
+  filter: blur(40px);
+  animation: sun-pulse 4s ease-in-out infinite;
   z-index: 0;
 }
 
-@keyframes sun-pulse {
-  0% { transform: scale(1); opacity: 0.3; filter: blur(60px); }
-  50% { transform: scale(1.08); opacity: 0.7; filter: blur(80px); }
-  100% { transform: scale(1); opacity: 0.3; filter: blur(60px); }
+/* Segmented sunset sun — large disc sitting on the horizon, with the
+   classic synthwave horizontal gaps */
+.sun {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, var(--sun-core) 0%, var(--sun-mid) 45%, var(--sun-edge) 100%);
+  overflow: hidden;
+  z-index: 1;
 }
 
-/* Wireframe mountains — visible parallax */
-.mountains {
+/* Horizontal gaps — the striped look. Gaps widen downward, like the
+   reference art (the sun is "sinking" through the lines) */
+.sun::before {
+  content: '';
   position: absolute;
-  bottom: 0;
+  inset: 0;
+  background: repeating-linear-gradient(180deg,
+    transparent 0px,
+    transparent 26px,
+    var(--night) 26px,
+    var(--night) 30px);
+  mask-image: linear-gradient(180deg, transparent 45%, black 75%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 45%, black 75%);
+}
+
+/* Subtle inner rim so the disc reads against the sky */
+.sun::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 60px color-mix(in srgb, var(--sun-core) 35%, transparent);
+}
+
+@keyframes sun-pulse {
+  0% { transform: translateX(-50%) scale(1); opacity: 0.8; }
+  50% { transform: translateX(-50%) scale(1.06); opacity: 1; }
+  100% { transform: translateX(-50%) scale(1); opacity: 0.8; }
+}
+
+/* City skyline — two parallax layers of building silhouettes. The base
+   line sits at ~92% of the hero height; below it the sky gradient reads
+   as ground haze, like the reference art */
+.city {
+  position: absolute;
+  top: 44%;
   left: 0;
   right: 0;
-  height: 40vh;
-  min-height: 200px;
+  height: 48%;
   z-index: 2;
 }
 
-.mountain-layer {
+.city-layer {
   position: absolute;
   bottom: 0;
   /* Extend past both edges of the hero so the parallax translate never
@@ -194,18 +224,19 @@ body:has(.hero) .sl-container {
   background-repeat: repeat-x;
   background-position: left bottom;
   background-size: auto 100%;
-  opacity: 0.25;
 }
 
-.mountain-back {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='1.5' d='M0,260 C100,190 200,190 300,260 S500,330 600,260 S800,190 900,260 S1100,330 1200,260'/%3E%3C/svg%3E");
-  animation: parallax-slow 30s linear infinite;
+/* Far layer — dimmer, hazy violet, lighter buildings */
+.city-back {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cpath fill='%237a3cff' d='M0,400 L0,250 L60,250 L60,210 L90,210 L90,250 L150,250 L150,180 L200,180 L200,230 L240,230 L240,150 L260,150 L260,120 L290,120 L290,150 L320,150 L320,230 L380,230 L380,190 L430,190 L430,260 L470,260 L470,160 L520,160 L520,220 L560,220 L560,140 L580,140 L580,110 L600,110 L600,140 L640,140 L640,220 L700,220 L700,180 L760,180 L760,250 L800,250 L800,130 L820,130 L820,100 L840,100 L840,130 L870,130 L870,250 L930,250 L930,200 L990,200 L990,260 L1040,260 L1040,170 L1090,170 L1090,230 L1140,230 L1140,280 L1200,280 L1200,400 Z' opacity='0.55'/%3E%3C/svg%3E");
+  filter: blur(1px);
+  animation: parallax-slow 36s linear infinite;
 }
 
-.mountain-front {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='2' d='M0,300 C100,380 200,380 300,300 S500,220 600,300 S800,380 900,300 S1100,220 1200,300'/%3E%3C/svg%3E");
-  animation: parallax-fast 20s linear infinite;
-  opacity: 0.4;
+/* Near layer — solid dark silhouette with antenna spires */
+.city-front {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cpath fill='%230b0820' d='M0,400 L0,300 L40,300 L40,260 L70,260 L70,300 L110,300 L110,220 L125,220 L125,190 L135,190 L135,220 L160,220 L160,300 L210,300 L210,270 L250,270 L250,310 L300,310 L300,180 L320,180 L320,150 L340,150 L340,180 L360,180 L360,310 L420,310 L420,250 L460,250 L460,290 L500,290 L500,200 L515,200 L515,170 L525,170 L525,200 L550,200 L550,290 L610,290 L610,240 L660,240 L660,300 L710,300 L710,160 L730,160 L730,130 L750,130 L750,160 L770,160 L770,300 L830,300 L830,260 L880,260 L880,320 L940,320 L940,210 L955,210 L955,180 L965,180 L965,210 L990,210 L990,320 L1050,320 L1050,270 L1100,270 L1100,310 L1160,310 L1160,280 L1200,280 L1200,400 Z'/%3E%3C/svg%3E");
+  animation: parallax-fast 24s linear infinite;
 }
 
 @keyframes parallax-slow {
@@ -223,8 +254,8 @@ body:has(.hero) .sl-container {
 @media (prefers-reduced-motion: reduce) {
   .grid-plane,
   .stars,
-  .sun::after,
-  .mountain-layer {
+  .sun-glow,
+  .city-layer {
     animation: none;
   }
 }
@@ -485,9 +516,15 @@ body:has(.hero) .sl-container {
   }
 
   .sun {
-    width: 200px;
-    height: 200px;
-    bottom: 2vh;
+    width: 300px;
+    height: 300px;
+    top: 42%;
+  }
+
+  .sun-glow {
+    width: 380px;
+    height: 380px;
+    top: 36%;
   }
 
   .stat-strip {
