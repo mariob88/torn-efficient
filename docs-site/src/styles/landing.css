@@ -7,7 +7,7 @@
 .hero {
   position: relative;
   min-height: 100vh;
-  width: 100vw;
+  width: 100%;
   display: flex;
   flex-direction: column;
   justify-content: center;
@@ -17,6 +17,7 @@
   overflow: hidden;
   background: var(--night);
   isolation: isolate;
+  box-sizing: border-box;
 }
 
 /* Night sky base layer */
@@ -38,7 +39,7 @@
   overflow: hidden;
 }
 
-/* Star field — seamless 0→100% opacity loop */
+/* Star field — smooth twinkle */
 .stars {
   position: absolute;
   inset: 0;
@@ -52,7 +53,7 @@
     radial-gradient(1.5px 1.5px at 85% 45%, var(--cyan), transparent),
     radial-gradient(1px 1px at 45% 10%, var(--text), transparent);
   background-size: 100% 100%;
-  animation: star-twinkle 12s ease-in-out infinite;
+  animation: star-twinkle 6s ease-in-out infinite;
 }
 
 @keyframes star-twinkle {
@@ -63,7 +64,7 @@
   100% { opacity: 0.5; }
 }
 
-/* Perspective grid — seamless continuous movement */
+/* Perspective grid — visible continuous movement */
 .grid-plane {
   position: absolute;
   bottom: 0;
@@ -89,13 +90,13 @@
   transform: perspective(500px) rotateX(62deg) translateY(20%);
   transform-origin: bottom center;
   mask-image: linear-gradient(0deg, transparent 0%, black 40%, black 100%);
-  animation: grid-move 80s linear infinite;
+  animation: grid-move 20s linear infinite;
   opacity: 0.5;
 }
 
 @keyframes grid-move {
   0% { background-position: 0 0, 0 0; }
-  100% { background-position: 0 656px, 656px 0; }
+  100% { background-position: 0 640px, 640px 0; }
 }
 
 /* Segmented sun — positioned low, with night-sky fade mask */
@@ -126,7 +127,7 @@
   z-index: 2;
 }
 
-/* Subtle glow pulse — seamless 0→50→100% loop */
+/* Subtle glow pulse — smooth loop */
 .sun::after {
   content: '';
   position: absolute;
@@ -135,7 +136,7 @@
   background: radial-gradient(circle at 50% 50%, transparent 50%, color-mix(in srgb, var(--magenta) 15%, transparent) 100%);
   filter: blur(50px);
   opacity: 0.3;
-  animation: sun-pulse 8s ease-in-out infinite;
+  animation: sun-pulse 4s ease-in-out infinite;
   z-index: 0;
 }
 
@@ -145,7 +146,7 @@
   100% { transform: scale(1); opacity: 0.2; }
 }
 
-/* Wireframe mountains — seamless parallax */
+/* Wireframe mountains — visible parallax */
 .mountains {
   position: absolute;
   bottom: 0;
@@ -170,24 +171,24 @@
 
 .mountain-back {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='1.5' d='M0,350 Q200,150 400,280 T800,180 T1200,300 V400 H0 Z'/%3E%3C/svg%3E");
-  animation: parallax-slow 180s linear infinite;
+  animation: parallax-slow 30s linear infinite;
 }
 
 .mountain-front {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400'%3E%3Cpath fill='none' stroke='%237a3cff' stroke-width='2' d='M0,380 Q150,200 300,320 T600,220 T900,350 T1200,280 V400 H0 Z'/%3E%3C/svg%3E");
-  animation: parallax-fast 120s linear infinite;
+  animation: parallax-fast 20s linear infinite;
   opacity: 0.4;
 }
 
 @keyframes parallax-slow {
   0% { transform: translateX(0); }
-  50% { transform: translateX(-100px); }
+  50% { transform: translateX(-80px); }
   100% { transform: translateX(0); }
 }
 
 @keyframes parallax-fast {
   0% { transform: translateX(0); }
-  50% { transform: translateX(-200px); }
+  50% { transform: translateX(-160px); }
   100% { transform: translateX(0); }
 }
 
@@ -201,7 +202,7 @@
 }
 
 /* ============================================================
-   HERO CONTENT — full width, centered, no max-width constraint
+   HERO CONTENT — centered, max-width for readability
    ============================================================ */
 
 .hero-content {
@@ -209,12 +210,13 @@
   z-index: 10;
   text-align: center;
   width: 100%;
-  max-width: 100%;
+  max-width: 800px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: var(--space-lg);
   padding: 0 var(--space-xl);
+  margin: 0 auto;
 }
 
 .hero-title {
@@ -298,7 +300,7 @@
   transform: translateY(-2px);
 }
 
-/* Stat strip — full width, evenly distributed */
+/* Stat strip — aligned with hero-content max-width */
 .stat-strip {
   display: flex;
   gap: 0;
@@ -308,14 +310,17 @@
   padding-top: var(--space-xl);
   border-top: 1px solid var(--border);
   width: 100%;
-  max-width: 100%;
+  max-width: 800px;
+  margin-left: auto;
+  margin-right: auto;
+  box-sizing: border-box;
 }
 
 .stat-item {
   flex: 1;
-  min-width: 120px;
+  min-width: 110px;
   text-align: center;
-  padding: 0 var(--space-md);
+  padding: 0 var(--space-sm);
 }
 
 .stat-value {
@@ -329,22 +334,23 @@
 
 .stat-label {
   display: block;
-  font-size: clamp(0.7rem, 1.2vw, 0.8rem);
+  font-size: clamp(0.65rem, 1.2vw, 0.8rem);
   color: var(--text-dim);
   text-transform: uppercase;
   letter-spacing: 0.1em;
   margin-top: 0.25rem;
 }
 
-/* Section grid — full width, cards expand to fill */
+/* Section grid — centered, max-width matching hero */
 .section-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
   gap: 1.5rem;
   width: 100%;
-  max-width: 100%;
-  margin: 0;
+  max-width: 800px;
+  margin: 0 auto;
   padding: var(--space-3xl) var(--space-xl);
+  box-sizing: border-box;
 }
 
 .neon-card {
@@ -464,5 +470,16 @@
   .section-grid {
     grid-template-columns: 1fr;
     padding: var(--space-2xl) var(--space-md);
+    max-width: 100%;
+  }
+
+  .hero-content {
+    max-width: 100%;
+    padding: 0 var(--space-md);
+  }
+
+  .stat-strip {
+    max-width: 100%;
+    padding: var(--space-lg) var(--space-md) var(--space-xl);
   }
 }
