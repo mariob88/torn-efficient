@@ -515,18 +515,24 @@ body:has(.hero) .content-panel {
   font-size: 1rem;
   font-weight: 600;
   color: var(--amber);
-  margin: 0 0 0.75rem;
+  margin: 0 auto 0.75rem;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
+  /* Starlight's markdown styles cap <p> width — release it so the row
+     fills the box and centers */
+  max-width: none;
 }
 
 .disclaimer-text {
   font-size: 0.9rem;
   color: var(--text-dim);
-  margin: 0;
+  margin: 0 auto;
   line-height: 1.6;
+  /* Starlight's markdown styles cap <p> width — release it so the text
+     fills the box and actually centers */
+  max-width: none;
 }
 
 /* Responsive */
