@@ -6,49 +6,45 @@ sidebar:
   order: 0
 ---
 
-> **Note:** This page is a placeholder. Full content coming in Phase 3.
-
-## Branching model
-
-This repo follows **git flow** (see `docs/gitflow.md`):
+This repo follows the git flow described in `docs/gitflow.md`. The one sentence version: **all changes are admitted only through pull requests** — never a direct push to `main` or `develop`.
 
 ```
-main ←────────────── release ──────────────← develop
-  ↑                                             ↑
-  │              hotfix/*                       │
-  └─────────────────────────────────────────────┘
+   feature/* · fix/* · chore/*   hotfix/*
+        (from develop)          (from main)
+              │                       │
+              ▼                       ▼
+      develop ────── PR ──────► main ◄────────┐
+                              ▲               │
+                              └── back-merge ─┘
 ```
 
-### Branch types
+## Branch types
 
-| Prefix | From | Target | Purpose |
-|--------|------|--------|---------|
+| Prefix | From | PR targets | Purpose |
+|--------|------|-----------|---------|
 | `feature/*` | `develop` | `develop` | New features |
 | `fix/*` | `develop` | `develop` | Bug fixes |
-| `chore/*` | `develop` | `develop` | Maintenance |
-| `docs/` prefix | `develop` | `develop` | Documentation |
+| `chore/*` | `develop` | `develop` | Maintenance, tooling, docs |
 | `hotfix/*` | `main` | `main` | Urgent production fixes |
-| `release/*` | `develop` | `main` | Release preparation |
 
-### Rules
+## Rules (from `docs/gitflow.md`)
 
-- **No direct pushes** to `main` or `develop` (enforced by `hooks/pre-push`)
-- **PRs required** for all changes
-- **Conventional Commits**: `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`
-- **One logical change per commit**
-- **Small, focused PRs**
+1. **Never push directly to `main` or `develop`.** Enforced locally by the `hooks/pre-push` hook and in CI by the Push guard workflow — see [CI & push guard](/torn-efficient/development/ci-push-guard/).
+2. **The flow is:** branch → commit → push → PR → review + green CI → merge.
+3. **Merge style:** merge commit into `develop`, squash into `main`.
+4. **Conventional Commits only:** `feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:` — one logical change per commit, small focused PRs (see [Commits & PRs](/torn-efficient/contributing/commits-prs/)).
+5. **A release** is a PR from `develop` to `main`, then an annotated tag `vX.Y.Z` on `main`. The back-merge of `main` into `develop` is the **one authorized `--no-verify` push** in the repo — see [Release flow](/torn-efficient/development/release-flow/).
+6. **A hotfix** branches from `main`, goes to `main` via a merge-commit PR, then back-merges into `develop`.
 
-### Release flow
+## Owner rule (AGENTS.md §9)
 
-1. `release/vX.Y.Z` from `develop`
-2. Version bump in `app/build.gradle.kts`
-3. PR `release/*` → `main` (owner review required)
-4. Merge to `main` → GitHub Actions builds + deploys
-5. Back-merge `main` → `develop` with `--no-verify` (only authorized bypass)
+> Do not merge PRs without the explicit consent or the review of the owner before.
+
+Every PR — including docs and chores — waits for the owner's review and sign-off.
 
 ---
 
 **Related**
 - [Contributing → Commits & PRs](/torn-efficient/contributing/commits-prs/)
 - [Development → Release flow](/torn-efficient/development/release-flow/)
-- [AGENTS.md](/torn-efficient/contributing/agent-rules/)
+- [AGENTS.md — agent rules](/torn-efficient/contributing/agent-rules/)

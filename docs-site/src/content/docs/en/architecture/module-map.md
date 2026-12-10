@@ -1,0 +1,106 @@
+---
+title: 'Module map'
+description: 'File-by-file map of the Kotlin source tree with a one-line purpose for each package and file.'
+sidebar:
+  label: 'Module map'
+  order: 2
+---
+
+The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/kotlin/com/torn/efficient/`. The layout is by responsibility, not by feature: shared infrastructure lives in `core/*`, each screen's logic in `feature/*`, and the shell plus shared UI in `ui/*`.
+
+> A machine-generated, always-current version of this map (package + top-level declarations per file) is maintained at [Code map](/torn-efficient/reference/code-map/) — refresh it with `npm run gen:code-map`. This page explains *why* each package exists; the code map lists *what's in it*.
+
+## Entry & shell
+
+| File | Purpose |
+|------|---------|
+| `MainActivity.kt` | Thin activity; hosts the theme and `AppRoot`. No logic. |
+| `TornApp.kt` | Root composable: applies the theme, builds the `ServiceContainer`, launches `AppRoot`. |
+| `ui/AppRoot.kt` | The shell — a `Tab` enum (STATUS / SOCIAL / CHAIN / ACCOUNT), a `Scaffold` with top bar + bottom `NavigationBar`, and a plain `when(selectedTab)` to swap screens. No navigation library. |
+
+## `core/api` — the network layer
+
+| File | Purpose |
+|------|---------|
+| `TornApi.kt` | The single API surface interface used by repositories. |
+| `TornApiV2.kt` | Implementation of the game endpoints (status, war, profile, education, events, key validation). |
+| `TornHttp.kt` | Hardened Ktor client factory — User-Agent, timeouts, `expectSuccess = false`. |
+| `TornRequester.kt` | Shared request path: auth header, transport, error detection/parsing. Maps HTTP 429 → `RateLimitException`. |
+| `TornUrl.kt` | Centralized URL building + `redact()` so the API key never leaks into logs or exceptions. |
+| `TornJson.kt` | Lenient kotlinx.serialization config (unknown fields tolerated). |
+| `RateGovernor.kt` | Priority queue + in-flight coalescing + token-bucket pacing (~15 calls/min). |
+| `ApiException.kt` | Sealed error hierarchy (`InvalidKeyException`, `RateLimitException`, …). |
+| `TornApiErrors.kt` | Maps API body error codes to the sealed exceptions. |
+| `ErrorMessages.kt` | Centralized, safe UI error strings — no internal detail leaks. |
+| `ForumApi.kt` / `ForumApiV2.kt` | Forum API interface + HTTP→DTO mapper (categories, threads, posts, feed). |
+| `model/Models.kt`, `model/ForumModels.kt` | API DTOs. |
+| `model/WarMappers.kt` | Pure DTO→domain mapping for faction war (unit-testable). |
+
+## `core/data` — persistence & repositories
+
+| File | Purpose |
+|------|---------|
+| `db/TornDatabase.kt` | The Room database (v4) and its DAOs. Uses `fallbackToDestructiveMigration()`. |
+| `db/Entities.kt`, `EventEntity.kt`, `ChainEntities.kt` + DAOs | Room entities for status, events, and chain. |
+| `mapper/Mappers.kt` | Entity ↔ domain mappers; complex columns JSON-encoded, corrupt values degrade to empty. |
+| `prefs/SettingsRepository.kt` | Non-secret settings (key validity flags). |
+| `prefs/SecureKeyStore.kt` | The API key in EncryptedSharedPreferences with an in-memory fallback. |
+| `LocalDataPurger.kt` | Wipes all cached player data on key removal/disconnect. |
+| `repo/StatusRepository.kt` | Cache-first status; one combined `user` call + best-effort enrichment. |
+| `repo/EventsRepository.kt` | Cursor-based event deltas with upsert dedupe. |
+| `repo/FactionWarRepository.kt` | In-memory only while the war window is open (not persisted). |
+| `repo/ChainRepository.kt` | Purely local chain targets/position. |
+| `repo/ForumRepository.kt` | Delegates to the forum API; caching deferred. |
+
+## `core/model` — Android-free domain & game rules
+
+| File | Purpose |
+|------|---------|
+| `Models.kt`, `Forum.kt`, `WarDetail.kt` | Domain types (no Android imports → unit-testable). |
+| `GameRules.kt` | Fallback caps/regen used only when the API omits a bar. |
+| `WarRules.kt` | Pure faction-war helpers (sorting, score fraction, online counts). |
+| `Detention.kt` | Keyword classification of hospital/jail from the status string. |
+
+## `core/notif` & `core/timer` — background work
+
+| File | Purpose |
+|------|---------|
+| `RefreshScheduler.kt` | WorkManager: 15-min periodic safety net + one-shot immediate refresh. |
+| `RefreshWorker.kt` | No-op without a key; else refresh status → evaluate notifications → refresh events. |
+| `NotificationScheduler.kt` | Transition-only local notifications from cached status (energy/nerve full, travel). |
+| `NotificationChannels.kt` | The two channels: `status` and `travel`. |
+| `Notifier.kt` | Shared notification builder with private visibility + public fallback text. |
+| `core/timer/TimerService.kt` | One-shot exact `AlarmManager.setAlarmClock` alarms for double-tapped bars/travel/cooldowns. |
+| `core/timer/TimerReceiver.kt` | BroadcastReceiver that posts the exact-alarm notification. |
+
+## `core/di`
+
+| File | Purpose |
+|------|---------|
+| `ServiceContainer.kt` | Manual DI — builds the DB, prefs, key store, Ktor client, rate governor, repositories, and schedulers in one place. The single app-scoped `CoroutineScope` lives here. |
+
+## `feature/*` — one ViewModel + screen per feature
+
+| Package | Files | Purpose |
+|---------|-------|---------|
+| `feature/status/` | `StatusViewModel.kt`, `StatusScreen.kt`, `FactionWarWindow.kt`, `StatusCards.kt`, `BattleStatsCard.kt`, `FactionWarViewModel.kt` | The status tab: bars, cards, detention quick view, and the floating faction-war window. |
+| `feature/events/` | `EventsViewModel.kt`, `EventsScreen.kt`, `EventCard.kt`, `ForumThreadCard.kt`, `ForumThreadReader.kt`, `EventFormatting.kt` | The events feed + paged forum thread reader. |
+| `feature/chaining/` | `ChainViewModel.kt`, `ChainScreen.kt` | Local chain targets and current position. |
+| `feature/session/` | `SessionViewModel.kt`, `SessionScreen.kt` | API key add/remove/validation. |
+
+## `ui/*` — shared UI & theme
+
+| File | Purpose |
+|------|---------|
+| `theme/Color.kt`, `Theme.kt`, `Type.kt` | The Torn palette, light/dark theme (follows system), and type scale. |
+| `components/EmptyState.kt`, `SectionCard.kt`, `SectionHeader.kt`, `StatBar.kt` | Shared UI atoms; `StatBar` drives the animated status meters. |
+| `RememberClock.kt` | 1 Hz display clock, active only while visible. |
+| `RememberAnimationsEnabled.kt` | Reads the system animator scale so motion can be disabled. |
+| `Formatting.kt` | Money/number formatting helpers. |
+
+---
+
+**Related**
+- [Architecture → Overview](/torn-efficient/architecture/overview/)
+- [Reference → Code map](/torn-efficient/reference/code-map/)
+- [Development → Conventions](/torn-efficient/development/conventions/)

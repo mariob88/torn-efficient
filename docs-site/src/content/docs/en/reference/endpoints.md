@@ -1,0 +1,56 @@
+---
+title: 'Torn endpoints used'
+description: 'Every Torn API endpoint the app calls, with its purpose, priority class, and where the data lands.'
+sidebar:
+  label: 'Torn endpoints used'
+  order: 1
+---
+
+The app models only the handful of endpoints it actually uses (performance rule #6) — hand-written DTOs in `core/api/model/`, no generated mega-model. Every call goes through the [rate governor](/torn-efficient/reference/api-client/) with an explicit priority class and coalescing key, and every request carries `comment=torn-efficient` as its API usage identifier.
+
+## Game endpoints (`TornApiV2.kt`)
+
+| Path | Purpose | Priority | Coalescing key | Data lands in |
+|------|---------|----------|----------------|---------------|
+| `user?selections=basic,bars,travel,job,money,jobpoints,workstats,cooldowns,education,battlestats,organizedcrimes,faction,hof` | The combined status snapshot — every selection the status screen renders, in one call. | `USER` | `status` | Room `status` table (singleton row) |
+| `faction?id=&selections=rankedwars,members,chain,basic` | Merged faction-war bundle for the player's own faction. If the merged shape ever fails to parse, falls back to per-selection calls below (session-scoped, logged once). | `COOLDOWN` (own) / `BACKGROUND` (enemy) | `faction:own:<id>` / `faction:enemy:<id>` | In-memory only, while the war window is open — **not persisted** |
+| `faction/{id}/{basic,members,chain,rankedwars}` | Per-selection fallback for the bundle above. | `BACKGROUND` | `faction:<id>:<selection>` | Same as above |
+| `faction?selections=rankedwars` | The next ranked war for the player's faction (separate enrichment call after the snapshot): filters out finished wars (`end == 0`) and picks the one with the earliest start. Best-effort — on failure the status refresh still succeeds without the war card. | `COOLDOWN` | `rankedwar:<id>` | Room `status` table (war fields of the singleton row) |
+| `user/{id}/profile` | Player scout profile (level, stats, location) — used to look up players by id. | `USER` | `profile:<id>` | Not cached — transient |
+| `torn/education` | Education course names (id → name map), fetched once per session and memoized in memory. | `BACKGROUND` | `education:courses` | In-memory memo only |
+| `user/newevents?selections=events&striptags=true` | Unseen-event count for the badge. | `USER` | `newevents` | Not cached — transient |
+| `user?selections=events&limit=&from=&striptags=true` | Event feed with cursor-based deltas (`from` = last-seen timestamp) and upsert dedupe. | `USER` | `events:<from>:<limit>` | Room `events` table |
+| `user?selections=basic` | Key validation — a minimal call that succeeds iff the key is valid. | `USER` | `validate` | Validity flag in plain prefs (`key_valid`) |
+
+## Forum endpoints (`ForumApiV2.kt`)
+
+| Path | Purpose | Data lands in |
+|------|---------|---------------|
+| `forum/categories` | Top-level forum categories. | Not cached (caching deferred) |
+| `forum/threads?limit=&to=` | Latest threads across the whole forum, cursor-paged (`to` = last-seen time). | Not cached |
+| `forum/{categoryIds}/threads?limit=&to=` | Threads in one or more categories (comma-separated ids), cursor-paged. | Not cached |
+| `forum/{id}/thread?stripTags=` | A single thread with its first post and poll. | Not cached — the reader pages on demand |
+| `forum/posts?id=&offset=&limit=` | Posts in a thread, offset/limit paged (limit ≤ 20). | Not cached |
+| `forum?selections=thread,posts&id=&offset=&limit=` | Batch: thread + first page of posts in one call (used to open a thread without two round-trips). | Not cached |
+| `user?selections=forumsubscribedthreads` | The player's subscribed threads. | Not cached |
+| `user?selections=forumfeed&limit=` | Forum activity feed (mentions, replies, posts by friends). | Not cached |
+| `user?selections=forumthreads&limit=` | Threads the player has posted in. | Not cached |
+| `user?selections=forumposts&limit=&to=` | Posts the player has made, cursor-paged. | Not cached |
+
+The forum is read-only and fully paged: nothing is stored locally, so lists are rebuilt from the API each time they are opened. This keeps the cache surface (and the destructive-migration blast radius) small.
+
+## What is deliberately *not* called
+
+- No write endpoints exist in the app — the [read-only API premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/) means the client only ever issues `GET`-shaped reads (the v2 API key goes in the query string; there are no POSTs).
+- No polling of endpoints that don't change on a countdown — travel, energy and nerve deadlines come from the API's own timestamps and are counted down locally by one-shot exact alarms ([Notifications & background work](/torn-efficient/reference/notifications-background-work/)).
+
+## Model files
+
+DTOs live next to the client in `core/api/model/` (`Models.kt`, `ForumModels.kt`) with pure DTO→domain mappers in `model/WarMappers.kt` and `core/data/mapper/Mappers.kt`. See the [code map](/torn-efficient/reference/code-map/) for the full file list.
+
+---
+
+**Related**
+- [Reference → API client & rate governor](/torn-efficient/reference/api-client/)
+- [Reference → Data & storage](/torn-efficient/reference/data-storage/)
+- [Architecture → Offline-first data flow](/torn-efficient/architecture/offline-first/)

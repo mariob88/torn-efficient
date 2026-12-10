@@ -1,61 +1,63 @@
 ---
 title: 'Local setup'
-description: 'IDE, JDK, SDK, version catalog, and running the project locally.'
+description: 'JDK 17, Android SDK 35, version catalog, and running the project locally.'
 sidebar:
   label: 'Local setup'
   order: 0
 ---
 
-> **Note:** This page is a placeholder. Full content coming in Phase 3.
+Everything runs from the committed Gradle wrapper — no local Gradle install needed.
 
-## Local development setup
+## Prerequisites
 
-### Prerequisites
-- JDK 17 (Temurin recommended)
-- Android SDK (API 35)
-- Android Studio Koala+ or IntelliJ with Android plugin
+- **JDK 17** (Temurin recommended) — the toolchain is pinned in `app/build.gradle.kts` (`jvmToolchain(17)`), so any JDK 17 works.
+- **Android SDK** with API 35 (`compileSdk = 35`). Point Gradle at it either by setting `ANDROID_HOME` or by a `local.properties` with `sdk.dir=…` (never committed).
+- A git checkout of the repo.
 
-### Clone and open
+## Clone and enable the push guard
 
 ```bash
 git clone https://github.com/mariob88/torn-efficient.git
 cd torn-efficient
-./gradlew assembleDebug  # Verify build works
+git config core.hooksPath hooks   # enables the "no direct push" guard
+./gradlew assembleDebug           # verify the build works
 ```
 
-Open in Android Studio → **File → Open** → select the project root.
+The `hooks/pre-push` guard rejects any direct push to `main` or `develop` locally; CI's Push guard is the second line of defense. See [CI & push guard](/torn-efficient/development/ci-push-guard/).
 
-### Version catalog
+## Version catalog
 
-All dependency versions in `gradle/libs.versions.toml`:
+All dependency versions live in one place, `gradle/libs.versions.toml`. The current pinning (as of v0):
 
-```toml
-[versions]
-kotlin = "2.0.0"
-compose-bom = "2024.09.00"
-ktor = "3.0.0"
-room = "2.6.1"
-# ...
-```
+| Dependency | Version |
+|---|---|
+| AGP | 8.7.3 |
+| Kotlin (+ serialization, compose plugins) | 2.1.0 |
+| Compose BOM | 2024.12.01 |
+| Room | 2.6.1 (KSP 2.1.0-1.0.29) |
+| Ktor client | 3.0.3 |
+| kotlinx-serialization-json | 1.7.3 |
+| coroutines | 1.9.0 |
+| WorkManager | 2.10.0 |
+| security-crypto (Keystore) | 1.1.0 (+ tink-android 1.24.0 constraint) |
+| JUnit | 4.13.2 |
 
-Update via `./gradlew dependencyUpdates` or Dependabot.
+Bumping a version is a change to that file — and per [Conventions](/torn-efficient/development/conventions/), new dependencies require justification in the PR description. The build also enables dependency locking (`lockAllConfigurations()` in `app/build.gradle.kts`), so resolved versions are pinned and any drift shows up in the lockfile diff.
 
-### Running tests
+## Build & run commands
 
 ```bash
-./gradlew testDebugUnitTest
+./gradlew assembleDebug          # build the debug APK
+./gradlew testDebugUnitTest      # unit tests (no emulator needed)
+./gradlew lintDebug              # Android Lint
+./gradlew assembleRelease        # signed release — needs signing config
 ```
 
-No emulator needed — tests use `MockEngine` and in-memory Room.
+`assembleRelease` without a signing config produces an unsigned APK, and the Release workflow refuses to ship one. Signing credentials are never committed — see `docs/release-signing.md`.
 
-### Useful Gradle tasks
+## Testing without an emulator
 
-```bash
-./gradlew lintDebug           # Static analysis
-./gradlew ktlintCheck         # Kotlin style (if configured)
-./gradlew detekt              # Static analysis (if configured)
-./gradlew assembleDebug       # Build APK
-```
+Unit tests run on the JVM: networking uses Ktor's `MockEngine`, Room runs in-memory. CI needs no emulator either — see [Testing](/torn-efficient/development/testing/).
 
 ---
 
