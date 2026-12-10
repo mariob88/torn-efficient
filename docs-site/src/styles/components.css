@@ -31,6 +31,38 @@ main {
   line-height: 1.1;
 }
 
+/* On wide screens Starlight centers the content pane in the space between
+   the left sidebar and the right TOC, which leaves a large empty band next to
+   the sidebar. Pull the content flush to the left so it sits close to the
+   sidebar (the --sl-content-pad-x panel padding still keeps breathing room). */
+@media screen and (min-width: 72rem) {
+  [data-has-sidebar] .main-pane .sl-container {
+    margin-inline-start: 0;
+  }
+}
+
+/* Right side — pull the "On this page" panel to the right edge of the browser
+   and let the content column fill the band between the two panels.
+   Starlight's fixed .right-sidebar is viewport-wide (width: 100%) but its
+   static position sits at the end of the main pane, so the TOC text floats
+   ~200px away from the right edge on wide screens. Pin it to the right and
+   widen the content column to fill the freed space. The variable is set on
+   BOTH flex children (main-pane and right-sidebar-container) because each
+   resolves its own width formula against the value inherited there; if only
+   one sees the wider value, flex-shrink squeezes the other. max() keeps the
+   stock 44rem column at mid widths so nothing narrows before ~1250px. */
+@media screen and (min-width: 72rem) {
+  [data-has-toc] .right-sidebar {
+    width: var(--sl-sidebar-width);
+    inset-inline-end: 0;
+  }
+
+  [data-has-toc] .main-pane,
+  [data-has-toc] .right-sidebar-container {
+    --sl-content-width: max(44rem, calc(100vw - 2 * var(--sl-sidebar-width)));
+  }
+}
+
 /* ---------- Header / nav ---------- */
 
 .header {
