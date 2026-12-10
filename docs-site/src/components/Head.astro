@@ -1,0 +1,11 @@
+---
+// Head override: keep Starlight's defaults and add the self-hosted fonts
+// configured in astro.config.mjs (Astro Fonts API).
+import { Font } from 'astro:assets';
+import Default from '@astrojs/starlight/components/Head.astro';
+---
+
+<Default />
+<Font cssVariable="--font-body" preload />
+<Font cssVariable="--font-display" preload />
+<Font cssVariable="--font-mono" preload />
