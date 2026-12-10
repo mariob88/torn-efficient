@@ -20,7 +20,7 @@ sidebar:
 | Chain | 🔄 Redesign in progress |
 | Account & security | ✅ Complete |
 | Notifications | ✅ Complete |
-| Appearance | ✅ Complete |
+| Appearance | ✅ Follows the system theme (no in-app toggle yet) |
 | Actions / browser | 📋 Design draft |
 | Userscript runtime | 📋 Planned (post-v1) |
 
@@ -46,7 +46,7 @@ sidebar:
 
 - **Issues**: [GitHub Issues](https://github.com/mariob88/torn-efficient/issues)
 - **Discussions**: [GitHub Discussions](https://github.com/mariob88/torn-efficient/discussions)
-- **Security**: See [SECURITY.md](../security.md) in the repository root
+- **Security**: See [`security.md`](https://github.com/mariob88/torn-efficient/blob/main/security.md) in the repository root
 
 ## License
 
