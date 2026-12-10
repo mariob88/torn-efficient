@@ -12,10 +12,10 @@ The core rule (performance non-negotiable #1): **the UI renders instantly from l
 
 ```mermaid
 flowchart LR
-    DAO[Room DAO<br/>Flow over cached row] --> REPO["Repository.observe()"]
+    DAO["Room DAO<br/>Flow over cached row"] --> REPO["Repository.observe()"]
     REPO --> VM["ViewModel<br/>collects into StateFlow&lt;UiState&gt;"]
-    VM -->|collectAsStateWithLifecycle()| SCREEN[Compose screen]
-    SCREEN -.->|user actions| VM
+    VM -->|"collectAsStateWithLifecycle()"| SCREEN["Compose screen"]
+    SCREEN -.->|"user actions"| VM
 ```
 
 Each feature has a repository whose `observe()` returns a `Flow` over the cached Room row. The ViewModel collects that flow into a `StateFlow<UiState>`; the Compose screen collects the state with `collectAsStateWithLifecycle()`. Because the source is a local database read, first paint happens in milliseconds and **with no network at all** — the app works fully offline from the last refresh onward.

@@ -27,12 +27,12 @@ flowchart TD
     end
     TORN[Torn API]
 
-    S -->|observes StateFlow| VM
-    VM -->|observe() calls| REPO
-    REPO -.->|reads (Flow)| DB
-    REPO -->|refresh() writes| DB
-    REPO -->|getStatus() etc.| GOV
-    GOV -->|HTTPS| TORN
+    S -->|"observes StateFlow"| VM
+    VM -->|"observe() calls"| REPO
+    REPO -.->|"reads (Flow)"| DB
+    REPO -->|"refresh() writes"| DB
+    REPO -->|"getStatus() etc."| GOV
+    GOV -->|"HTTPS"| TORN
 ```
 
 ## Layers

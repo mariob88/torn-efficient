@@ -10,10 +10,10 @@ This repo follows the git flow described in `docs/gitflow.md`. The one sentence 
 
 ```mermaid
 flowchart LR
-    F["feature/* · fix/* · chore/<br/>(from develop)"] --> D[develop]
-    H["hotfix/*<br/>(from main)"] --> M[main]
-    D -->|PR (squash)| M
-    M -.->|back-merge (--no-ff)| D
+    F["feature/* · fix/* · chore/<br/>(from develop)"] --> D["develop"]
+    H["hotfix/*<br/>(from main)"] --> M["main"]
+    D -->|"PR (squash)"| M
+    M -.->|"back-merge (--no-ff)"| D
 ```
 
 ## Branch types
