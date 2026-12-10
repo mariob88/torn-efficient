@@ -257,6 +257,30 @@ site-search button:hover {
   border-radius: 1px;
 }
 
+/* ---------- Tables ---------- */
+
+/* The auto-generated code map table has four columns, two of them full of
+   long monospace text. Starlight's default `table-layout: auto` lets the
+   declarations column hog the width and squeezes the Path column to a few
+   characters per line. Pin explicit column widths with a fixed layout so the
+   path stays readable; cells wrap anywhere (paths break on /, identifiers on
+   word boundaries). */
+.code-map-table table {
+  table-layout: fixed;
+}
+
+.code-map-table th:nth-child(1) { width: 30%; }
+.code-map-table th:nth-child(2) { width: 12%; }
+.code-map-table th:nth-child(3) { width: 40%; }
+.code-map-table th:nth-child(4) { width: 18%; }
+
+.code-map-table th,
+.code-map-table td {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  vertical-align: top;
+}
+
 /* ---------- Code blocks (Expressive Code) ---------- */
 
 :root .expressive-code {

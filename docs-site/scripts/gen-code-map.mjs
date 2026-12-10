@@ -72,6 +72,8 @@ sidebar:
 
 > **Note:** This page is auto-generated. Do not edit directly. Run \`npm run gen:code-map\` to refresh.
 
+<div class="code-map-table">
+
 | Path | Package | Top-level declarations | Purpose |
 |------|---------|------------------------|---------|
 `;
@@ -81,6 +83,8 @@ sidebar:
   ).join('\n');
 
   const footer = `
+
+</div>
 
 ---
 
