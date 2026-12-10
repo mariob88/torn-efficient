@@ -1,0 +1,43 @@
+---
+title: 'Chain'
+description: 'The local chaining tracker: a target list, an active target, and a running position counter.'
+sidebar:
+  label: 'Chain'
+  order: 4
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import chainShot from '../../../../assets/screenshots/chain.webp';
+
+The **Chain** tab (third bottom icon) is a fully local tracking tool for "chaining" — keeping a sequence of actions going without breaking it. It stores everything in the app's local database and **never calls the API**, so it costs nothing while idle and works offline.
+
+<Screenshot src={chainShot} alt="Chain tab showing Current position x1 with Advance and Reset buttons, two targets (Target alpha with a chain note and Target beta marked active), and a New target form with a name field, an optional notes field and an Add target button" caption="The Chain tab: the current position counter, your target list, and the add-target form." />
+
+## Current position
+
+- **Counter** — how many actions you have chained in this run (e.g. `x1`, `x2`, …).
+- **Advance** — increments the counter by one and moves the active target to the next one in the list. Disabled until you have at least one target.
+- **Reset** — sets the counter back to zero when you break the chain or start over.
+
+## Targets
+
+Your ordered list of chain targets. Each entry has:
+
+- **Name** (required) and an optional **notes** line shown underneath.
+- **Active marker** — the current target is highlighted (e.g. "Target beta" with "active"). Only one target is active at a time; tapping **Set active** on another target switches it.
+- **Delete** (trash icon) — removes the target.
+
+The order of the list is the order you add targets, and **Advance** walks down that order.
+
+## Adding a target
+
+The **New target** form at the bottom takes a **Target name** (required) and optional **Notes**. The **Add target** button stays disabled until the name field has text. New targets are appended to the end of the list.
+
+> Everything here is yours alone and stays on your device — there is no sync, sharing, or API involvement.
+
+---
+
+**Related**
+- [Status tab](/torn-efficient/user-guide/status-tab/)
+- [Events & forums](/torn-efficient/user-guide/events-forums/)

@@ -84,6 +84,13 @@ export default defineConfig({
 					label: 'User Guide',
 					items: [
 						{ label: 'Status tab', slug: 'user-guide/status-tab' },
+						{ label: 'At-a-glance cards', slug: 'user-guide/at-a-glance-cards' },
+						{ label: 'Faction war window', slug: 'user-guide/faction-war-window' },
+						{ label: 'Events & forums', slug: 'user-guide/events-forums' },
+						{ label: 'Chain', slug: 'user-guide/chain' },
+						{ label: 'Account', slug: 'user-guide/account' },
+						{ label: 'Notifications', slug: 'user-guide/notifications' },
+						{ label: 'Appearance & theming', slug: 'user-guide/appearance' },
 					],
 				},
 				{

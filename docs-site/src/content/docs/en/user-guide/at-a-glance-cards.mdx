@@ -1,0 +1,71 @@
+---
+title: 'At-a-glance cards'
+description: 'The swipeable card deck on the Status tab: Travel, Cooldowns, Faction, City bank, and Job.'
+sidebar:
+  label: 'At-a-glance cards'
+  order: 1
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import glanceTravel from '../../../../assets/screenshots/glance-travel.webp';
+import glanceCooldowns from '../../../../assets/screenshots/glance-cooldowns.webp';
+import glanceFaction from '../../../../assets/screenshots/glance-faction.webp';
+import glanceCityBank from '../../../../assets/screenshots/glance-city-bank.webp';
+import glanceJob from '../../../../assets/screenshots/glance-job.webp';
+
+The **At a glance** deck sits on the [Status tab](/torn-efficient/user-guide/status-tab/) between your vitals and battle stats. It is a horizontal card carousel: swipe left/right, or use the ‹ › arrows at the top-right of the section, to move through the cards. The active card fills most of the width; the next one peeks in from the edge.
+
+> **Animations toggle** — the deck's slide transitions and the bar shimmers respect the system *Animator duration scale*. If you have animations disabled in Android settings, the cards switch instantly with no motion. There is no separate in-app animation switch.
+
+Each card is a tappable summary; tapping it opens its detail screen or window.
+
+## Travel
+
+<Screenshot src={glanceTravel} alt="Travel at-a-glance card showing a route from Abroad to Torn, an In flight status pill with 1h 8m left, a progress bar, and the arrival time" caption="The Travel card shows your current or destination location, the time left in flight, a progress bar, and the arrival time." />
+
+- **Route** — origin → destination (e.g. "Abroad → Torn").
+- **Status pill** — e.g. "In flight · 1h 8m" while travelling; "Arrived" once you land.
+- **Progress bar + arrow** — how far along the trip you are, with a marker showing elapsed time.
+- **Time left / Arrives** — remaining travel time and the local arrival timestamp.
+
+## Cooldowns
+
+<Screenshot src={glanceCooldowns} alt="Cooldowns at-a-glance card with a clock face and three countdown rows: Drug 4h 16m, Education 4d 19h, Organized crime 6h 41m" caption="The Cooldowns card lists active cooldowns (drug use, education, organized crime, …) as a clock face plus per-item countdowns." />
+
+A single clock-face visual summarises the cooldowns that currently matter — **Drug**, **Education**, and **Organized crime** are typical entries. Each row shows what is on cooldown and how long until it clears (e.g. "4h 16m", "4d 19h"). Cooldowns come from your status snapshot, so they advance as time passes even if you do not refresh.
+
+## Faction
+
+<Screenshot src={glanceFaction} alt="Faction at-a-glance card for Reprisal showing rank RPSL · Cadre, a Ranked war - Tag of War line, the opponent THE BLOODSHED, and a Start countdown" caption="The Faction card shows your faction name and tag, your position/rank, the ranked-war type, your opponent, and when the war starts." />
+
+- **Faction + tag** — e.g. "Reprisal", with `[RPSL]` in the header row.
+- **Position / rank** — e.g. "Cadre".
+- **War type** — e.g. "Ranked war · Tag of War" (or your faction's unranked status).
+- **Opponent** — the enemy faction name and tag (e.g. "THE BLOODSHED").
+- **Starts in / Start** — countdown to the next ranked war.
+
+Tapping this card opens the full [faction war window](/torn-efficient/user-guide/faction-war-window/) with score bars, both chains, member columns, and player scouting.
+
+## City bank
+
+<Screenshot src={glanceCityBank} alt="City bank at-a-glance card showing 155 million TC invested, a profit of 23 million (48.5% interest), and a maturity date" caption="The City bank card shows how much you have invested in the city bank, the profit and interest rate, and when it matures." />
+
+- **Invested** — total TC currently in the city bank.
+- **Profit + Interest** — accumulated profit and the current interest rate (e.g. "48.5%").
+- **Matures at** — when the investment is ready to collect.
+
+## Job
+
+<Screenshot src={glanceJob} alt="Job at-a-glance card for the Army showing Colonel rank, job points 8, Endurance 2,593, Intelligence 2,114, Manual labor 4,244 and a total of 8,951" caption="The Job card shows your current job, its rank, and your job-point breakdown by attribute with a total." />
+
+- **Job + rank** — e.g. "Army · Colonel".
+- **Job points** — your overall job level.
+- **Attribute breakdown** — Endurance / Intelligence / Manual labor (or the relevant attributes for your job).
+- **Total** — the summed job points.
+
+---
+
+**Related**
+- [Status tab](/torn-efficient/user-guide/status-tab/)
+- [Faction war window](/torn-efficient/user-guide/faction-war-window/)
