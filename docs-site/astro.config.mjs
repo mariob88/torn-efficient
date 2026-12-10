@@ -97,24 +97,45 @@ export default defineConfig({
 					label: 'Architecture',
 					items: [
 						{ label: 'Overview', slug: 'architecture/overview' },
+						{ label: 'Offline-first data flow', slug: 'architecture/offline-first' },
+						{ label: 'Module map', slug: 'architecture/module-map' },
+						{ label: 'Dependency injection', slug: 'architecture/di' },
+						{ label: 'Threading', slug: 'architecture/threading' },
+						{ label: 'Performance rules', slug: 'architecture/performance-rules' },
+						{ label: 'Invariants', slug: 'architecture/invariants' },
 					],
 				},
 				{
 					label: 'Reference',
 					items: [
 						{ label: 'API client & rate governor', slug: 'reference/api-client' },
+						{ label: 'Torn endpoints used', slug: 'reference/endpoints' },
+						{ label: 'Data & storage', slug: 'reference/data-storage' },
+						{ label: 'Notifications & background work', slug: 'reference/notifications-background-work' },
+						{ label: 'UI & theme', slug: 'reference/ui-theme' },
+						{ label: 'Game rules', slug: 'reference/game-rules' },
+						{ label: 'Glossary', slug: 'reference/glossary' },
+						{ label: 'Code map', slug: 'reference/code-map' },
 					],
 				},
 				{
 					label: 'Development',
 					items: [
 						{ label: 'Local setup', slug: 'development/local-setup' },
+						{ label: 'Testing', slug: 'development/testing' },
+						{ label: 'CI & push guard', slug: 'development/ci-push-guard' },
+						{ label: 'Release flow', slug: 'development/release-flow' },
+						{ label: 'Conventions', slug: 'development/conventions' },
 					],
 				},
 				{
 					label: 'Contributing',
 					items: [
 						{ label: 'Git flow', slug: 'contributing/git-flow' },
+						{ label: 'Commits & PRs', slug: 'contributing/commits-prs' },
+						{ label: 'PR checklist', slug: 'contributing/pr-checklist' },
+						{ label: 'Docs contribution', slug: 'contributing/docs-contribution' },
+						{ label: 'Agent rules', slug: 'contributing/agent-rules' },
 					],
 				},
 				{

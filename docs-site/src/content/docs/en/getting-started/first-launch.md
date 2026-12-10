@@ -59,6 +59,6 @@ The app returns to the empty Account screen.
 
 **Related**
 
-- [Account & security](/torn-efficient/user-guide/account-security/)
+- [Account & security](/torn-efficient/user-guide/account/)
 - [Reference → Data & storage](/torn-efficient/reference/data-storage/)
 - [Architecture → Invariants](/torn-efficient/architecture/invariants/)
