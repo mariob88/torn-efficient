@@ -27,7 +27,7 @@ torn-efficient was built to be the **native companion** you'd expect:
 | **Battery-conscious** | Fixed 15-min WorkManager + one-shot on return; no polling |
 | **Secure by default** | API key in `EncryptedSharedPreferences` + Keystore, self-healing fallback |
 | **Native feel** | Material 3, Compose animations, haptics, pull-to-refresh |
-| **Read-only premise** | [ADR: Read-only API](/torn-efficient/project/decisions/#read-only-api-premise) — the app links, never acts |
+| **Read-only premise** | [ADR-007 · Read-only API](/torn-efficient/project/decisions/adr-007-read-only-api-premise/) — the app links, never acts |
 
 ## What we deliberately don't do
 

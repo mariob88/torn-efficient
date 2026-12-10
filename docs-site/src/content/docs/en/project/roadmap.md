@@ -6,8 +6,6 @@ sidebar:
   order: 0
 ---
 
-> **Note:** This page is a placeholder. Full content coming in Phase 3.
-
 ## Roadmap
 
 ### ✅ Shipped (v0)
@@ -26,7 +24,7 @@ sidebar:
 - **One-way navigation** — no DOM reading, no POST to torn.com
 - **Accessibility** — chevron, long-press, contrast affordances
 
-*Design draft: [Project → Actions & on-demand browser (draft)](/torn-efficient/project/actions-browser-draft/)*
+*Design draft: the Actions & on-demand browser page ships together with the actions feature (v1) — see [Decisions (ADR)](/torn-efficient/project/decisions/) for what is already ratified.*
 
 ### 🔮 Later — Userscript runtime
 - Sandboxed JS execution for user scripts
@@ -45,5 +43,3 @@ sidebar:
 
 **Related**
 - [Project → Decisions (ADR)](/torn-efficient/project/decisions/)
-- [Project → Actions & on-demand browser (draft)](/torn-efficient/project/actions-browser-draft/)
-- [Project → Known limitations](/torn-efficient/project/limitations/)

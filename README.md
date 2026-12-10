@@ -28,9 +28,8 @@ git config core.hooksPath hooks   # enables the "no direct push" guard
 
 ## Project docs
 - **Documentation site** (Astro + Starlight, in `docs-site/`): <https://mariob88.github.io/torn-efficient/> — full user guide, architecture, reference and development docs in English and Spanish
-- [application.md](application.md) — project purpose and current steps
-- [possible-use-cases.md](possible-use-cases.md) — candidate feature menu (owner picks)
-- [possible-implementation.md](possible-implementation.md) — implementation options & recommendation
+  - [Project → Roadmap & scope](https://mariob88.github.io/torn-efficient/project/roadmap/) — shipped / next / never
+  - [Project → Decisions (ADR)](https://mariob88.github.io/torn-efficient/project/decisions/) — dated, immutable decision records
 - [docs/performance-pitfalls.md](docs/performance-pitfalls.md) — **read before implementing any feature** (anti-patterns learned from Torn PDA)
 - [docs/gitflow.md](docs/gitflow.md) — branching workflow
 - [docs/release-signing.md](docs/release-signing.md) — release keystore, secrets, and signature verification

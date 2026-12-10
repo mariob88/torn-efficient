@@ -2,7 +2,7 @@
 
 **Read this before implementing any feature.** Torn PDA (github.com/Manuito83/torn-pda) is
 the reference open-source client for Torn: 50k+ users, endorsed by Torn's developers — and
-per the project owner (see `application.md`), it feels **slow**. We studied its codebase
+per the project owner (see the "v0 scope & Jetpack Compose" ADR on the docs site), it feels **slow**. We studied its codebase
 (662 Dart files, ~90 pub dependencies, Flutter + Firebase backend) to extract *why*, so we
 don't repeat the mistakes.
 
@@ -57,10 +57,9 @@ steals RAM from the native UI.
 **Rule for us:** the core loop is **100 % native rendering of API data**. The PDA pattern
 (always-on browsers, tab stacks, kept-alive webviews, userscript sprawl) is forbidden.
 **Owner decision 2026-11-30:** because Torn keeps the API read-centric (anti-automation),
-v1 adds a *strictly scoped* on-demand in-app browser (single instance, destroyed when
-hidden, scoped userscript runtime) — the design and its hard limits are in
-`possible-implementation.md` → "In-app web browser (v1) — design". The browser is a *door*,
-never a *room*.
+v1 adds a *strictly scoped* on-demand in-app browser with a scoped userscript runtime —
+the design and its hard limits ship together with the actions feature. The browser is a
+*door*, never a *room*.
 
 ### 4. Monolithic files and generated mega-models
 `lib/models/api_v2/torn_v2.swagger.dart` is **1.6 MB** of generated code;
@@ -97,7 +96,7 @@ userscripts, home-screen widgets, PiP, dark mode… Each feature adds timers, pr
 storage and API spend that run even when the user only wants "how much energy do I have?".
 
 **Rule for us:** the feature set is **closed by default**. New features are added only via
-owner decision (see `possible-use-cases.md` prioritization). Budget for each: how many API
+owner decision (see the "Roadmap & scope" page on the docs site, mariob88.github.io/torn-efficient). Budget for each: how many API
 calls/min it adds, how much UI surface, how much it adds to startup.
 
 ## Non-negotiable rules distilled from the above
@@ -108,9 +107,9 @@ calls/min it adds, how much UI surface, how much it adds to startup.
 | 2 | One API client: priority queue + in-flight coalescing + batching. No shared FIFO for everything. |
 | 3 | No fixed 1-second polling loops. Event-driven refresh + adaptive intervals for known countdowns only. |
 | 4 | Respect the Torn rate limit: client-side governor (~15 calls/min, configurable), exponential backoff on error, never retry-loop. |
-| 5 | No WebView in the core loop; native rendering for the core. The v1 on-demand browser follows the scoped design (single instance, destroyed when hidden, scoped userscript runtime) — `possible-implementation.md`. |
+| 5 | No WebView in the core loop; native rendering for the core. The v1 on-demand browser follows a strictly scoped design (single instance, scoped userscript runtime) — its full design ships with the actions feature. |
 | 6 | Model only the endpoints we use. No mega-generated models. |
 | 7 | Short dependency list; every new dependency needs a written justification. |
 | 8 | No backend of our own; the app is a thin, fast client for Torn. |
-| 9 | Closed feature set; `possible-use-cases.md` is the menu, the owner picks. |
+| 9 | Closed feature set; the "Roadmap & scope" page on the docs site (mariob88.github.io/torn-efficient) is the menu, the owner picks. |
 | 10 | Measure: app startup, memory footprint, scroll fluidity. If a feature regresses these, it must justify itself. |

@@ -121,6 +121,19 @@ export default defineConfig({
 					label: 'Project',
 					items: [
 						{ label: 'Roadmap & scope', slug: 'project/roadmap' },
+						{
+							label: 'Decisions (ADR)',
+							items: [
+								{ label: 'All decisions', slug: 'project/decisions' },
+								{ label: 'ADR-001 · v0 scope & Compose', slug: 'project/decisions/adr-001-scope-ui-toolkit' },
+								{ label: 'ADR-002 · Native core over WebView', slug: 'project/decisions/adr-002-native-core-over-webview' },
+								{ label: 'ADR-003 · Manual dependency injection', slug: 'project/decisions/adr-003-manual-di' },
+								{ label: 'ADR-004 · Fixed refresh cadence', slug: 'project/decisions/adr-004-fixed-refresh-cadence' },
+								{ label: 'ADR-005 · Destructive Room migrations', slug: 'project/decisions/adr-005-destructive-room-migrations' },
+								{ label: 'ADR-006 · No PR merged without owner review', slug: 'project/decisions/adr-006-owner-review-required' },
+								{ label: 'ADR-007 · Read-only API premise', slug: 'project/decisions/adr-007-read-only-api-premise' },
+							],
+						},
 					],
 				},
 			],

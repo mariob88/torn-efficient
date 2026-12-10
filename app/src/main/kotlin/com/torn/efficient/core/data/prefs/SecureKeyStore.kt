@@ -10,7 +10,7 @@ import java.security.KeyStore
 /**
  * API key storage backed by Android Keystore (EncryptedSharedPreferences).
  * The key is never written to plain prefs, never logged, never in code
- * (AGENTS.md §4, possible-implementation.md "Secrets").
+ * (AGENTS.md §4 — no secrets in the repo).
  *
  * Keystore-backed files can become unreadable after an OS update or a backup
  * restore: the ciphertext survives but the Keystore master key does not. That
