@@ -57,5 +57,5 @@ No license file is currently present in the repository. The source is visible fo
 **Related**
 
 - [What is torn-efficient?](/torn-efficient/introduction/what-is-torn-efficient/)
-- [Project → Known limitations](/torn-efficient/project/limitations/)
-- [Architecture → Invariants](/torn-efficient/architecture/invariants/)
+- [Project → Roadmap & scope](/torn-efficient/project/roadmap/)
+- [Architecture → Overview](/torn-efficient/architecture/overview/)

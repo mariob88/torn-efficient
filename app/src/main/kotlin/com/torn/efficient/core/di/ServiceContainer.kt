@@ -22,7 +22,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 
 /**
- * Manual dependency injection (no Hilt in v0 — possible-implementation.md).
+ * Manual dependency injection (no DI framework in v0 — keeps the dependency list short).
  * One instance per process, created by [com.torn.efficient.TornApp] and reachable
  * from ViewModels and the WorkManager worker via [get].
  */

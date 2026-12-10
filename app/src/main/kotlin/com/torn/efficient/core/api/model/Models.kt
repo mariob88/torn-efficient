@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 /**
  * Hand-picked Torn API **v2** models — only the fields v0 renders.
  * Every field is optional/defaulted so a silent Torn change never crashes decode
- * (docs/performance-pitfalls.md #6, possible-implementation.md risk #4).
+ * (docs/performance-pitfalls.md #6 — model only the endpoints we use, leniently).
  *
  * A single `v2/user` multi-select call returns one object whose keys are the
  * requested selections: request `basic,bars,travel,job,money,jobpoints,

@@ -135,8 +135,8 @@ hardening, and failure to purge cached data when the key is removed.
   `gradle/libs.versions.toml`, `gradle/wrapper/gradle-wrapper.properties`,
   `app/proguard-rules.pro`.
 - CI workflows under `.github/workflows/`.
-- Security-relevant design docs: `possible-implementation.md`,
-  `docs/performance-pitfalls.md`, `README.md`.
+- Security-relevant design docs: the "Decisions (ADR)" and "Roadmap & scope" pages on the
+  docs site, `docs/performance-pitfalls.md`, `README.md`.
 - Unit tests under `app/src/test/` for hardcoded credentials and key handling.
 
 ### 2.2 Out of scope
@@ -1072,7 +1072,7 @@ second app/UID; confirm no state change or sensitive action.
 the current code**)  
 **CWE:** CWE-749 (Exposed Dangerous Method or Function), CWE-79 (Cross-Site
 Scripting), CWE-200  
-**Location:** `possible-implementation.md:93-147`, `README.md:68`
+**Location:** v1 browser design (Roadmap & scope page on the docs site), `README.md`
 
 **Description.** The v1 roadmap describes an on-demand in-app browser with a
 scoped userscript runtime:
@@ -1131,7 +1131,7 @@ malicious script that attempts cookie/key exfiltration, bridge abuse, navigation
 bypass, and DevTools access.
 
 **References.** Android WebView security best practices; OWASP MASVS-PLATFORM;
-the repository's `possible-implementation.md`.
+the "Roadmap & scope" page on the docs site (v1 browser design).
 
 ---
 
@@ -1399,7 +1399,7 @@ dependency/secret scanning.
 This section expands SEC-19 because it is the largest future risk in the
 repository.
 
-### 10.1 Proposed design (from `possible-implementation.md:93-147`)
+### 10.1 Proposed design (v1 on-demand browser — ships with the actions feature)
 
 - A single `WebView` loads Torn pages.
 - `CookieManager` persists the Torn login session.
@@ -1537,7 +1537,7 @@ grep -rnE 'Log\.|println|System\.out|printStackTrace' app/src/main/kotlin
 | Notifications | `core/notif/NotificationScheduler.kt`, `TimerReceiver.kt` |
 | Session UI | `feature/session/SessionScreen.kt`, `SessionViewModel.kt` |
 | Build/CI | `app/build.gradle.kts`, `gradle/libs.versions.toml`, `.github/workflows/` |
-| Future design | `possible-implementation.md` |
+| Future design | "Roadmap & scope" page on the docs site (v1 browser) |
 
 ### 13.3 References
 

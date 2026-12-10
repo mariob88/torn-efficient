@@ -36,4 +36,5 @@ Enforces **15 calls/minute** with:
 **Related**
 - [Architecture → Overview](/torn-efficient/architecture/overview/)
 - [Reference → Torn endpoints used](/torn-efficient/reference/endpoints/)
-- [Project → Decisions → Read-only API premise](/torn-efficient/project/decisions/#read-only-api-premise)
+- [Project → Decisions (ADR)](/torn-efficient/project/decisions/)
+- [ADR-007 · Read-only API premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/)

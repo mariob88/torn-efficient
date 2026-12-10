@@ -136,7 +136,7 @@ class RateGovernor(
         /**
          * Conservative default. Torn's documented limit has varied (~15/min in the
          * pitfalls doc, higher today); keep it low and configurable. The governor is
-         * also a courtesy to the game (possible-implementation.md, API rule #1).
+         * also a courtesy to the game (docs/performance-pitfalls.md, rule #4).
          */
         const val DEFAULT_CALLS_PER_MINUTE = 15
     }
