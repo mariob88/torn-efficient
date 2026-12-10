@@ -10,14 +10,12 @@ There is **no Hilt, Dagger, or Koin** in this app. All services are constructed 
 
 ## The lifecycle
 
-```
-TornApp.onCreate()  ──▶  ServiceContainer.init(context)      // once per process
-                                   │
-                                   ▼
-              builds: DB, RateGovernor, Ktor client, API,
-                      repositories, schedulers, purger
-                                   │
-        ViewModels + WorkManager worker ──▶  ServiceContainer.get()  (accessors)
+```mermaid
+flowchart TD
+    APP["TornApp.onCreate()<br/>(once per process)"] --> INIT["ServiceContainer.init(context)<br/>double-checked, idempotent"]
+    INIT --> BUILD["builds: DB, RateGovernor, Ktor client,<br/>API, repositories, schedulers, purger"]
+    VM[ViewModels] --> GET["ServiceContainer.get()<br/>(accessors)"]
+    WM[WorkManager worker] --> GET
 ```
 
 - **One instance per process.** `init()` is double-checked and idempotent; `get()` throws a clear error if called before init. It is created by `TornApp` and reachable from every ViewModel and the WorkManager worker via `ServiceContainer.get()`.

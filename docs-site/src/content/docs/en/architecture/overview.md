@@ -8,22 +8,31 @@ sidebar:
 
 torn-efficient is a single-module Android app built on a layered **offline-first** model: the UI reads from a local Room cache and renders instantly, while the network only backfills that cache in the background. There is no WebView anywhere in the core loop — every screen is native Compose.
 
-```
-                ┌───────────────────────────────┐
-                │  ui/*   (Compose screens)     │
-                └───────────────┬───────────────┘
-                                │ observes StateFlow
-                ┌───────────────▼───────────────┐
-                │ feature/*  (ViewModels, UI    │
-                │ state, user actions)          │
-                └───────────────┬───────────────┘
-                                │ calls
-        ┌───────────────────────▼───────────────────────┐
-        │ core/data  (Repositories → Room Flows)         │
-        │   ▲ refresh() writes cache                     │
-        │   │                                            │
-        │ core/api  (RateGovernor → Ktor → Torn API)     │
-        └─────────────────────────────────────────────────┘
+```mermaid
+flowchart TD
+    subgraph UI["ui/* — Compose screens"]
+        S[UI components]
+    end
+    subgraph FEAT["feature/* — ViewModels, UiState, user actions"]
+        VM[ViewModels]
+    end
+    subgraph CORE["core/"]
+        subgraph DATA["core/data — Repositories → Room Flows"]
+            REPO[Repositories]
+        end
+        DB[(Room cache)]
+        subgraph API["core/api — RateGovernor → Ktor"]
+            GOV[RateGovernor / Ktor client]
+        end
+    end
+    TORN[Torn API]
+
+    S -->|observes StateFlow| VM
+    VM -->|observe() calls| REPO
+    REPO -.->|reads (Flow)| DB
+    REPO -->|refresh() writes| DB
+    REPO -->|getStatus() etc.| GOV
+    GOV -->|HTTPS| TORN
 ```
 
 ## Layers

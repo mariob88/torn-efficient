@@ -10,16 +10,12 @@ The core rule (performance non-negotiable #1): **the UI renders instantly from l
 
 ## The read path: Screen → ViewModel → Repository → Room Flow
 
-```
-Screen  ── collectAsStateWithLifecycle() ──▶  UiState
-   ▲                                            │
-   │ (recomposition)                             │ produced from
-   └────────────── StateFlow ◀──────────────────┘
-                              ViewModel
-                                   │ collects
-                              Repository.observe(): Flow
-                                   │
-                                Room DAO  (Flow, cached row)
+```mermaid
+flowchart LR
+    DAO[Room DAO<br/>Flow over cached row] --> REPO["Repository.observe()"]
+    REPO --> VM["ViewModel<br/>collects into StateFlow&lt;UiState&gt;"]
+    VM -->|collectAsStateWithLifecycle()| SCREEN[Compose screen]
+    SCREEN -.->|user actions| VM
 ```
 
 Each feature has a repository whose `observe()` returns a `Flow` over the cached Room row. The ViewModel collects that flow into a `StateFlow<UiState>`; the Compose screen collects the state with `collectAsStateWithLifecycle()`. Because the source is a local database read, first paint happens in milliseconds and **with no network at all** — the app works fully offline from the last refresh onward.
@@ -30,13 +26,16 @@ Example: `core/data/repo/StatusRepository.kt` exposes `observe(): Flow<UserStatu
 
 A refresh (user pull, screen open, or the background cadence) goes through the API layer and writes through to the cache:
 
-```
-refresh()
-  │  1. api.getStatus()          ── one combined `user` call
-  │        └─▶ RateGovernor (priority + coalescing + pacing) ─▶ Ktor ─▶ Torn API
-  │  2. if cache was empty: upsert the base snapshot immediately   (cold start)
-  │  3. enrich (best-effort): ranked war, education course name
-  └─▶ 4. dao.upsert(full snapshot)     ── Room write invalidates the Flow
+```mermaid
+flowchart TD
+    R0["refresh triggered: pull / screen open / background cadence"] --> A1["1. api.getStatus() — one combined user call"]
+    A1 --> RG["RateGovernor<br/>priority + coalescing + pacing"]
+    RG --> KTOR[Ktor client]
+    KTOR --> TORN[Torn API]
+    A1 --> A2["2. cold start: upsert base snapshot immediately"]
+    A1 --> A3["3. enrich (best-effort): ranked war, education course name"]
+    A2 --> A4["4. dao.upsert(full snapshot) — Room write invalidates the Flow"]
+    A3 --> A4
 ```
 
 Two properties matter here:
