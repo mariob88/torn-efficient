@@ -1,5 +1,5 @@
 // @ts-check
-import { defineConfig } from 'astro/config';
+import { defineConfig, fontProviders } from 'astro/config';
 import starlight from '@astrojs/starlight';
 
 // https://astro.build/config
@@ -7,6 +7,34 @@ export default defineConfig({
 	site: 'https://mariob88.github.io',
 	base: '/torn-efficient',
 	trailingSlash: 'always',
+	// Self-hosted fonts, preloaded from <Head /> (see src/components/Head.astro).
+	// Subsets include latin-ext so Spanish accents (á, ñ, ¿, ¡) render correctly.
+	fonts: [
+		{
+			provider: fontProviders.fontsource(),
+			name: 'Inter',
+			cssVariable: '--font-body',
+			weights: [400, 500, 600],
+			styles: ['normal'],
+			subsets: ['latin', 'latin-ext'],
+		},
+		{
+			provider: fontProviders.fontsource(),
+			name: 'Orbitron',
+			cssVariable: '--font-display',
+			weights: [500, 600, 700, 800, 900],
+			styles: ['normal'],
+			subsets: ['latin'],
+		},
+		{
+			provider: fontProviders.fontsource(),
+			name: 'JetBrains Mono',
+			cssVariable: '--font-mono',
+			weights: [400, 500, 700],
+			styles: ['normal'],
+			subsets: ['latin', 'latin-ext'],
+		},
+	],
 	integrations: [
 		starlight({
 			title: 'torn-efficient',
@@ -21,6 +49,9 @@ export default defineConfig({
 				'./src/styles/landing.css',
 				'./src/styles/components.css',
 			],
+			components: {
+				Head: './src/components/Head.astro',
+			},
 			locales: {
 				en: {
 					label: 'English',
