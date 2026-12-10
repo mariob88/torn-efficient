@@ -1,0 +1,54 @@
+---
+title: 'Events & forums'
+description: 'The Social tab: the event deck with day grouping, and the forum thread feed with category tabs and a full thread reader.'
+sidebar:
+  label: 'Events & forums'
+  order: 3
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import socialFeed from '../../../../assets/screenshots/social-feed.webp';
+import forumThread from '../../../../assets/screenshots/forum-thread.webp';
+
+The **Social** tab (second bottom icon) has two stacked sections: an **event deck** on top and a **forum thread feed** below it. Both are read-only views of your Torn activity.
+
+<Screenshot src={socialFeed} alt="Social tab showing the event deck with a 1 of 55 counter, a Money category card about a faction balance increase, and the forum section with Latest / Announcements / General tabs and a list of threads" caption="The Social tab: the event deck on top, with its position counter, and the forum thread feed below it." />
+
+## Event deck
+
+The top section is your recent Torn events rendered as a card **deck**:
+
+- **"N of M" counter** (top-left, e.g. "1 of 55") — which event you are viewing and how many there are.
+- **Category chip** — the inferred category of the event (**Money**, **Faction**, **Travel**, etc.), colour-coded with an icon.
+- **Relative + precise time** — a relative label ("1d ago") plus a precise timestamp chip ("8 Dec 15:09").
+- **Event text** — cleaned and formatted, with monetary amounts (`$2,363,625`) bolded and tinted in the category colour.
+- **"Show more"** — expands the front card's full text; cards behind the front one show a short 3-line preview only.
+
+Events are **grouped by day** (Today / Yesterday / date headers) so the deck is ordered newest-first within each day. Use the refresh control next to the counter to re-fetch events.
+
+## Forum thread feed
+
+Below the event deck is the forum section:
+
+- **Category tabs** — a row of scrollable tabs. The first tab, **Latest**, shows the global feed; every other tab is one forum category (Announcements, General, …) and filters the list to that category.
+- **Thread cards** — each row shows the thread title, author, reply/view/star counts, and how recently it was posted.
+
+## Thread reader
+
+Tapping a thread opens a full-height **reader sheet**:
+
+<Screenshot src={forumThread} alt="Forum thread reader for the Pokertable thread showing the topic post highlighted in red, replies with authors and timestamps, and Prev / Page 1 of 1 / Next pagination at the bottom" caption="The forum thread reader: the original post, the reply list, and page navigation." />
+
+- **Original post** — highlighted (category-tinted) at the top, with author, role, and timestamp.
+- **Replies** — a scrollable list of replies, each with author and time.
+- **Top / Bottom** — jump to the first or last reply.
+- **Pagination** — Prev / "Page X of Y" / Next moves between pages of a long thread.
+
+> The reader is a local view of the forum data; it does not let you post or edit — that still happens on Torn itself.
+
+---
+
+**Related**
+- [Status tab](/torn-efficient/user-guide/status-tab/)
+- [Chain](/torn-efficient/user-guide/chain/)

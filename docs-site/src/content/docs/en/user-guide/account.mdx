@@ -1,0 +1,46 @@
+---
+title: 'Account'
+description: 'The Account tab: connecting your Torn API key, validating it, and removing the key and local data.'
+sidebar:
+  label: 'Account'
+  order: 7
+enUpdated: '2026-12-10'
+---
+
+The **Account** tab (bottom-right icon) is where you connect your Torn API key and manage it. It has two states: the **connect screen** (no key set) and the **connected view** (key present). There is no other settings in the app — everything else lives on the [Status](/torn-efficient/user-guide/status-tab/) tab and below.
+
+## Connect screen (no key)
+
+When no key is stored, the Account tab shows:
+
+- **Title:** "Connect your Torn account".
+- **API key field** — a password-style field where you paste your Torn API key (get one from [Torn Preferences → API](https://www.torn.com/preferences.php#tab=api)).
+- **Save key** button — validates the key with a single lightweight call (`user/?selections=basic`) and, on success, stores it and starts the initial sync. If validation fails you get an error message and nothing is stored.
+
+## Connected view
+
+With a valid key stored, the tab shows:
+
+- **Header** — "Your key is connected" with a **Valid** badge (green) or **Invalid** (red) reflecting the last validation result.
+- **Masked key** — your key shown as its first four characters, dots, and last four characters (e.g. `abc••••••••xyz`). The full key is never displayed again after it is stored.
+- **Re-validate** button — re-checks the key against the API and updates the status badge and "last validated" time.
+- **Remove key & local data** button (destructive) — opens a confirmation dialog ("This will delete your API key and all locally stored Torn data on this device.") with **Cancel** / **Remove data**. Confirming deletes the encrypted key and purges every locally cached table (status, events, forum threads, chain targets), so the next launch starts from the connect screen.
+- **Key details card** — key status, when it was last validated, and whether local data has been cleared.
+
+## How the key is stored
+
+Your API key is stored **encrypted with your device's Android Keystore** (via `EncryptedSharedPreferences`). It is:
+
+- never written to plain storage or logs,
+- only ever sent to `api.torn.com`,
+- and removed from memory when you remove it.
+
+Removing the key also clears all transition state used for [notifications](/torn-efficient/user-guide/notifications/), so a new connection starts clean.
+
+> **Tip:** if your key stops validating (e.g. after regenerating it on Torn.com), tap **Re-validate** to confirm, or **Remove key & local data** and paste the new key.
+
+---
+
+**Related**
+- [First launch & API key](/torn-efficient/getting-started/first-launch/)
+- [Status tab](/torn-efficient/user-guide/status-tab/)

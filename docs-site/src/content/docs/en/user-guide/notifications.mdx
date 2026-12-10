@@ -1,0 +1,53 @@
+---
+title: 'Notifications'
+description: 'Local notifications for energy/nerve full and travel arrival — what fires, how it is gated, and lock-screen privacy.'
+sidebar:
+  label: 'Notifications'
+  order: 5
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import shadeShot from '../../../../assets/screenshots/notifications-shade.webp';
+
+torn-efficient posts **local** notifications from your cached status — it does not spend API calls just to notify you, and it never fires on every refresh. All alerts appear in the standard Android notification shade.
+
+<Screenshot src={shadeShot} alt="The Android notification shade expanded, showing quick settings tiles and a notification card" caption="The Android notification shade is where torn-efficient's alerts appear." />
+
+## Channels
+
+Two notification channels are created at app start, each with its own colour so the two alert types are distinguishable:
+
+| Channel | Colour | Importance | Used for |
+|---------|--------|-----------|----------|
+| **Status** | amber | Default | Energy full, nerve full, and other status alerts. |
+| **Travel** | crimson | High | Travel arrival alerts. |
+
+## What fires
+
+- **Energy full** (Status) — *"Your energy is full (N/M)."*
+- **Nerve full** (Status) — *"Your nerve is full (N/M)."*
+- **Arrived in `destination`** (Travel) — *"You have landed."* with a big-text body. Tapping any alert opens the app.
+
+## How it is gated
+
+Alerts fire only on a **transition**, not on each refresh, so you are not spammed:
+
+- Energy and nerve each fire **once** when they cross into "full" (the previous value is remembered; if you spend energy and it refills, it can notify again).
+- Travel arrival fires for each distinct arrival timestamp.
+
+If you remove your API key, all transition state is cleared and any posted game-state notifications are dismissed, so a new connection starts clean and the shade never shows the previous player's data.
+
+## Lock-screen privacy
+
+Every alert is marked **private** and paired with a generic public version. On a non-secure lock screen the notification reads only **"Torn alert — Unlock to view"** instead of showing your energy/nerve values, travel destination, or timers. On a secure lock screen the content stays hidden too.
+
+## Permission
+
+On Android 13+ the app asks for the **Notifications** permission; until you grant it, no alerts are posted. On older versions notifications work without an extra prompt. You can also mute either channel from *Settings → Notifications* on your device.
+
+---
+
+**Related**
+- [Status tab](/torn-efficient/user-guide/status-tab/)
+- [At-a-glance cards](/torn-efficient/user-guide/at-a-glance-cards/#travel)

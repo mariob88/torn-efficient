@@ -1,0 +1,54 @@
+---
+title: 'Faction war window'
+description: 'The floating faction-war window opened from the Faction card: score bars, chains, members, and player scouting.'
+sidebar:
+  label: 'Faction war window'
+  order: 2
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import factionWar from '../../../../assets/screenshots/faction-war.webp';
+
+The **faction war window** is a large floating panel opened by tapping the [Faction at-a-glance card](/torn-efficient/user-guide/at-a-glance-cards/#faction). It is composed only while open, so it costs nothing when closed. Tap outside it (or the ✕) to dismiss.
+
+<Screenshot src={factionWar} alt="Faction war window for Reprisal showing the header with target and rules, a red banner that the ranked war starts in 1d 4h, an Our chain panel at 0 with best 1,406, and a scrollable member column with status dots, levels, positions and last-action times" caption="The faction war window before a war starts: header, scheduled-war banner, your chain, and the member list." />
+
+## Header
+
+- **"FACTION WAR"** label (or "FACTION" when you have no active war).
+- **Faction name** + tag · opponent — e.g. "Reprisal [RPSL] · vs THE BLOODSHED".
+- **Rules line** — the war target and modifiers, e.g. "Target 3,100 · Tag of War · Frying Pans only · 50% Reduced score requirement". Shows "No active ranked war" when idle.
+- **Refresh** (circular arrow) — re-fetches war detail; **✕** closes the window.
+
+## Scheduled banner
+
+When a ranked war is scheduled but not yet running, a red banner reads *"Ranked war vs THE BLOODSHED starts in 1d 4h"*. While the war is actually running this banner is replaced by the live score bars below.
+
+## Score bars (while running)
+
+Two horizontal bars — **our** faction (faction colour) and the **enemy** (red) — each showing current score, the target ("of N"), and a percentage. A looping shimmer sweeps across a bar until it reaches the target; once full it reads "Target reached". The shimmer is suppressed when animations are disabled in Android settings.
+
+## Chains
+
+- **While running:** two side-by-side panels, **Our chain** and **Enemy chain**. Each shows the current chain number, the best chain reached, a progress track (chain / max), an optional modifier chip (e.g. ×1.5), and a "breaks in …" countdown for when the chain expires.
+- **Before/after a war:** a single **Our chain** panel with the same fields.
+
+## Member columns
+
+The lower half lists members, sorted by status:
+
+- **While running:** two columns — your faction on the left, the enemy on the right (the enemy column shows "Enemy unavailable" + Retry if it cannot be loaded).
+- **Otherwise:** a single column for your own faction.
+
+Each row has a coloured **status dot** (online, idle, hospital, jail, travelling), the member's name, and a second line with level/position and last-action time. Badges appear where relevant: a heart icon for **revivable** members and an "ED" pill for **early discharge**.
+
+## Player scout
+
+Tapping any member opens a small **player scout** dialog on top of the window: name, rank/title, level, live status, days in faction, age, whether they are revivable, life (current/max), awards, and friends/enemies counts. It loads instantly from the cached war data and then enriches with a profile fetch (a progress bar shows while that is in flight).
+
+---
+
+**Related**
+- [At-a-glance cards](/torn-efficient/user-guide/at-a-glance-cards/#faction)
+- [Status tab](/torn-efficient/user-guide/status-tab/)
