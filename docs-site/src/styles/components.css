@@ -33,24 +33,30 @@ main {
 
 /* Wide-screen layout: center the content column between the left sidebar and
    the right "On this page" panel with equal margins on both sides.
-   Starlight's fixed .right-sidebar is viewport-wide (width: 100%) but its
-   static position sits at the end of the main pane, so the TOC text floats
-   ~200px away from the right edge on wide screens. Pin it to the right edge,
-   then widen --sl-content-width on the flex ROW (.lg:sl-flex) so BOTH children
-   resolve their width formulas against the same value: the main pane takes
-   (band - contentWidth)/2 and the TOC container takes the rest, leaving equal
-   free space on both sides. Centering that free space with justify-content
-   puts the content column exactly mid-band. max() keeps the stock 44rem
-   column at mid widths so nothing narrows before ~1250px. */
+   Starlight's default width formulas leave the text column stuck against one
+   side of the band, and its fixed .right-sidebar is viewport-wide (width:
+   100%) but anchored at the end of the main pane, so the TOC text floats
+   ~200px away from the right edge. These unlayered rules override Starlight's
+   layered component styles: give the main pane the whole band, pin the TOC
+   panel to the right edge, and center the 44rem text column inside the pane
+   (overriding Starlight's margin-inline: auto 0). */
 @media screen and (min-width: 72rem) {
+  [data-has-toc] .main-pane {
+    width: calc(100% - var(--sl-sidebar-width));
+  }
+
+  [data-has-toc] .right-sidebar-container {
+    width: var(--sl-sidebar-width);
+    margin-inline-start: 0;
+  }
+
   [data-has-toc] .right-sidebar {
     width: var(--sl-sidebar-width);
     inset-inline-end: 0;
   }
 
-  [data-has-toc] .lg\:sl-flex {
-    --sl-content-width: max(44rem, calc(100vw - 2 * var(--sl-sidebar-width)));
-    justify-content: center;
+  [data-has-toc] .main-pane .sl-container {
+    margin-inline: auto;
   }
 }
 
