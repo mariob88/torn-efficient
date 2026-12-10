@@ -2,7 +2,7 @@
 // Hero: landing page hero override for Starlight with i18n support
 import HeroScene from './HeroScene.astro';
 
-// Get current locale from Starlight
+// Get current locale from Starlight (may be undefined on non-Starlight pages like root)
 const locale = (Astro.locals.starlightRoute?.locale as string) || 'en';
 
 // Translation map for Hero content

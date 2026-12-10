@@ -69,20 +69,61 @@ main {
 }
 
 /* Theme / language selects */
-.header select {
+.header .mobile-preferences label,
+.header .sl-flex:has(starlight-theme-select) label,
+.header .sl-flex:has(starlight-lang-select) label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  position: relative;
+}
+
+.header .mobile-preferences .label-icon,
+.header .sl-flex:has(starlight-theme-select) .label-icon,
+.header .sl-flex:has(starlight-lang-select) .label-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  flex-shrink: 0;
+  color: var(--text-dim);
+}
+
+.header .mobile-preferences select,
+.header .sl-flex:has(starlight-theme-select) select,
+.header .sl-flex:has(starlight-lang-select) select {
   background: var(--elevated);
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
   color: var(--text);
   font-family: var(--font-body, var(--font-fallback));
   font-size: 0.8rem;
-  padding: 0.2rem 0.4rem;
+  padding: 0.2rem 1.75rem 0.2rem 0.4rem;
+  min-width: 0;
+  appearance: none;
 }
 
-.header select:hover,
-.header select:focus {
+.header .mobile-preferences select:hover,
+.header .sl-flex:has(starlight-theme-select) select:hover,
+.header .sl-flex:has(starlight-lang-select) select:hover,
+.header .mobile-preferences select:focus,
+.header .sl-flex:has(starlight-theme-select) select:focus,
+.header .sl-flex:has(starlight-lang-select) select:focus {
   border-color: var(--magenta);
   outline: none;
+}
+
+/* Caret icon positioning */
+.header .mobile-preferences .icon.caret,
+.header .sl-flex:has(starlight-theme-select) .icon.caret,
+.header .sl-flex:has(starlight-lang-select) .icon.caret {
+  position: absolute;
+  right: 0.4rem;
+  pointer-events: none;
+  color: var(--text-dim);
+  width: 1rem;
+  height: 1rem;
 }
 
 /* Search trigger + dialog */

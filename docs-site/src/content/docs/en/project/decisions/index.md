@@ -12,12 +12,12 @@ Numbered `ADR-001…`, listed in order:
 
 | # | Decision | Status | Date |
 |---|----------|--------|------|
-| [ADR-001](/torn-efficient/project/decisions/adr-001-scope-ui-toolkit/) | v0 scope & Jetpack Compose | accepted | 2026-11-30 |
-| [ADR-002](/torn-efficient/project/decisions/adr-002-native-core-over-webview/) | Native core over WebView | accepted | 2026-11-30 |
-| [ADR-003](/torn-efficient/project/decisions/adr-003-manual-di/) | Manual dependency injection in v0 | accepted | 2026-11-30 |
-| [ADR-004](/torn-efficient/project/decisions/adr-004-fixed-refresh-cadence/) | Fixed refresh cadence | accepted | 2026-11-30 |
-| [ADR-005](/torn-efficient/project/decisions/adr-005-destructive-room-migrations/) | Destructive Room migrations | accepted | 2026-11-30 |
-| [ADR-006](/torn-efficient/project/decisions/adr-006-owner-review-required/) | No PR merged without owner review | accepted | 2026-11-30 |
-| [ADR-007](/torn-efficient/project/decisions/adr-007-read-only-api-premise/) | Read-only API premise | accepted | 2026-11-30 |
+| [ADR-001](../adr-001-scope-ui-toolkit/) | v0 scope & Jetpack Compose | accepted | 2026-11-30 |
+| [ADR-002](../adr-002-native-core-over-webview/) | Native core over WebView | accepted | 2026-11-30 |
+| [ADR-003](../adr-003-manual-di/) | Manual dependency injection in v0 | accepted | 2026-11-30 |
+| [ADR-004](../adr-004-fixed-refresh-cadence/) | Fixed refresh cadence | accepted | 2026-11-30 |
+| [ADR-005](../adr-005-destructive-room-migrations/) | Destructive Room migrations | accepted | 2026-11-30 |
+| [ADR-006](../adr-006-owner-review-required/) | No PR merged without owner review | accepted | 2026-11-30 |
+| [ADR-007](../adr-007-read-only-api-premise/) | Read-only API premise | accepted | 2026-11-30 |
 
 The browser-lifecycle and navigation decisions (foreground-warm on-demand WebView, the single overlay destination) are **not** recorded yet — they are still open questions that will be ratified when the actions feature ships.
