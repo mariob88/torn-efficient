@@ -30,8 +30,8 @@ adb -s 192.168.240.112:5555 shell am start -n com.torn.efficient/.MainActivity
 | `assembleRelease` | Build release APK (requires signing config) |
 | `testDebugUnitTest` | Run JUnit tests (no emulator needed) |
 | `lintDebug` | Run Android Lint |
-| `ktlintCheck` | Kotlin style check (if configured) |
-| `detekt` | Static analysis (if configured) |
+
+> The project does **not** currently configure ktlint or detekt. Style is enforced by review and the CI lint step.
 
 ## Build verification (mandatory for app changes)
 
@@ -54,13 +54,18 @@ Per `AGENTS.md §3`, every app change must be verified on-device:
 
 ## CI commands
 
-The GitHub Actions workflow (`.github/workflows/ci.yml`) runs:
+The GitHub Actions workflow (`.github/workflows/ci.yml`) has two jobs:
+
+1. **Dependency review (SCA)** — `dependency-review-action`, fails on low-severity runtime findings.
+2. **Build and test** — secret scan, Gradle wrapper validation, then on JDK 17:
 
 ```bash
-./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew testDebugUnitTest --stacktrace
+./gradlew lintDebug --stacktrace
+./gradlew assembleDebug
 ```
 
-No emulator — unit tests use `MockEngine` for Ktor and in-memory Room.
+No emulator — unit tests use a mock Ktor `MockEngine` and in-memory Room.
 
 ---
 

@@ -14,7 +14,7 @@ torn-efficient is an **unofficial Android application** for the [Torn](https://w
 - **Cache-friendly**: Smart refresh scheduling respects Torn's rate limits (15 calls/minute) and prioritizes fresh data.
 - **100% Kotlin + Compose**: Built with Material 3 and Jetpack Compose, no XML layouts.
 - **No backend**: Your API key never leaves your device. Stored securely using `EncryptedSharedPreferences` backed by Android Keystore.
-- **Lightweight**: ~73 Kotlin files, single Gradle module, minSdk 24.
+- **Lightweight**: 74 Kotlin files, single Gradle module, minSdk 24.
 
 ## What you can do
 
@@ -23,7 +23,7 @@ torn-efficient is an **unofficial Android application** for the [Torn](https://w
 - Read **events & forums** with category tabs and thread reader
 - Manage **chain** targets with persistent ordering
 - Configure **notifications** for energy, nerve, and travel
-- Toggle **animations** and dark/light theme
+- Follow the system **dark/light theme** (the app has no in-app appearance toggle yet)
 
 ## What this is not
 
@@ -34,7 +34,7 @@ torn-efficient is an **unofficial Android application** for the [Torn](https://w
 
 ## Status
 
-**v0 — stable core**. The four main tabs (Status, Faction, Events, Chain) are functional for read-only use. **Chain screen is being redesigned** — current implementation is a work in progress. The **actions / on-demand browser** feature (tappable links opening a warmed WebView) is in design phase — see [Project → Actions & on-demand browser (draft)](/torn-efficient/project/actions-browser-draft/).
+**v0 — stable core**. The four main tabs (Status, Social, Chain, Account) are functional for read-only use. **Chain is being redesigned** — the current implementation is a work in progress. The **actions / on-demand browser** feature (tappable links opening a warmed WebView) is in design phase — see [Project → Roadmap](/torn-efficient/project/roadmap/).
 
 ---
 

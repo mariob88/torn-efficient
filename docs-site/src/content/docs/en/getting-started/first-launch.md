@@ -8,10 +8,10 @@ sidebar:
 
 ## First launch flow
 
-1. **Open the app** — you'll see the Account screen (no data yet)
-2. **Tap "Enter API Key"** — opens the key entry dialog
+1. **Open the app** — you land on the Status tab; if no key is set, the Account tab shows a connect screen instead of your data
+2. **Go to the Account tab** (bottom-right) — it shows an **API key** field and a connect button
 3. **Paste your Torn API key** — get it from [Torn Preferences → API](https://www.torn.com/preferences.php#tab=api)
-4. **Tap "Save"** — the app validates the key and starts initial sync
+4. **Tap "Save key"** — the app validates the key (calls `user/?selections=basic`) and starts the initial sync
 
 ## Getting your API key
 

@@ -42,7 +42,7 @@ The codebase is designed to be **approachable**:
 - Single module, manual DI, no Hilt/Koin
 - No Navigation-Compose graph (simple `when(selectedTab)`)
 - Explicit coroutines, no hidden magic
-- 10 test files covering the critical paths
+- 15 unit test files covering the critical paths
 
 ---
 
