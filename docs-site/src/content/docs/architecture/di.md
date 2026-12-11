@@ -19,7 +19,7 @@ flowchart TD
 ```
 
 - **One instance per process.** `init()` is double-checked and idempotent; `get()` throws a clear error if called before init. It is created by `TornApp` and reachable from every ViewModel and the WorkManager worker via `ServiceContainer.get()`.
-- **A single app-scoped coroutine scope** lives here: `CoroutineScope(SupervisorJob() + Dispatchers.IO)`. All background work (the rate governor, API calls) runs on it. ViewModels use their own `viewModelScope`; only this container owns the application-lifetime scope. See [Threading](/torn-efficient/threading/).
+- **A single app-scoped coroutine scope** lives here: `CoroutineScope(SupervisorJob() + Dispatchers.IO)`. All background work (the rate governor, API calls) runs on it. ViewModels use their own `viewModelScope`; only this container owns the application-lifetime scope. See [Threading](/torn-efficient/architecture/threading/).
 
 ## How to add a repository
 
@@ -38,5 +38,5 @@ The same pattern applies to anything long-lived (a scheduler, a timer service, a
 
 **Related**
 - [Architecture → Module map](/torn-efficient/architecture/module-map/)
-- [Architecture → Threading](/torn-efficient/threading/)
+- [Architecture → Threading](/torn-efficient/architecture/threading/)
 - [ADR-003 · Manual dependency injection](/torn-efficient/project/decisions/adr-003-manual-di/)
