@@ -14,16 +14,16 @@ torn-efficient es una **aplicación Android no oficial** para el RPG de navegado
 - **Cache-friendly**: Planificación inteligente de actualizaciones que respeta los límites de tasa de Torn (15 llamadas/min) y prioriza datos frescos.
 - **100% Kotlin + Compose**: Construida con Material 3 y Jetpack Compose, sin layouts XML.
 - **Sin backend**: Tu clave API nunca sale de tu dispositivo. Almacenada de forma segura usando `EncryptedSharedPreferences` respaldado por Android Keystore.
-- **Ligera**: ~73 archivos Kotlin, módulo Gradle único, minSdk 24.
+- **Ligera**: 74 archivos Kotlin, módulo Gradle único, minSdk 24.
 
 ## Qué puedes hacer
 
-- Ver el **estado** de tu personaje (vitales, stats de batalla, hospital/cárcel, cooldowns)
+- Ver el **estado** de tu personaje (vitales, estadísticas de combate, hospital/cárcel, tiempos de espera)
 - Explorar **ventanas de guerra de facción** con barras de puntuación en vivo y seguimiento de cadena
 - Leer **eventos y foros** con pestañas de categoría y lector de hilos
 - Gestionar **objetivos de cadena** con orden persistente
 - Configurar **notificaciones** para energía, nervio y viajes
-- Alternar **animaciones** y tema claro/oscuro
+- Seguir el **tema claro/oscuro del sistema** (la app aún no tiene un interruptor de apariencia en la propia app)
 
 ## Qué NO es
 
@@ -34,7 +34,7 @@ torn-efficient es una **aplicación Android no oficial** para el RPG de navegado
 
 ## Estado
 
-**v0 — núcleo estable**. Las cuatro pestañas principales (Estado, Facción, Eventos, Cadena) son funcionales para uso de solo lectura. **La pantalla de Cadena se está rediseñando** — la implementación actual es un trabajo en progreso. La función de **acciones / navegador bajo demanda** (enlaces pulsables que abren un WebView precalentado) está en fase de diseño — ver [Proyecto → Acciones y navegador (borrador)](/torn-efficient/es/project/actions-browser-draft/).
+**v0 — núcleo estable**. Las cuatro pestañas principales (Estado, Social, Cadena, Cuenta) son funcionales para uso de solo lectura. **Cadena se está rediseñando** — la implementación actual es un trabajo en progreso. La función de **acciones / navegador bajo demanda** (enlaces pulsables que abren un WebView precalentado) está en fase de diseño — ver [Proyecto → Hoja de ruta](/torn-efficient/es/project/roadmap/).
 
 ---
 

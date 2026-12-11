@@ -1,0 +1,37 @@
+---
+title: 'Apariencia y temas'
+description: 'Cómo torn-efficient gestiona el modo oscuro/claro, la paleta fija de Torn y el comportamiento de las animaciones.'
+sidebar:
+  label: 'Apariencia y temas'
+  order: 6
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import lightShot from '../../../../assets/screenshots/appearance-light.webp';
+import darkShot from '../../../../assets/screenshots/appearance-dark.webp';
+
+torn-efficient incluye una **paleta de colores fija de Torn** y no usa los colores dinámicos de Android (Material You), por lo que se ve consistente en todos los dispositivos. No hay ninguna pantalla de configuración dentro de la app — la apariencia la controlan las configuraciones del sistema de Android.
+
+## Modo claro y oscuro
+
+La app **sigue automáticamente el tema del sistema**. Cambiar Android entre modo claro y oscuro cambia toda la app; no hay ningún interruptor de "tema" separado dentro de torn-efficient.
+
+<Screenshot src={lightShot} alt="La pestaña Estado en modo claro con fondo blanco, tarjetas claras y las mismas barras de vitales ámbar/morada/verde/rosa" caption="Modo claro — la app sigue a Android cuando el tema del sistema es claro." />
+<Screenshot src={darkShot} alt="La pestaña Estado en modo oscuro con fondo casi negro, tarjetas oscuras y las mismas barras de vitales de colores" caption="Modo oscuro — la app sigue a Android cuando el tema del sistema es oscuro." />
+
+Ambos modos usan los mismos colores de acento para las barras de vitales (energía ámbar, nervio morado, salud verde, felicidad rosa) y el granate de la facción, por lo que tus datos se leen igual en cualquiera de ellos.
+
+## Animaciones
+
+Los toques animados — el deslizamiento de las tarjetas de un vistazo, el brillo de la barra de puntuación de la guerra de facción y otras transiciones — respetan la **escala de duración del Animator del sistema**. Si desactivas las animaciones en Android (*Ajustes → Accesibilidad → Eliminar animaciones*, o vía opciones de desarrollador), torn-efficient renderiza esos elementos de forma estática (p. ej. una barra sólida en lugar de una con brillo). No hay ningún interruptor de animaciones separado dentro de la app.
+
+## Lo que no puedes configurar
+
+Como la paleta es fija y no hay pantalla de configuración, no puedes cambiar los colores de acento, el tamaño de fuente o la densidad desde dentro de la app — eso sigue a tu dispositivo. Si quieres un aspecto diferente, ajusta el tema, el modo oscuro y las configuraciones de accesibilidad de Android.
+
+---
+
+**Relacionado**
+- [Pestaña Estado](/torn-efficient/es/user-guide/status-tab/)
+- [Tarjetas de un vistazo](/torn-efficient/es/user-guide/at-a-glance-cards/)

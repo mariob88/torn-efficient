@@ -1,0 +1,54 @@
+---
+title: 'Ventana de guerra de facción'
+description: 'La ventana flotante de guerra de facción abierta desde la tarjeta de Facción: barras de puntuación, cadenas, miembros y exploración de jugadores.'
+sidebar:
+  label: 'Ventana de guerra de facción'
+  order: 2
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import factionWar from '../../../../assets/screenshots/faction-war.webp';
+
+La **ventana de guerra de facción** es un panel flotante grande que se abre al pulsar la [tarjeta de un vistazo de Facción](/torn-efficient/es/user-guide/at-a-glance-cards/#faction). Solo se compone mientras está abierta, por lo que no cuesta nada cuando está cerrada. Pulsa fuera de ella (o en el ✕) para descartarla.
+
+<Screenshot src={factionWar} alt="Ventana de guerra de facción de Reprisal mostrando la cabecera con objetivo y reglas, un banner rojo de que la guerra clasificatoria empieza en 1d 4h, un panel Nuestra cadena en 0 con mejor 1.406, y una columna desplazable de miembros con puntos de estado, niveles, posiciones y horas de última acción" caption="La ventana de guerra de facción antes de que empiece la guerra: cabecera, banner de guerra programada, tu cadena y la lista de miembros." />
+
+## Cabecera
+
+- Etiqueta **"FACTION WAR"** (o "FACTION" cuando no tienes ninguna guerra activa).
+- **Nombre de la facción** + etiqueta · oponente — p. ej. "Reprisal [RPSL] · vs THE BLOODSHED".
+- **Línea de reglas** — el objetivo de la guerra y los modificadores, p. ej. "Target 3,100 · Tag of War · Solo sartenes · Requisito de puntuación reducido un 50%". Muestra "No hay ninguna guerra clasificatoria activa" cuando está inactiva.
+- **Actualizar** (flecha circular) — vuelve a obtener el detalle de la guerra; **✕** cierra la ventana.
+
+## Banner programado
+
+Cuando una guerra clasificatoria está programada pero aún no en curso, un banner rojo dice *"La guerra clasificatoria contra THE BLOODSHED empieza en 1d 4h"*. Mientras la guerra está realmente en curso, este banner se sustituye por las barras de puntuación en vivo de abajo.
+
+## Barras de puntuación (mientras está en curso)
+
+Dos barras horizontales — tu facción (**nuestra**, color de la facción) y el **enemigo** (roja) — cada una mostrando la puntuación actual, el objetivo ("de N") y un porcentaje. Un brillo cíclico barre la barra hasta que alcanza el objetivo; al completarse se lee "Objetivo alcanzado". El brillo se suprime cuando las animaciones están desactivadas en los ajustes de Android.
+
+## Cadenas
+
+- **Mientras está en curso:** dos paneles lado a lado, **Nuestra cadena** y **Cadena enemiga**. Cada uno muestra el número de cadena actual, la mejor cadena alcanzada, una pista de progreso (cadena / máximo), un chip opcional de modificador (p. ej. ×1,5) y una cuenta atrás de "se rompe en …" para cuando la cadena caduca.
+- **Antes/después de una guerra:** un único panel **Nuestra cadena** con los mismos campos.
+
+## Columnas de miembros
+
+La mitad inferior lista los miembros, ordenados por estado:
+
+- **Mientras está en curso:** dos columnas — tu facción a la izquierda y el enemigo a la derecha (la columna del enemigo muestra "Enemigo no disponible" + Reintentar si no se puede cargar).
+- **En otro caso:** una única columna para tu propia facción.
+
+Cada fila tiene un **punto de estado** de color (en línea, inactivo, hospital, cárcel, viajando), el nombre del miembro y una segunda línea con nivel/posición y hora de la última acción. Aparecen insignias donde corresponda: un icono de corazón para miembros **revivibles** y una píldora "ED" para **alta anticipada**.
+
+## Explorador de jugadores
+
+Al pulsar cualquier miembro se abre un pequeño diálogo de **explorador de jugadores** sobre la ventana: nombre, rango/título, nivel, estado en vivo, días en la facción, edad, si es revivible, vida (actual/máximo), premios y recuentos de amigos/enemigos. Se carga al instante desde los datos de guerra cacheados y luego se enriquece con una obtención del perfil (se muestra una barra de progreso mientras está en curso).
+
+---
+
+**Relacionado**
+- [Tarjetas de un vistazo](/torn-efficient/es/user-guide/at-a-glance-cards/#faction)
+- [Pestaña Estado](/torn-efficient/es/user-guide/status-tab/)

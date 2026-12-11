@@ -1,0 +1,106 @@
+---
+title: 'Mapa de módulos'
+description: 'Mapa archivo por archivo del árbol de fuentes Kotlin con un propósito de una línea para cada paquete y archivo.'
+sidebar:
+  label: 'Mapa de módulos'
+  order: 2
+---
+
+La app es un único módulo Gradle (`app/`) con todo el Kotlin bajo `app/src/main/kotlin/com/torn/efficient/`. El layout es por responsabilidad, no por feature: la infraestructura compartida vive en `core/*`, la lógica de cada pantalla en `feature/*`, y el shell más la UI compartida en `ui/*`.
+
+> Una versión generada por máquina y siempre actualizada de este mapa (paquete + declaraciones de nivel superior por archivo) se mantiene en [Mapa de código](/torn-efficient/es/reference/code-map/) — refrescala con `npm run gen:code-map`. Esta página explica *por qué* existe cada paquete; el mapa de código lista *qué contiene*.
+
+## Entrada y shell
+
+| Archivo | Propósito |
+|------|---------|
+| `MainActivity.kt` | Actividad delgada; aloja el tema y `AppRoot`. Sin lógica. |
+| `TornApp.kt` | Composable raíz: aplica el tema, construye el `ServiceContainer`, lanza `AppRoot`. |
+| `ui/AppRoot.kt` | El shell — un enum `Tab` (STATUS / SOCIAL / CHAIN / ACCOUNT), un `Scaffold` con barra superior + `NavigationBar` inferior, y un simple `when(selectedTab)` para cambiar de pantalla. Sin librería de navegación. |
+
+## `core/api` — la capa de red
+
+| Archivo | Propósito |
+|------|---------|
+| `TornApi.kt` | La única interfaz de superficie API usada por los repositorios. |
+| `TornApiV2.kt` | Implementación de los endpoints del juego (estado, guerra, perfil, educación, eventos, validación de clave). |
+| `TornHttp.kt` | Fábrica reforzada de cliente Ktor — User-Agent, timeouts, `expectSuccess = false`. |
+| `TornRequester.kt` | Ruta de petición compartida: cabecera de autenticación, transporte, detección/análisis de errores. Mapea HTTP 429 → `RateLimitException`. |
+| `TornUrl.kt` | Construcción centralizada de URLs + `redact()` para que la clave API nunca filtre a logs o excepciones. |
+| `TornJson.kt` | Configuración tolerante de kotlinx.serialization (se toleran campos desconocidos). |
+| `RateGovernor.kt` | Cola de prioridades + coalescencia de peticiones en vuelo + regulación por token-bucket (~15 llamadas/min). |
+| `ApiException.kt` | Jerarquía sellada de errores (`InvalidKeyException`, `RateLimitException`, …). |
+| `TornApiErrors.kt` | Mapea los códigos de error del cuerpo API a las excepciones selladas. |
+| `ErrorMessages.kt` | Cadenas de error de UI centralizadas y seguras — sin filtrado de detalle interno. |
+| `ForumApi.kt` / `ForumApiV2.kt` | Interfaz de la API de foros + mapeador HTTP→DTO (categorías, hilos, publicaciones, feed). |
+| `model/Models.kt`, `model/ForumModels.kt` | DTOs de la API. |
+| `model/WarMappers.kt` | Mapeo puro DTO→dominio para la guerra de facción (pruebas unitarias posibles). |
+
+## `core/data` — persistencia y repositorios
+
+| Archivo | Propósito |
+|------|---------|
+| `db/TornDatabase.kt` | La base de datos Room (v4) y sus DAOs. Usa `fallbackToDestructiveMigration()`. |
+| `db/Entities.kt`, `EventEntity.kt`, `ChainEntities.kt` + DAOs | Entidades Room para estado, eventos y cadena. |
+| `mapper/Mappers.kt` | Mapeadores entidad ↔ dominio; columnas complejas codificadas en JSON, valores corruptos degradan a vacío. |
+| `prefs/SettingsRepository.kt` | Ajustes no secretos (banderas de validez de clave). |
+| `prefs/SecureKeyStore.kt` | La clave API en EncryptedSharedPreferences con un respaldo en memoria. |
+| `LocalDataPurger.kt` | Borra todos los datos del jugador en caché al eliminar la clave/desconectar. |
+| `repo/StatusRepository.kt` | Estado cache-first; una llamada combinada `user` + enriquecimiento a mejor esfuerzo. |
+| `repo/EventsRepository.kt` | Deltas de eventos basados en cursor con deduplicación por upsert. |
+| `repo/FactionWarRepository.kt` | Solo en memoria mientras la ventana de guerra está abierta (no se persiste). |
+| `repo/ChainRepository.kt` | Objetivos/posición de cadena puramente locales. |
+| `repo/ForumRepository.kt` | Delega a la API de foros; la caché queda aplazada. |
+
+## `core/model` — dominio y reglas del juego sin Android
+
+| Archivo | Propósito |
+|------|---------|
+| `Models.kt`, `Forum.kt`, `WarDetail.kt` | Tipos de dominio (sin imports de Android → pruebas unitarias posibles). |
+| `GameRules.kt` | Límites/regeneración de respaldo usados solo cuando la API omite una barra. |
+| `WarRules.kt` | Ayudas puras de guerra de facción (ordenación, fracción de puntuación, recuentos en línea). |
+| `Detention.kt` | Clasificación por palabras clave de hospital/cárcel desde la cadena de estado. |
+
+## `core/notif` y `core/timer` — trabajo en segundo plano
+
+| Archivo | Propósito |
+|------|---------|
+| `RefreshScheduler.kt` | WorkManager: red de seguridad periódica cada 15 min + refresco inmediato único. |
+| `RefreshWorker.kt` | Sin efecto sin clave; si no, refrescar estado → evaluar notificaciones → refrescar eventos. |
+| `NotificationScheduler.kt` | Notificaciones locales solo de transición desde el estado en caché (energía/nervio al máximo, viaje). |
+| `NotificationChannels.kt` | Los dos canales: `status` y `travel`. |
+| `Notifier.kt` | Constructor compartido de notificaciones con visibilidad privada + texto público de respaldo. |
+| `core/timer/TimerService.kt` | Alarmas exactas únicas `AlarmManager.setAlarmClock` para barras/viajes/tiempos de espera pulsados dos veces. |
+| `core/timer/TimerReceiver.kt` | BroadcastReceiver que publica la notificación de alarma exacta. |
+
+## `core/di`
+
+| Archivo | Propósito |
+|------|---------|
+| `ServiceContainer.kt` | DI manual — construye la BD, prefs, almacén de clave, cliente Ktor, regulador de tasa, repositorios y planificadores en un solo lugar. El único `CoroutineScope` con ámbito de app vive aquí. |
+
+## `feature/*` — un ViewModel + pantalla por feature
+
+| Paquete | Archivos | Propósito |
+|---------|-------|---------|
+| `feature/status/` | `StatusViewModel.kt`, `StatusScreen.kt`, `FactionWarWindow.kt`, `StatusCards.kt`, `BattleStatsCard.kt`, `FactionWarViewModel.kt` | La pestaña de estado: barras, tarjetas, vista rápida de detención y la ventana flotante de guerra de facción. |
+| `feature/events/` | `EventsViewModel.kt`, `EventsScreen.kt`, `EventCard.kt`, `ForumThreadCard.kt`, `ForumThreadReader.kt`, `EventFormatting.kt` | El feed de eventos + lector de hilos de foro paginado. |
+| `feature/chaining/` | `ChainViewModel.kt`, `ChainScreen.kt` | Objetivos de cadena locales y posición actual. |
+| `feature/session/` | `SessionViewModel.kt`, `SessionScreen.kt` | Añadir/eliminar/validar la clave API. |
+
+## `ui/*` — UI y tema compartidos
+
+| Archivo | Propósito |
+|------|---------|
+| `theme/Color.kt`, `Theme.kt`, `Type.kt` | La paleta de Torn, tema claro/oscuro (sigue al sistema) y escala tipográfica. |
+| `components/EmptyState.kt`, `SectionCard.kt`, `SectionHeader.kt`, `StatBar.kt` | Átomos de UI compartidos; `StatBar` impulsa los medidores animados de estado. |
+| `RememberClock.kt` | Reloj de pantalla a 1 Hz, activo solo mientras es visible. |
+| `RememberAnimationsEnabled.kt` | Lee la escala de animador del sistema para poder deshabilitar el movimiento. |
+| `Formatting.kt` | Ayudas de formato de dinero/números. |
+
+---
+
+**Relacionado**
+- [Arquitectura → Visión general](/torn-efficient/es/architecture/overview/)
+- [Referencia → Mapa de código](/torn-efficient/es/reference/code-map/)
+- [Desarrollo → Convenciones](/torn-efficient/es/development/conventions/)

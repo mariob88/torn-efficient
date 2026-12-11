@@ -1,0 +1,43 @@
+---
+title: 'Cadena'
+description: 'El rastreador local de cadenas: una lista de objetivos, un objetivo activo y un contador de posición en curso.'
+sidebar:
+  label: 'Cadena'
+  order: 4
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import chainShot from '../../../../assets/screenshots/chain.webp';
+
+La pestaña **Cadena** (tercer icono inferior) es una herramienta de seguimiento totalmente local para el "chaining" — mantener una secuencia de acciones en marcha sin romperla. Guarda todo en la base de datos local de la app y **nunca llama a la API**, por lo que no cuesta nada cuando está inactiva y funciona sin conexión.
+
+<Screenshot src={chainShot} alt="Pestaña Cadena mostrando Posición actual x1 con botones Avanzar y Reiniciar, dos objetivos (Target alpha con una nota de cadena y Target beta marcado como activo) y un formulario Nuevo objetivo con un campo de nombre, un campo opcional de notas y un botón Añadir objetivo" caption="La pestaña Cadena: el contador de posición actual, tu lista de objetivos y el formulario para añadir objetivos." />
+
+## Posición actual
+
+- **Contador** — cuántas acciones has encadenado en esta racha (p. ej. `x1`, `x2`, …).
+- **Avanzar** — incrementa el contador en uno y mueve el objetivo activo al siguiente de la lista. Desactivado hasta que tengas al menos un objetivo.
+- **Reiniciar** — pone el contador a cero cuando rompes la cadena o empiezas de nuevo.
+
+## Objetivos
+
+Tu lista ordenada de objetivos de cadena. Cada entrada tiene:
+
+- **Nombre** (obligatorio) y una línea opcional de **notas** mostrada debajo.
+- **Marcador de activo** — el objetivo actual está resaltado (p. ej. "Target beta" con "activo"). Solo un objetivo es activo a la vez; al pulsar **Marcar activo** en otro objetivo se cambia a él.
+- **Eliminar** (icono de papelera) — elimina el objetivo.
+
+El orden de la lista es el orden en que añades objetivos, y **Avanzar** recorre ese orden.
+
+## Añadir un objetivo
+
+El formulario **Nuevo objetivo** de abajo toma un **Nombre del objetivo** (obligatorio) y **Notas** opcionales. El botón **Añadir objetivo** permanece desactivado hasta que el campo de nombre tenga texto. Los nuevos objetivos se añaden al final de la lista.
+
+> Todo esto es solo tuyo y queda en tu dispositivo — no hay sincronización, compartición ni implicación de la API.
+
+---
+
+**Relacionado**
+- [Pestaña Estado](/torn-efficient/es/user-guide/status-tab/)
+- [Eventos y foros](/torn-efficient/es/user-guide/events-forums/)

@@ -1,33 +1,27 @@
 ---
-title: 'Read-only API premise (ADR-007)'
-description: v0 operates on a read-only subset of the Torn API; no write endpoints are used.
-sidebar: { order: 7, label: 'ADR-007 · Read-only API premise' }
+title: 'Premisa de API de solo lectura (ADR-007)'
+description: Por qué torn-efficient asume que la API de Torn es de solo lectura y qué eso descarta.
+sidebar: { order: 7, label: 'ADR-007 · Premisa de API de solo lectura' }
 date: 2026-11-30
 status: accepted
 ---
 
-> **Esta página no está traducida aún.**  
-> Puedes leer la versión en inglés: [ADR-007 · Read-only API premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/)
-
 ## Contexto
 
-La API de Torn expone endpoints de lectura y escritura. El propietario quiere lanzar un v0 útil sin la complejidad de la gestión de estado mutante, la idempotencia o el manejo de errores del lado del servidor.
+Toda la arquitectura se apoya en una suposición sobre la API de Torn: que es **centrada en la lectura por diseño**. Torn mantiene las operaciones de escritura fuera de la API pública (anti-automatización), así que un cliente construido sobre `api.torn.com` puede obtener estado pero no mutar el juego. Esta premisa se verificó contra la especificación OpenAPI oficial, no se asumió.
 
 ## Decisión
 
-Ratificada por el propietario el 2026-11-30:
+torn-efficient trata la API de Torn como **de solo lectura** y construye sus invariantes alrededor de eso: sin lectura de DOM, sin scraping, sin POST a torn.com, sin automatización. Cualquier capacidad que la API no pueda proporcionar en modo lectura queda fuera del alcance del núcleo nativo.
 
-- **v0 es estrictamente de solo lectura.** Solo se llaman endpoints GET.
-- No se envían peticiones POST/PUT/DELETE por la aplicación.
-- Los endpoints de escritura se investigan y documentan para un v1 futuro.
+- **Premisa verificada (OpenAPI 6.23.0):** 249 paths, **0 operaciones de escritura**. Re-verificar la versión del spec antes de confiar en este recuento — Torn puede añadir o quitar endpoints entre releases.
 
 ## Consecuencias
 
-- Cero riesgo de cambios de estado no intencionados (gastar dinero, usar objetos, atacar).
-- Modelo mental simple: la app es una "ventana" al estado del juego, no un controlador.
-- La superficie de la API es menor — solo se necesitan mocks de lectura en pruebas.
-- Diferenciación clara: v0 = leer, v1 = actuar.
+- El núcleo nativo es un cliente fino, rápido y de solo lectura; no hay backend ni forma de que la app actúe en el juego a través de la API.
+- Las acciones en juego requieren el navegador bajo demanda de v1 (una funcionalidad aparte), no la API — así que nunca forman parte del núcleo de solo lectura.
+- "Sin automatización / sin lectura de DOM" es un límite duro, no una preferencia; está listado como *nunca* en la Hoja de ruta.
 
 ## Referencias
 
-`core/api/TornApi.kt`, `core/api/endpoints/`, Hoja de ruta y alcance.
+`core/api/TornApiV2.kt`, `core/api/RateGovernor.kt`, Reglas de rendimiento, Hoja de ruta y alcance.

@@ -1,31 +1,25 @@
 ---
-title: 'Destructive Room migrations (ADR-005)'
-description: Allow destructive migrations for Room database in v0 to avoid migration complexity.
-sidebar: { order: 5, label: 'ADR-005 · Destructive Room migrations' }
+title: 'Migraciones destructivas de Room (ADR-005)'
+description: Por qué v0 borra la base de datos local al cambiar el esquema en lugar de migrar fila a fila.
+sidebar: { order: 5, label: 'ADR-005 · Migraciones destructivas de Room' }
 date: 2026-11-30
 status: accepted
 ---
 
-> **Esta página no está traducida aún.**  
-> Puedes leer la versión en inglés: [ADR-005 · Destructive Room migrations](/torn-efficient/project/decisions/adr-005-destructive-room-migrations/)
-
 ## Contexto
 
-El esquema de Room evoluciona a medida que se añaden características. Escribir migraciones manuales para cada cambio de esquema es propenso a errores y consume tiempo.
+La app cachea datos de Torn en una única base de datos Room (`torn.db`). Al principio se espera que el esquema cambie a menudo a medida que llegan características. Escribir y probar objetos `Migration` fila a fila para cada subida añadiría trabajo antes de que el modelo de datos sea estable, y los datos cacheados son descartables — pueden volver a obtenerse de la API.
 
 ## Decisión
 
-Ratificada por el propietario el 2026-11-30:
-
-- **Migraciones destructivas permitidas en v0.** `fallbackToDestructiveMigration()` en el builder de Room.
-- La base de datos se borra y se recrea en cambios de esquema; los datos se vuelven a sincronizar desde la API.
+El builder de Room usa **`fallbackToDestructiveMigration()`** incondicionalmente: ante cualquier cambio de versión de esquema sin migración explícita, Room descarta y recrea las tablas en lugar de crashear.
 
 ## Consecuencias
 
-- Desarrollo de esquema sin fricción — sin archivos de migración, sin coincidencia de esquema en tiempo de ejecución.
-- Los usuarios pierden datos cachés locales en actualizaciones de esquema; se recuperan automáticamente en la siguiente sincronización (v0 es de solo lectura, sin datos generados por el usuario).
-- No apto para post-v0 cuando existan datos de usuario (preferencias, borradores, acciones offline).
+- La evolución del esquema en v0 es barata y segura — una mala migración no puede bloquear el arranque.
+- Contrapartida: una actualización de la app puede borrar los datos cacheados de estado/eventos/cadena, lo que el usuario ve como una pantalla vacía que se rellena en el siguiente refresco. Esto está documentado como limitación conocida (ver FAQ "por qué desapareció mi caché tras una actualización").
+- Si algún día los datos llegan a merecer la pena conservarlos, este ADR queda superado por uno nuevo que introduzca migraciones reales.
 
 ## Referencias
 
-`core/data/TornDatabase.kt`, `core/sync/SyncWorker.kt`.
+`core/data/db/TornDatabase.kt`.

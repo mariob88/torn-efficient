@@ -27,7 +27,7 @@ torn-efficient se construyó para ser el **compañero nativo** que esperarías:
 | **Consciente de batería** | WorkManager fijo 15-min + one-shot al volver; sin polling |
 | **Seguro por defecto** | API key en `EncryptedSharedPreferences` + Keystore, fallback auto-reparable |
 | **Sensación nativa** | Material 3, animaciones Compose, hápticos, pull-to-refresh |
-| **Premisa de solo lectura** | [ADR: Read-only API](/torn-efficient/es/project/decisions/#read-only-api-premise) — la app enlaza, nunca actúa |
+| **Premisa de solo lectura** | [ADR-007 · API de solo lectura](/torn-efficient/es/project/decisions/adr-007-read-only-api-premise/) — la app enlaza, nunca actúa |
 
 ## Qué decidimos NO hacer
 
@@ -42,7 +42,7 @@ La base de código está diseñada para ser **accesible**:
 - Módulo único, DI manual, sin Hilt/Koin
 - Sin grafo Navigation-Compose (`when(selectedTab)` simple)
 - Corrutinas explícitas, sin magia oculta
-- 10 archivos de prueba cubriendo rutas críticas
+- 15 archivos de pruebas unitarias cubriendo las rutas críticas
 
 ---
 
