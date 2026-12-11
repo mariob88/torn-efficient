@@ -1,11 +1,25 @@
 # torn-efficient
 
-Private Android application (Kotlin).
+Private Android application (Kotlin) — an unofficial, offline-first companion app for the Torn browser game.
+
+**Documentation site:** <https://mariob88.github.io/torn-efficient/> (English + Spanish) — full user guide, architecture, reference and development docs. That site is the source of truth; this file only points at it.
+
+## Quick links
+
+| Topic | Where |
+|---|---|
+| User guide (EN / ES) | [Getting started](https://mariob88.github.io/torn-efficient/getting-started/requirements/) · [Guía de usuario](https://mariob88.github.io/torn-efficient/es/getting-started/requirements/) |
+| Architecture & invariants | [Architecture overview](https://mariob88.github.io/torn-efficient/architecture/overview/) |
+| Code reference (generated code map, endpoints, game rules) | [Reference section](https://mariob88.github.io/torn-efficient/reference/code-map/) |
+| Roadmap & scope / Decisions (ADR) | [Roadmap](https://mariob88.github.io/torn-efficient/project/roadmap/) · [Decisions](https://mariob88.github.io/torn-efficient/project/decisions/) |
+| Contributing (git flow, commits & PRs, checklist, agent rules) | [Contributing section](https://mariob88.github.io/torn-efficient/contributing/git-flow/) |
+| FAQ / Changelog | [FAQ](https://mariob88.github.io/torn-efficient/project/faq/) · [Changelog](https://mariob88.github.io/torn-efficient/project/changelog/) |
 
 ## Requirements
 - JDK 17
 - Android SDK (either set `ANDROID_HOME`, or a `local.properties` with `sdk.dir`)
 - The Gradle wrapper is committed — just use `./gradlew`
+- Node.js + npm for the docs site (`docs-site/`)
 
 ## Build
 ```bash
@@ -20,64 +34,40 @@ Release signing credentials are never committed; see
 `assembleRelease` produces an unsigned APK, and the Release workflow refuses to
 ship an unsigned or debug-signed build.
 
+Docs site: `cd docs-site && npm ci && npm run check` (see [Contributing → Docs contribution](https://mariob88.github.io/torn-efficient/contributing/docs-contribution/)).
+
 ## Contributing setup
 ```bash
 git clone <repo> && cd torn-efficient
 git config core.hooksPath hooks   # enables the "no direct push" guard
 ```
 
-## Project docs
-- **Documentation site** (Astro + Starlight, in `docs-site/`): <https://mariob88.github.io/torn-efficient/> — full user guide, architecture, reference and development docs in English and Spanish
-  - [Project → Roadmap & scope](https://mariob88.github.io/torn-efficient/project/roadmap/) — shipped / next / never
-  - [Project → Decisions (ADR)](https://mariob88.github.io/torn-efficient/project/decisions/) — dated, immutable decision records
+Full contributing rules: [AGENTS.md](AGENTS.md) (read this first — it is shared with AI agents) and the [Contributing section of the docs site](https://mariob88.github.io/torn-efficient/contributing/git-flow/).
+
+## Repo-ops docs (kept in-repo, not on the site)
 - [docs/performance-pitfalls.md](docs/performance-pitfalls.md) — **read before implementing any feature** (anti-patterns learned from Torn PDA)
 - [docs/gitflow.md](docs/gitflow.md) — branching workflow
 - [docs/release-signing.md](docs/release-signing.md) — release keystore, secrets, and signature verification
 - [docs/supply-chain.md](docs/supply-chain.md) — wrapper checksum, pinned Actions, CI permissions, secret scanning
 - [security.md](security.md) — static security assessment, findings, and remediation roadmap
 
-## Architecture (v0 — native read-only core)
-Offline-first, Jetpack Compose, **zero WebView**. The UI renders instantly from a
-single Room cache; the network refreshes it in the background (stale-while-revalidate).
-
+## Repository map
 ```
-app/src/main/kotlin/com/torn/efficient/
-  TornApp.kt                 Application: DI init, notification channels, periodic refresh
-  MainActivity.kt            Compose host (ComponentActivity)
-  core/
-    api/                     TornApi (v1 multi-select), RateGovernor, lenient models
-    data/                    Room (status/events/chain), repositories, secure key store
-    model/                   UI domain models + GameRules (regen constants)
-    notif/                   Local notifications + WorkManager refresh
-    timer/                   Double-tap phone timers (exact AlarmManager alarms)
-    di/                      ServiceContainer (manual DI, no Hilt)
-  feature/
-    status/                  Live status: animated bars, sliding job/travel/cooldown/
-                             faction/bank cards, floating faction-war window, battle stats
-    events/                  Formatted event feed: category cards, day grouping, slide/fade animations, cursor deltas
-    chaining/                Chaining targets + live chain counter (P1)
-    session/                 API key entry + validation (Android Keystore-backed, self-healing)
-  ui/                        Theme (dark mode day one), shared components, tab shell
+.
+├── app/                    # the Android app (Kotlin, Jetpack Compose)
+├── docs-site/              # documentation site (Astro + Starlight → GitHub Pages)
+│   ├── src/content/docs/   #   EN pages (root locale)
+│   │   └── es/             #   ES pages
+│   └── scripts/            #   code-map generator, path/link checks
+├── docs/                   # repo-ops Markdown (git flow, signing, supply chain…)
+├── hooks/                  # pre-push guard (no direct push to main/develop)
+├── .github/workflows/      # ci.yml, docs.yml, release.yml, push-guard.yml
+├── AGENTS.md               # contributor & agent rules (this repo's constitution)
+└── README.md               # this file — pointer + quick links
 ```
-
-**API key storage:** `EncryptedSharedPreferences` with an Android Keystore master key.
-The prefs file is excluded from Auto Backup and device transfer (its ciphertext is
-useless without the Keystore key). If the Keystore key no longer matches the stored
-data — an OS update, a restore, or a ROM whose Keystore is unusable — the stale file
-and key alias are discarded and recreated instead of crashing at launch; when the
-Keystore cannot work at all, the key is kept in memory for the session and the UI says so.
-
-**Rules honoured** (see `docs/performance-pitfalls.md`): one API client with
-priority + in-flight coalescing + batching; a client-side rate governor; event-driven
-refresh (no 1s loops — only a local display clock for countdowns); single Room store;
-hand-picked endpoint models (lenient decode); short dependency list (each addition is
-justified in the PR).
-
-**Status:** v0 feature set implemented (P0 + chaining + hospital/jail quick view).
-v1 (on-demand in-app browser + scoped userscript runtime) and v2 (actions) are later.
 
 ## Repository
 - **Branching:** git flow — see [docs/gitflow.md](docs/gitflow.md)
 - **Changes:** only through pull requests. Enforced by `hooks/pre-push` + the CI `Push guard` workflow (GitHub Free cannot require PRs on private repos, so this is the best-effort guard set)
 - **Contributor/agent guidelines:** [AGENTS.md](AGENTS.md)
-- **CI:** [.github/workflows/ci.yml](.github/workflows/ci.yml) (build gate) and [.github/workflows/push-guard.yml](.github/workflows/push-guard.yml) (direct-push guard)
+- **CI:** [.github/workflows/ci.yml](.github/workflows/ci.yml) (build gate), [.github/workflows/docs.yml](.github/workflows/docs.yml) (docs-site build + deploy), [.github/workflows/push-guard.yml](.github/workflows/push-guard.yml) (direct-push guard)
