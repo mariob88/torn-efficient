@@ -7,7 +7,7 @@ status: accepted
 ---
 
 > **Esta página no está traducida aún.**  
-> Puedes leer la versión en inglés: [ADR-003 · Manual dependency injection](/torn-efficient/en/project/decisions/adr-003-manual-di/)
+> Puedes leer la versión en inglés: [ADR-003 · Manual dependency injection](/torn-efficient/project/decisions/adr-003-manual-di/)
 
 ## Contexto
 

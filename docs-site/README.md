@@ -49,7 +49,7 @@ docs-site/
 │   ├── content.config.ts     # Starlight docs schema + i18n
 │   ├── content/
 │   │   ├── docs/
-│   │   │   ├── en/...        # English pages (30+)
+│   │   │   ├── ...           # English pages, served at the site root (30+)
 │   │   │   └── es/...        # Spanish pages (mirrored)
 │   │   └── i18n/
 │   │       └── es.json       # Starlight UI strings in Spanish
@@ -76,7 +76,7 @@ docs-site/
 - **Site URL**: `https://mariob88.github.io`
 - **Base path**: `/torn-efficient` (required for GitHub Pages project site)
 - **Trailing slash**: `always`
-- **Locales**: `en` (default), `es`
+- **Locales**: `en` as the `root` locale (no prefix), `es` under `/es/`; legacy `/en/...` URLs redirect to their new paths
 - **Fonts**: Orbitron (display), Inter (body), JetBrains Mono (code) — self-hosted via Fontsource
 
 ## Deployment
@@ -111,7 +111,7 @@ Motion respects `prefers-reduced-motion: reduce`.
 
 ## Adding a New Page
 
-1. Create `src/content/docs/en/<section>/<slug>.md` with frontmatter
+1. Create `src/content/docs/<section>/<slug>.md` with frontmatter
 2. Add sidebar entry in `astro.config.mjs` (or use autogenerate for reference)
 3. Create Spanish mirror at `src/content/docs/es/<section>/<slug>.md`
 4. Run `npm run check` to validate

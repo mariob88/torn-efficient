@@ -7,7 +7,7 @@ status: accepted
 ---
 
 > **Esta página no está traducida aún.**  
-> Puedes leer la versión en inglés: [ADR-002 · Native core over WebView](/torn-efficient/en/project/decisions/adr-002-native-core-over-webview/)
+> Puedes leer la versión en inglés: [ADR-002 · Native core over WebView](/torn-efficient/project/decisions/adr-002-native-core-over-webview/)
 
 ## Contexto
 

@@ -7,7 +7,7 @@ status: accepted
 ---
 
 > **Esta página no está traducida aún.**  
-> Puedes leer la versión en inglés: [ADR-005 · Destructive Room migrations](/torn-efficient/en/project/decisions/adr-005-destructive-room-migrations/)
+> Puedes leer la versión en inglés: [ADR-005 · Destructive Room migrations](/torn-efficient/project/decisions/adr-005-destructive-room-migrations/)
 
 ## Contexto
 

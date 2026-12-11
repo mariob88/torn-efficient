@@ -7,7 +7,7 @@ status: accepted
 ---
 
 > **Esta página no está traducida aún.**  
-> Puedes leer la versión en inglés: [ADR-001 · v0 scope & Compose](/torn-efficient/en/project/decisions/adr-001-scope-ui-toolkit/)
+> Puedes leer la versión en inglés: [ADR-001 · v0 scope & Compose](/torn-efficient/project/decisions/adr-001-scope-ui-toolkit/)
 
 ## Contexto
 

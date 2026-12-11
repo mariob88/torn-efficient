@@ -7,7 +7,7 @@ status: accepted
 ---
 
 > **Esta página no está traducida aún.**  
-> Puedes leer la versión en inglés: [ADR-004 · Fixed refresh cadence](/torn-efficient/en/project/decisions/adr-004-fixed-refresh-cadence/)
+> Puedes leer la versión en inglés: [ADR-004 · Fixed refresh cadence](/torn-efficient/project/decisions/adr-004-fixed-refresh-cadence/)
 
 ## Contexto
 

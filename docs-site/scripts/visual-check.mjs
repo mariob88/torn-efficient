@@ -7,21 +7,21 @@ import { chromium } from 'playwright';
 
 const BASE_URL = 'http://localhost:4321';
 const PAGES_TO_CHECK = [
-  { path: '/en/', name: 'English Home' },
+  { path: '/', name: 'English Home' },
   { path: '/es/', name: 'Spanish Home' },
-  { path: '/en/getting-started/requirements/', name: 'EN Requirements' },
+  { path: '/getting-started/requirements/', name: 'EN Requirements' },
   { path: '/es/getting-started/requirements/', name: 'ES Requirements' },
-  { path: '/en/architecture/overview/', name: 'EN Architecture' },
+  { path: '/architecture/overview/', name: 'EN Architecture' },
   { path: '/es/architecture/overview/', name: 'ES Architecture' },
-  { path: '/en/reference/api-client/', name: 'EN API Client' },
+  { path: '/reference/api-client/', name: 'EN API Client' },
   { path: '/es/reference/api-client/', name: 'ES API Client' },
-  { path: '/en/project/roadmap/', name: 'EN Roadmap' },
+  { path: '/project/roadmap/', name: 'EN Roadmap' },
   { path: '/es/project/roadmap/', name: 'ES Roadmap' },
-  { path: '/en/user-guide/status-tab/', name: 'EN Status Tab' },
+  { path: '/user-guide/status-tab/', name: 'EN Status Tab' },
   { path: '/es/user-guide/status-tab/', name: 'ES Status Tab' },
-  { path: '/en/contributing/git-flow/', name: 'EN Git Flow' },
+  { path: '/contributing/git-flow/', name: 'EN Git Flow' },
   { path: '/es/contributing/git-flow/', name: 'ES Git Flow' },
-  { path: '/en/development/local-setup/', name: 'EN Local Setup' },
+  { path: '/development/local-setup/', name: 'EN Local Setup' },
   { path: '/es/development/local-setup/', name: 'ES Local Setup' },
 ];
 
@@ -52,7 +52,7 @@ async function runChecks() {
       });
 
       // 3. Check for NeonCard icons showing [object Object]
-      if (path === '/en/' || path === '/es/') {
+      if (path === '/' || path === '/es/') {
         const iconTexts = await page.$$eval('[class*="neon-card-icon"]', els =>
           els.map(el => el.textContent.trim())
         );

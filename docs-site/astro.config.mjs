@@ -1,13 +1,30 @@
 // @ts-check
+import { readdirSync } from 'node:fs';
 import { defineConfig, fontProviders } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import mermaid from 'astro-mermaid';
 
+const base = '/torn-efficient';
+const docsDir = new URL('./src/content/docs/', import.meta.url);
+
+// English used to live under `/en/`, so every legacy English URL (`/torn-efficient/en/<slug>/`)
+// needs a static redirect to its new, locale-less location (`/torn-efficient/<slug>/`).
+// Generated from the content tree to stay in sync as pages are added or renamed.
+// Redirect destinations must include the base path: Astro does not prefix it for static redirects.
+const englishRedirects = Object.fromEntries(
+	readdirSync(docsDir, { recursive: true })
+		.map((file) => String(file).replaceAll('\\', '/'))
+		.filter((file) => /\.mdx?$/.test(file) && !file.startsWith('es/') && !file.startsWith('404.'))
+		.map((file) => file.replace(/\.mdx?$/, '').replace(/(^|\/)index$/, '$1').replace(/\/$/, ''))
+		.map((slug) => [`/en/${slug}${slug ? '/' : ''}`, `${base}/${slug}${slug ? '/' : ''}`]),
+);
+
 // https://astro.build/config
 export default defineConfig({
 	site: 'https://mariob88.github.io',
-	base: '/torn-efficient',
+	base,
 	trailingSlash: 'always',
+	redirects: englishRedirects,
 	// Self-hosted fonts, preloaded from <Head /> (see src/components/Head.astro).
 	// Subsets include latin-ext so Spanish accents (á, ñ, ¿, ¡) render correctly.
 	fonts: [
@@ -44,7 +61,6 @@ export default defineConfig({
 			social: [
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/mariob88/torn-efficient' },
 			],
-			defaultLocale: 'en',
 			customCss: [
 				'./src/styles/tokens.css',
 				'./src/styles/base.css',
@@ -54,8 +70,10 @@ export default defineConfig({
 			components: {
 				Head: './src/components/Head.astro',
 			},
+			// English is the `root` locale: the landing page and docs are served
+			// directly under `/torn-efficient/`, Spanish under `/torn-efficient/es/`.
 			locales: {
-				en: {
+				root: {
 					label: 'English',
 					lang: 'en',
 				},
