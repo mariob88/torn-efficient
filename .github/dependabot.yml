@@ -3,8 +3,11 @@
 # and the trailing `# vX.Y.Z` comment when a new release is available.
 version: 2
 updates:
+  # Dependabot targets `develop` (git flow): dependency PRs must not land on
+  # `main` directly. See docs/gitflow.md.
   - package-ecosystem: "gradle"
     directory: "/"
+    target-branch: develop
     schedule:
       interval: "weekly"
       day: "monday"
@@ -29,6 +32,7 @@ updates:
 
   - package-ecosystem: "github-actions"
     directory: "/"
+    target-branch: develop
     schedule:
       interval: "weekly"
       day: "monday"
