@@ -1,13 +1,10 @@
 ---
-title: 'v0 scope & Jetpack Compose (ADR-001)'
-description: Owner-ratified v0 feature scope and the decision to build the UI in Jetpack Compose.
-sidebar: { order: 1, label: 'ADR-001 · v0 scope & Jetpack Compose' }
+title: 'Alcance v0 y Jetpack Compose (ADR-001)'
+description: Alcance de características de v0 ratificado por el propietario y la decisión de construir la UI en Jetpack Compose.
+sidebar: { order: 1, label: 'ADR-001 · Alcance v0 y Jetpack Compose' }
 date: 2026-11-30
 status: accepted
 ---
-
-> **Esta página no está traducida aún.**  
-> Puedes leer la versión en inglés: [ADR-001 · v0 scope & Compose](/torn-efficient/project/decisions/adr-001-scope-ui-toolkit/)
 
 ## Contexto
 
@@ -22,7 +19,7 @@ Ratificada por el propietario el 2026-11-30:
 
 ## Consecuencias
 
-- La aplicación no tiene WebView en v0, por lo que la UI se renderiza instantáneamente desde Room y no hay coste de proceso de renderizado (ver ADR-002).
+- La aplicación no tiene WebView en absoluto en v0, por lo que la UI se renderiza instantáneamente desde Room y no hay coste de proceso de renderizado (ver ADR-002).
 - El conjunto cerrado de características mantiene pequeño el inicio, la memoria y el presupuesto de API; las nuevas características requieren una decisión explícita del propietario (Hoja de ruta y alcance).
 - Compose significa un único camino de renderizado declarativo — tema, modo oscuro y escalado de animaciones están todos controlados desde un solo lugar.
 

@@ -1,0 +1,46 @@
+---
+title: 'Cuenta'
+description: 'La pestaña Cuenta: conectar tu clave API de Torn, validarla y eliminar la clave y los datos locales.'
+sidebar:
+  label: 'Cuenta'
+  order: 7
+enUpdated: '2026-12-10'
+---
+
+La pestaña **Cuenta** (icono inferior derecho) es donde conectas tu clave API de Torn y la gestionas. Tiene dos estados: la **pantalla de conexión** (sin clave configurada) y la **vista conectada** (clave presente). No hay ninguna otra configuración en la app — todo lo demás está en la pestaña [Estado](/torn-efficient/es/user-guide/status-tab/) y debajo.
+
+## Pantalla de conexión (sin clave)
+
+Cuando no hay ninguna clave guardada, la pestaña Cuenta muestra:
+
+- **Título:** "Conecta tu cuenta de Torn".
+- **Campo de clave API** — un campo tipo contraseña donde pegas tu clave API de Torn (obtén una en [Preferencias de Torn → API](https://www.torn.com/preferences.php#tab=api)).
+- Botón **Guardar clave** — valida la clave con una única llamada ligera (`user/?selections=basic`) y, si tiene éxito, la guarda e inicia la sincronización inicial. Si la validación falla, verás un mensaje de error y no se guardará nada.
+
+## Vista conectada
+
+Con una clave válida guardada, la pestaña muestra:
+
+- **Cabecera** — "Tu clave está conectada" con una insignia **Válida** (verde) o **Inválida** (roja) que refleja el último resultado de validación.
+- **Clave enmascarada** — tu clave mostrada con sus cuatro primeros caracteres, puntos y los cuatro últimos (p. ej. `abc••••••••xyz`). La clave completa nunca se vuelve a mostrar después de guardarse.
+- Botón **Revalidar** — vuelve a comprobar la clave contra la API y actualiza la insignia de estado y la hora de "última validación".
+- Botón **Eliminar clave y datos locales** (destructivo) — abre un diálogo de confirmación ("Esto eliminará tu clave API y todos los datos de Torn guardados localmente en este dispositivo.") con **Cancelar** / **Eliminar datos**. Al confirmar se elimina la clave cifrada y se purga cada tabla cacheada localmente (estado, eventos, hilos del foro, objetivos de cadena), de modo que el siguiente arranque empieza desde la pantalla de conexión.
+- **Tarjeta de detalles de la clave** — estado de la clave, cuándo fue validada por última vez y si los datos locales han sido limpiados.
+
+## Cómo se guarda la clave
+
+Tu clave API se guarda **cifrada con el Android Keystore de tu dispositivo** (vía `EncryptedSharedPreferences`). Está:
+
+- nunca escrita en almacenamiento plano ni en logs,
+- solo enviada a `api.torn.com`,
+- y eliminada de la memoria cuando la eliminas.
+
+Eliminar la clave también limpia todo el estado de transición usado para las [notificaciones](/torn-efficient/es/user-guide/notifications/), por lo que una nueva conexión empieza limpia.
+
+> **Consejo:** si tu clave deja de validar (p. ej. tras regenerarla en Torn.com), pulsa **Revalidar** para confirmarlo, o **Eliminar clave y datos locales** y pega la clave nueva.
+
+---
+
+**Relacionado**
+- [Primer arranque y clave API](/torn-efficient/es/getting-started/first-launch/)
+- [Pestaña Estado](/torn-efficient/es/user-guide/status-tab/)

@@ -10,15 +10,18 @@ sidebar:
 
 ```
 torn-efficient/
-├── app/                    # Módulo app Android
+├── app/                    # Módulo app Android (módulo único)
 ├── docs-site/              # Documentación Astro + Starlight (este sitio)
 ├── docs/                   # Docs legados (migrando a docs-site/)
-│   ├── actions-implementation.md
+│   ├── distribution.md
 │   ├── gitflow.md
-│   └── performance-pitfalls.md
+│   ├── performance-pitfalls.md
+│   ├── release-signing.md
+│   └── supply-chain.md
 ├── hooks/                  # Git hooks (pre-push guard)
-├── gradle/                 # Gradle wrapper + catálogos de versiones
-├── .github/workflows/      # CI (ci.yml) + Deploy docs (docs.yml)
+├── gradle/                 # Gradle wrapper + catálogo de versiones (libs.versions.toml)
+├── .github/workflows/      # ci.yml, docs.yml, push-guard.yml, release.yml
+├── security.md             # Evaluación de seguridad (raíz)
 ├── AGENTS.md               # Reglas para agentes (canónico)
 ├── README.md               # Puntero a docs-site + comandos de build
 ├── build.gradle.kts        # Script build raíz
@@ -31,28 +34,32 @@ torn-efficient/
 ```
 app/src/main/
 ├── kotlin/com/torn/efficient/
+│   ├── MainActivity.kt    # ComponentActivity — edge-to-edge, raíz del contenido
+│   ├── TornApp.kt         # Subclase de Application
 │   ├── core/
-│   │   ├── api/           # Cliente Ktor, RateGovernor, TornApiService
-│   │   ├── data/          # Base de datos Room, DAOs, repositorios
+│   │   ├── api/           # Cliente Ktor (TornHttp), RateGovernor, TornApiV2, ForumApiV2
+│   │   ├── data/          # Base de datos Room, DAOs, repositorios, mappers, SecureKeyStore
 │   │   ├── di/            # ServiceContainer (DI manual)
-│   │   ├── model/         # Modelos de dominio, DTOs, mappers
-│   │   └── notif/         # WorkManager, canales, notificaciones
+│   │   ├── model/         # Modelos de dominio, DTOs, reglas de juego
+│   │   ├── notif/         # Refresco WorkManager, canales, notificaciones
+│   │   └── timer/         # Receivers de arranque/cambio de hora
 │   ├── feature/
-│   │   ├── account/       # AccountViewModel, entrada/validación clave
-│   │   ├── chain/         # ChainViewModel, objetivos, persistencia
-│   │   ├── events/        # ViewModels de eventos/foro
-│   │   ├── faction/       # ViewModel de guerra de facción
-│   │   ├── status/        # ViewModel de estado (vitales, stats)
-│   │   └── appearance/    # Ajustes de tema/animaciones
+│   │   ├── chaining/      # ChainScreen + ViewModel (objetivos, persistencia)
+│   │   ├── events/        # Pantallas de eventos/foro, cards, lector de hilos
+│   │   ├── session/       # SessionScreen + ViewModel (entrada/validación clave)
+│   │   └── status/        # Pantalla de estado, vitales, ventana de guerra de facción
 │   └── ui/
+│       ├── AppRoot.kt     # Navegación por pestañas (when(selectedTab)) — sin NavHost
+│       ├── Formatting.kt  # Helpers de formato compartidos
+│       ├── RememberAnimationsEnabled.kt / RememberClock.kt
 │       ├── theme/         # Compose Color, Type, Shape
-│       ├── AppRoot.kt     # Navegación por pestañas (when(selectedTab))
-│       ├── MainActivity.kt
-│       └── components/    # Componentes Compose compartidos
+│       └── components/    # Componentes Compose compartidos (SectionCard, StatBar…)
 ├── res/
-│   ├── values/strings.xml # Solo app_name
-│   ├── drawable/          # Iconos, launcher foreground
-│   └── xml/               # Reglas de backup, preferencias
+│   ├── values/            # strings.xml (app_name), colors.xml, themes.xml
+│   ├── values-night/      # Valores del tema oscuro
+│   ├── drawable/          # Launcher foreground + iconos
+│   ├── mipmap-*/          # Iconos del launcher
+│   └── xml/               # Reglas de backup, config de seguridad de red
 └── AndroidManifest.xml
 ```
 
@@ -61,10 +68,10 @@ app/src/main/
 | Archivo | Propósito |
 |---------|-----------|
 | `core/di/ServiceContainer.kt` | DI manual — todos los repositorios, clientes, schedulers |
-| `core/api/RateGovernor.kt` | Limitación de tasa, prioridades, coalescing, backoff |
-| `core/data/TornDatabase.kt` | Room v4, migración destructiva |
+| `core/api/RateGovernor.kt` | Limitación de tasa (15/min), prioridades, coalescing de peticiones en curso |
+| `core/data/TornDatabase.kt` | Room v4, migración destructiva al cambiar el esquema |
 | `core/notif/RefreshScheduler.kt` | WorkManager 15-min periódico + one-shot |
-| `ui/AppRoot.kt:104-112` | Selección de pestaña — sin NavHost |
+| `ui/AppRoot.kt:103-114` | Selección de pestaña — sin NavHost |
 | `feature/*/ViewModel.kt` | StateFlow + collectAsStateWithLifecycle |
 | `gradle/libs.versions.toml` | Catálogo de versiones (Kotlin, Compose, Ktor, Room, etc.) |
 
@@ -82,8 +89,9 @@ docs-site/
 │   ├── styles/              # tokens, base, landing, components
 │   └── assets/              # capturas, diagramas, logo
 ├── scripts/                 # check-doc-paths, gen-code-map, optimize-screenshots
-├── public/                  # .nojekyll, robots.txt, favicon
-└── .github/workflows/docs.yml # Deploy a GitHub Pages
+└── public/                  # robots.txt, favicon.svg
+
+# (el workflow de deploy está en la raíz del repo: .github/workflows/docs.yml)
 ```
 
 ## Archivos de configuración

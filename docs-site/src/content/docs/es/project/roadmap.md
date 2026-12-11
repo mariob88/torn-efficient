@@ -6,8 +6,6 @@ sidebar:
   order: 0
 ---
 
-> **Nota:** Esta página es un marcador de posición. Contenido completo en Fase 3.
-
 ## Hoja de ruta
 
 ### ✅ Entregado (v0)
@@ -26,7 +24,7 @@ sidebar:
 - **Navegación unidireccional** — sin lectura de DOM, sin POST a torn.com
 - **Accesibilidad** — chevron, pulsación larga, affordances de contraste
 
-*Borrador de diseño: [Proyecto → Acciones y navegador (borrador)](/torn-efficient/es/project/actions-browser-draft/)*
+*Borrador de diseño: la página de Acciones y navegador bajo demanda se publica junto con la funcionalidad de acciones (v1) — ver [Decisiones (ADR)](/torn-efficient/es/project/decisions/) para lo que ya está ratificado.*
 
 ### 🔮 Después — Runtime de userscripts
 - Ejecución JS sandboxed para scripts de usuario
@@ -45,5 +43,3 @@ sidebar:
 
 **Relacionado**
 - [Proyecto → Decisiones (ADR)](/torn-efficient/es/project/decisions/)
-- [Proyecto → Acciones y navegador (borrador)](/torn-efficient/es/project/actions-browser-draft/)
-- [Proyecto → Limitaciones conocidas](/torn-efficient/es/project/limitations/)

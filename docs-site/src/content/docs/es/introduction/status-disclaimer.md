@@ -20,7 +20,7 @@ sidebar:
 | Cadena | 🔄 Rediseño en curso |
 | Cuenta y seguridad | ✅ Completa |
 | Notificaciones | ✅ Completa |
-| Apariencia | ✅ Completa |
+| Apariencia | ✅ Sigue el tema del sistema (aún sin interruptor en la app) |
 | Acciones / navegador | 📋 Borrador de diseño |
 | Runtime de userscripts | 📋 Planificado (post-v1) |
 
@@ -46,7 +46,7 @@ sidebar:
 
 - **Issues**: [GitHub Issues](https://github.com/mariob88/torn-efficient/issues)
 - **Discusiones**: [GitHub Discussions](https://github.com/mariob88/torn-efficient/discussions)
-- **Seguridad**: Ver [SECURITY.md](../security.md) en la raíz del repositorio
+- **Seguridad**: Ver [`security.md`](https://github.com/mariob88/torn-efficient/blob/main/security.md) en la raíz del repositorio
 
 ## Licencia
 
@@ -57,5 +57,5 @@ Actualmente no hay archivo de licencia en el repositorio. El código es visible 
 **Relacionado**
 
 - [¿Qué es torn-efficient?](/torn-efficient/es/introduction/what-is-torn-efficient/)
-- [Proyecto → Limitaciones conocidas](/torn-efficient/es/project/limitations/)
-- [Arquitectura → Invariantes](/torn-efficient/es/architecture/invariants/)
+- [Proyecto → Hoja de ruta y alcance](/torn-efficient/es/project/roadmap/)
+- [Arquitectura → Visión general](/torn-efficient/es/architecture/overview/)

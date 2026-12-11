@@ -1,0 +1,53 @@
+---
+title: 'Notificaciones'
+description: 'Notificaciones locales para energía/nervio llenos y llegada de viaje — qué se dispara, cómo está controlado y privacidad en la pantalla de bloqueo.'
+sidebar:
+  label: 'Notificaciones'
+  order: 5
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import shadeShot from '../../../../assets/screenshots/notifications-shade.webp';
+
+torn-efficient publica notificaciones **locales** desde tu estado cacheado — no gasta llamadas a la API solo para notificarte, y nunca se disparan en cada actualización. Todas las alertas aparecen en el panel de notificaciones estándar de Android.
+
+<Screenshot src={shadeShot} alt="El panel de notificaciones de Android expandido, mostrando los mosaicos de ajustes rápidos y una tarjeta de notificación" caption="El panel de notificaciones de Android es donde aparecen las alertas de torn-efficient." />
+
+## Canales
+
+Dos canales de notificaciones se crean al arrancar la app, cada uno con su propio color para que los dos tipos de alerta sean distinguibles:
+
+| Canal | Color | Importancia | Usado para |
+|---------|--------|-----------|----------|
+| **Estado** | ámbar | Predeterminada | Energía llena, nervio lleno y otras alertas de estado. |
+| **Viaje** | granate | Alta | Alertas de llegada de viaje. |
+
+## Qué se dispara
+
+- **Energía llena** (Estado) — *"Tu energía está llena (N/M)."*
+- **Nervio lleno** (Estado) — *"Tu nervio está lleno (N/M)."*
+- **Llegada a `destination`** (Viaje) — *"Has aterrizado."* con un cuerpo de texto grande. Al pulsar cualquier alerta se abre la app.
+
+## Cómo está controlado
+
+Las alertas solo se disparan en una **transición**, no en cada actualización, para que no te saturen:
+
+- La energía y el nervio se disparan **una vez** cuando cruzan a "lleno" (se recuerda el valor anterior; si gastas energía y vuelve a llenarse, puede notificar de nuevo).
+- La llegada de viaje se dispara para cada marca de tiempo de llegada distinta.
+
+Si eliminas tu clave API, todo el estado de transición se limpia y las notificaciones publicadas del estado del juego se descartan, por lo que una nueva conexión empieza limpia y el panel nunca muestra los datos del jugador anterior.
+
+## Privacidad en la pantalla de bloqueo
+
+Cada alerta está marcada como **privada** y va acompañada de una versión pública genérica. En una pantalla de bloqueo no segura, la notificación solo dice **"Alerta de Torn — Desbloquea para ver"** en lugar de mostrar tus valores de energía/nervio, el destino del viaje o los temporizadores. En una pantalla de bloqueo segura, el contenido también permanece oculto.
+
+## Permiso
+
+En Android 13+ la app pide el permiso de **Notificaciones**; hasta que lo concedas, no se publican alertas. En versiones anteriores las notificaciones funcionan sin ningún aviso adicional. También puedes silenciar cualquiera de los canales desde *Ajustes → Notificaciones* en tu dispositivo.
+
+---
+
+**Relacionado**
+- [Pestaña Estado](/torn-efficient/es/user-guide/status-tab/)
+- [Tarjetas de un vistazo](/torn-efficient/es/user-guide/at-a-glance-cards/#travel)

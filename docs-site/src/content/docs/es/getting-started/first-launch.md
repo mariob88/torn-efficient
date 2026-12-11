@@ -8,10 +8,10 @@ sidebar:
 
 ## Flujo del primer arranque
 
-1. **Abre la app** — verás la pantalla de Cuenta (sin datos aún)
-2. **Pulsa "Introducir clave API"** — abre el diálogo de entrada de clave
+1. **Abre la app** — llegas a la pestaña Estado; si no hay clave configurada, la pestaña Cuenta muestra una pantalla de conexión en lugar de tus datos
+2. **Ve a la pestaña Cuenta** (abajo a la derecha) — muestra un campo de **clave API** y un botón de conexión
 3. **Pega tu clave API de Torn** — consíguela en [Preferencias de Torn → API](https://www.torn.com/preferences.php#tab=api)
-4. **Pulsa "Guardar"** — la app valida la clave y empieza la sincronización inicial
+4. **Pulsa "Guardar clave"** — la app valida la clave (llama a `user/?selections=basic`) y empieza la sincronización inicial
 
 ## Obtener tu clave API
 
@@ -44,7 +44,7 @@ Si la validación falla, verás un error. Causas comunes:
 - Error tipográfico en la clave
 - Clave revocada/regenerada en Torn
 - Sin conexión a Internet
-- Rate limited (espera un minuto)
+- Límite de tasa alcanzado (espera un minuto)
 
 ## Cerrar sesión
 
@@ -59,6 +59,6 @@ La app vuelve a la pantalla de Cuenta vacía.
 
 **Relacionado**
 
-- [Cuenta y seguridad](/torn-efficient/es/user-guide/account-security/)
+- [Cuenta y seguridad](/torn-efficient/es/user-guide/account/)
 - [Referencia → Datos y almacenamiento](/torn-efficient/es/reference/data-storage/)
 - [Arquitectura → Invariantes](/torn-efficient/es/architecture/invariants/)

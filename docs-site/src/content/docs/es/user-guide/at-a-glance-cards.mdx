@@ -1,0 +1,71 @@
+---
+title: 'Tarjetas de un vistazo'
+description: 'El mazo de tarjetas deslizables de la pestaña Estado: Viaje, Tiempos de espera, Facción, Banco de la ciudad y Trabajo.'
+sidebar:
+  label: 'Tarjetas de un vistazo'
+  order: 1
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import glanceTravel from '../../../../assets/screenshots/glance-travel.webp';
+import glanceCooldowns from '../../../../assets/screenshots/glance-cooldowns.webp';
+import glanceFaction from '../../../../assets/screenshots/glance-faction.webp';
+import glanceCityBank from '../../../../assets/screenshots/glance-city-bank.webp';
+import glanceJob from '../../../../assets/screenshots/glance-job.webp';
+
+El mazo **De un vistazo** está en la [pestaña Estado](/torn-efficient/es/user-guide/status-tab/) entre tus vitales y tus estadísticas de combate. Es un carrusel horizontal de tarjetas: desliza a izquierda/derecha, o usa las flechas ‹ › de la parte superior derecha de la sección, para pasar de una tarjeta a otra. La tarjeta activa ocupa la mayor parte del ancho; la siguiente asoma desde el borde.
+
+> **Interruptor de animaciones** — las transiciones de deslizamiento del mazo y los brillos de las barras respetan la *escala de duración del Animator* del sistema. Si tienes las animaciones desactivadas en los ajustes de Android, las tarjetas cambian al instante sin movimiento. No hay ningún interruptor de animaciones separado dentro de la app.
+
+Cada tarjeta es un resumen que se puede pulsar; al pulsarla se abre su pantalla o ventana de detalle.
+
+## Viaje
+
+<Screenshot src={glanceTravel} alt="Tarjeta de un vistazo de viaje mostrando una ruta de Abroad a Torn, un estado En vuelo con 1h 8m restantes, una barra de progreso y la hora de llegada" caption="La tarjeta de Viaje muestra tu ubicación actual o de destino, el tiempo restante en vuelo, una barra de progreso y la hora de llegada." />
+
+- **Ruta** — origen → destino (p. ej. "Abroad → Torn").
+- **Insignia de estado** — p. ej. "En vuelo · 1h 8m" mientras viajas; "Llegado" una vez que aterrizas.
+- **Barra de progreso + flecha** — qué distancia llevas del viaje, con un marcador que muestra el tiempo transcurrido.
+- **Tiempo restante / Llega** — el tiempo de viaje restante y la marca de tiempo local de llegada.
+
+## Tiempos de espera
+
+<Screenshot src={glanceCooldowns} alt="Tarjeta de un vistazo de tiempos de espera con una cara de reloj y tres filas de cuenta atrás: Drogas 4h 16m, Educación 4d 19h, Crimen organizado 6h 41m" caption="La tarjeta de Tiempos de espera lista los cooldowns activos (uso de drogas, educación, crimen organizado, …) como una cara de reloj más cuentas atrás por elemento." />
+
+Un único visual de cara de reloj resume los tiempos de espera que importan ahora mismo — **Drogas**, **Educación** y **Crimen organizado** son entradas típicas. Cada fila muestra qué está en tiempo de espera y cuánto falta para que se libere (p. ej. "4h 16m", "4d 19h"). Los tiempos de espera proceden de tu instantánea de estado, por lo que avanzan con el paso del tiempo aunque no actualices.
+
+## Facción
+
+<Screenshot src={glanceFaction} alt="Tarjeta de un vistazo de la facción Reprisal mostrando rango RPSL · Cadre, una línea de guerra clasificatoria - Tag of War, el oponente THE BLOODSHED y una cuenta atrás para el inicio" caption="La tarjeta de Facción muestra el nombre y la etiqueta de tu facción, tu posición/rango, el tipo de guerra clasificatoria, tu oponente y cuándo empieza la guerra." />
+
+- **Facción + etiqueta** — p. ej. "Reprisal", con `[RPSL]` en la fila de cabecera.
+- **Posición / rango** — p. ej. "Cadre".
+- **Tipo de guerra** — p. ej. "Guerra clasificatoria · Tag of War" (o el estado sin clasificar de tu facción).
+- **Oponente** — el nombre y la etiqueta de la facción enemiga (p. ej. "THE BLOODSHED").
+- **Empieza en / Inicio** — cuenta atrás hasta la próxima guerra clasificatoria.
+
+Al pulsar esta tarjeta se abre la completa [ventana de guerra de facción](/torn-efficient/es/user-guide/faction-war-window/) con barras de puntuación, ambas cadenas, columnas de miembros y exploración de jugadores.
+
+## Banco de la ciudad
+
+<Screenshot src={glanceCityBank} alt="Tarjeta de un vistazo del banco de la ciudad mostrando 155 millones de TC invertidos, un beneficio de 23 millones (48,5% de interés) y una fecha de vencimiento" caption="La tarjeta del Banco de la ciudad muestra cuánto has invertido en el banco de la ciudad, el beneficio y el tipo de interés, y cuándo vence." />
+
+- **Invertido** — total de TC actualmente en el banco de la ciudad.
+- **Beneficio + Interés** — beneficio acumulado y el tipo de interés actual (p. ej. "48,5%").
+- **Vence a las** — cuándo está lista la inversión para cobrarse.
+
+## Trabajo
+
+<Screenshot src={glanceJob} alt="Tarjeta de un vistazo del trabajo en el Ejército mostrando rango Coronel, puntos de trabajo 8, Resistencia 2.593, Inteligencia 2.114, Trabajo manual 4.244 y un total de 8.951" caption="La tarjeta de Trabajo muestra tu trabajo actual, su rango y el desglose de tus puntos de trabajo por atributo con un total." />
+
+- **Trabajo + rango** — p. ej. "Ejército · Coronel".
+- **Puntos de trabajo** — tu nivel general de trabajo.
+- **Desglose por atributo** — Resistencia / Inteligencia / Trabajo manual (o los atributos relevantes para tu trabajo).
+- **Total** — la suma de los puntos de trabajo.
+
+---
+
+**Relacionado**
+- [Pestaña Estado](/torn-efficient/es/user-guide/status-tab/)
+- [Ventana de guerra de facción](/torn-efficient/es/user-guide/faction-war-window/)

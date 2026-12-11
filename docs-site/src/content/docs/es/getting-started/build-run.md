@@ -30,8 +30,8 @@ adb -s 192.168.240.112:5555 shell am start -n com.torn.efficient/.MainActivity
 | `assembleRelease` | Compila APK release (requiere config de firma) |
 | `testDebugUnitTest` | Ejecuta tests JUnit (sin emulador) |
 | `lintDebug` | Ejecuta Android Lint |
-| `ktlintCheck` | Chequeo de estilo Kotlin (si configurado) |
-| `detekt` | Análisis estático (si configurado) |
+
+> El proyecto **no** configura actualmente ktlint ni detekt. El estilo se impone por revisión y el paso de lint de CI.
 
 ## Verificación de compilación (obligatoria para cambios en la app)
 
@@ -54,13 +54,18 @@ Por `AGENTS.md §3`, todo cambio en la app debe verificarse en dispositivo:
 
 ## Comandos de CI
 
-El workflow de GitHub Actions (`.github/workflows/ci.yml`) ejecuta:
+El workflow de GitHub Actions (`.github/workflows/ci.yml`) tiene dos trabajos:
+
+1. **Revisión de dependencias (SCA)** — `dependency-review-action`, falla con hallazgos de runtime de baja severidad.
+2. **Compilar y probar** — escaneo de secretos, validación del wrapper de Gradle, y luego en JDK 17:
 
 ```bash
-./gradlew testDebugUnitTest lintDebug assembleDebug
+./gradlew testDebugUnitTest --stacktrace
+./gradlew lintDebug --stacktrace
+./gradlew assembleDebug
 ```
 
-Sin emulador — tests unitarios usan `MockEngine` para Ktor y Room en memoria.
+Sin emulador — los tests unitarios usan un `MockEngine` mock de Ktor y Room en memoria.
 
 ---
 
