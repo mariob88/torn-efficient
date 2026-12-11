@@ -51,7 +51,15 @@ val hasReleaseSigning = configuredSigningValues == releaseSigningValues.size
 
 android {
     namespace = "com.torn.efficient"
-    compileSdk = 35
+    // compileSdk > targetSdk is intentional: the new dependency graph
+    // (Compose BOM 2026.12.00, okhttp 5.x via ktor) declares AAR metadata
+    // requiring SDK 37.1+; targetSdk stays at 35 so runtime behavior is
+    // unchanged. Decision recorded in PR description (AGENTS.md §4).
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.torn.efficient"
@@ -119,6 +127,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.androidx.lifecycle.runtime.ktx)
