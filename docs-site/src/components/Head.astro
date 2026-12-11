@@ -9,3 +9,11 @@ import Default from '@astrojs/starlight/components/Head.astro';
 <Font cssVariable="--font-body" preload />
 <Font cssVariable="--font-display" preload />
 <Font cssVariable="--font-mono" preload />
+<!-- Starlight only emits the SVG shortcut icon; add the full favicon set. -->
+<link rel="manifest" href="/torn-efficient/site.webmanifest" />
+<link rel="icon" type="image/png" sizes="32x32" href="/torn-efficient/favicon-32.png" />
+<link rel="icon" type="image/png" sizes="16x16" href="/torn-efficient/favicon-16.png" />
+<link rel="apple-touch-icon" href="/torn-efficient/apple-touch-icon.png" />
+<!-- Starlight emits og:title/description/url but no image; social crawlers need a PNG. -->
+<meta property="og:image" content="https://mariob88.github.io/torn-efficient/og.png" />
+<meta name="twitter:image" content="https://mariob88.github.io/torn-efficient/og.png" />
