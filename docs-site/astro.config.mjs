@@ -173,6 +173,8 @@ export default defineConfig({
 					translations: { es: 'Proyecto' },
 					items: [
 						{ label: 'Roadmap & scope', slug: 'project/roadmap', translations: { es: 'Hoja de ruta y alcance' } },
+						{ label: 'Changelog', slug: 'project/changelog', translations: { es: 'Registro de cambios' } },
+						{ label: 'FAQ & troubleshooting', slug: 'project/faq', translations: { es: 'Preguntas y solución de problemas' } },
 						{
 							label: 'Decisions (ADR)',
 							translations: { es: 'Decisiones (ADR)' },
