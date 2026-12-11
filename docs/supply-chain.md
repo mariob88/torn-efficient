@@ -36,6 +36,9 @@ Mutable tags (`@v4`) can be moved by the action owner; a SHA cannot. Dependabot
 update the SHA and the comment together. Review those PRs like any other
 dependency update.
 
+Both ecosystems target `develop` (`target-branch: develop`), so dependency PRs
+never land on `main` directly — see [git flow](./gitflow.md).
+
 ## Least-privilege CI permissions
 
 Every workflow declares a top-level `permissions:` block. The build,
