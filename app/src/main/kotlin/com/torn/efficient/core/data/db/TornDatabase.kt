@@ -109,7 +109,7 @@ abstract class TornDatabase : RoomDatabase() {
                 .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 // Destructive fallback retained for debug builds only; release
                 // builds must use the explicit migrations above.
-                .fallbackToDestructiveMigration()
+                .fallbackToDestructiveMigration(dropAllTables = true)
                 .build()
     }
 }

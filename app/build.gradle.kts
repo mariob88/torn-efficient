@@ -1,8 +1,10 @@
 import java.util.Properties
 
 plugins {
+    // AGP 9.0+ has built-in Kotlin: the org.jetbrains.kotlin.android plugin is
+    // no longer applied (it fails if it is). KGP/KSP versions are aligned by
+    // Gradle from the kotlin-serialization and compose-compiler plugins below.
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.ksp)
@@ -89,11 +91,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
-    // Force JDK 17 for the Kotlin compiler (system default may be newer)
+    // Force JDK 17 for the Kotlin compiler (system default may be newer).
+    // With built-in Kotlin, jvmTarget defaults to compileOptions.targetCompatibility.
     kotlin {
         jvmToolchain(17)
     }

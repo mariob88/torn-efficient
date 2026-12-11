@@ -91,4 +91,4 @@ sidebar:
 
 ---
 
-*Generated on 2026-12-10 from 74 Kotlin files.*
+*Generated on 2026-12-11 from 74 Kotlin files.*

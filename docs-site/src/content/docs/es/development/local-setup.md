@@ -31,10 +31,10 @@ Todas las versiones de dependencias viven en un solo lugar, `gradle/libs.version
 
 | Dependencia | Versión |
 |---|---|
-| AGP | 8.7.3 |
-| Kotlin (+ plugins serialization, compose) | 2.1.0 |
+| AGP | 9.4.1 |
+| Kotlin (+ plugins serialization, compose) | 2.5.0 |
 | Compose BOM | 2024.12.01 |
-| Room | 2.6.1 (KSP 2.1.0-1.0.29) |
+| Room | 2.8.5 (KSP 2.3.15) |
 | Ktor client | 3.0.3 |
 | kotlinx-serialization-json | 1.7.3 |
 | coroutines | 1.9.0 |
