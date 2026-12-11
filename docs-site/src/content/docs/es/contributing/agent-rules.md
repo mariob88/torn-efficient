@@ -26,7 +26,7 @@ Este repositorio se trabaja con agentes de codificación de IA además de humano
 ### Restricciones de la app
 - **Solo Kotlin** para código nuevo; nada de Java.
 - Mantener la app fluida y ligera: sin nuevas dependencias, plugins o frameworks sin justificación en la descripción de la PR.
-- `minSdk = 24`, `targetSdk = 35`, `compileSdk = 35` — sin subir SDK ni toolchain sin una decisión explícita registrada en la PR.
+- `minSdk = 24`, `targetSdk = 35`, `compileSdk = 37.2` — sin subir SDK ni toolchain sin una decisión explícita registrada en la PR.
 - Sin secretos, tokens o keystores en el repo.
 
 ### Documentación
