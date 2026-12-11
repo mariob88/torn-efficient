@@ -4,6 +4,7 @@
 /.idea
 .DS_Store
 /build
+build/
 /captures
 .externalNativeBuild
 .cxx
@@ -13,6 +14,16 @@
 *.keystore
 *.jks
 
+# SEC-05: release signing credentials (keystore path + passwords)
+keystore.properties
+
 # Signing (never commit credentials)
 /release
 /debug
+
+# Docs site
+docs-site/node_modules/
+docs-site/dist/
+docs-site/.astro/
+docs-site/.vercel/
+docs-site/*.log

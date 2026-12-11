@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The API key lives in an EncryptedSharedPreferences file whose master key is
+  generated in the Android Keystore and never leaves the device. Restoring the
+  ciphertext on another install (or after a wipe) leaves it undecryptable, so
+  it must not be backed up. See SecureKeyStore.
+-->
+<full-backup-content>
+    <exclude domain="sharedpref" path="torn_secure_prefs.xml" />
+</full-backup-content>

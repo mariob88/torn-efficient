@@ -1,0 +1,105 @@
+package com.torn.efficient.core.di
+
+import android.content.Context
+import com.torn.efficient.core.api.RateGovernor
+import com.torn.efficient.core.api.TornApi
+import com.torn.efficient.core.api.TornApiV2
+import com.torn.efficient.core.api.TornHttp
+import com.torn.efficient.core.data.LocalDataPurger
+import com.torn.efficient.core.data.db.TornDatabase
+import com.torn.efficient.core.data.prefs.SettingsRepository
+import com.torn.efficient.core.data.repo.ChainRepository
+import com.torn.efficient.core.data.repo.EventsRepository
+import com.torn.efficient.core.data.repo.FactionWarRepository
+import com.torn.efficient.core.data.repo.ForumRepository
+import com.torn.efficient.core.data.repo.StatusRepository
+import com.torn.efficient.core.notif.NotificationScheduler
+import com.torn.efficient.core.notif.RefreshScheduler
+import com.torn.efficient.core.timer.TimerService
+import io.ktor.client.HttpClient
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+
+/**
+ * Manual dependency injection (no DI framework in v0 — keeps the dependency list short).
+ * One instance per process, created by [com.torn.efficient.TornApp] and reachable
+ * from ViewModels and the WorkManager worker via [get].
+ */
+class ServiceContainer(context: Context) {
+
+    private val appContext: Context = context.applicationContext
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val database: TornDatabase = TornDatabase.build(appContext)
+
+    private val governor: RateGovernor = RateGovernor(
+        callsPerMinute = RateGovernor.DEFAULT_CALLS_PER_MINUTE,
+        scope = appScope,
+    ).also { it.start() }
+
+    /** SEC-07: one hardened client shared by status and forum traffic. */
+    private val httpClient: HttpClient = TornHttp.client()
+
+    private val api: TornApi = TornApiV2(
+        keyProvider = { settings.apiKey() },
+        governor = governor,
+        scope = appScope,
+        client = httpClient,
+    )
+
+    private val settings: SettingsRepository = SettingsRepository(appContext, api)
+
+    private val statusRepository = StatusRepository(api, database.statusDao())
+    private val factionWarRepository = FactionWarRepository(api, statusRepository)
+    private val eventsRepository = EventsRepository(api, database.eventDao())
+    private val chainRepository = ChainRepository(database.chainDao())
+    private val forumRepository = ForumRepository.create(
+        keyProvider = { settings.apiKey() },
+        defaultClient = { httpClient },
+    )
+
+    private val notificationScheduler = NotificationScheduler(appContext)
+
+    private val timerService = TimerService(appContext)
+
+    /** SEC-11: "Remove key" also wipes every local trace of the player. */
+    private val localDataPurger = LocalDataPurger(
+        clearStatus = { database.statusDao().clear() },
+        clearEvents = { database.eventDao().clear() },
+        clearChain = {
+            database.chainDao().clearAll()
+            database.chainDao().clearState()
+        },
+        cancelRefresh = { RefreshScheduler.cancel(appContext) },
+        clearNotifications = { notificationScheduler.clearState() },
+        cancelTimers = { timerService.cancelAll() },
+    )
+
+    // Public accessors ------------------------------------------------------
+
+    fun statusRepository(): StatusRepository = statusRepository
+    fun factionWarRepository(): FactionWarRepository = factionWarRepository
+    fun eventsRepository(): EventsRepository = eventsRepository
+    fun forumRepository(): ForumRepository = forumRepository
+    fun chainRepository(): ChainRepository = chainRepository
+    fun settingsRepository(): SettingsRepository = settings
+    fun notificationScheduler(): NotificationScheduler = notificationScheduler
+    fun timerService(): TimerService = timerService
+    fun localDataPurger(): LocalDataPurger = localDataPurger
+    fun scope(): CoroutineScope = appScope
+    fun appContext(): Context = appContext
+
+    companion object {
+        @Volatile
+        private var instance: ServiceContainer? = null
+
+        fun init(context: Context): ServiceContainer =
+            instance ?: synchronized(this) {
+                instance ?: ServiceContainer(context).also { instance = it }
+            }
+
+        fun get(): ServiceContainer = instance
+            ?: error("ServiceContainer not initialised — call init() in Application.onCreate()")
+    }
+}

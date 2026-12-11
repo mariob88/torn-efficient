@@ -1,0 +1,116 @@
+package com.torn.efficient.ui
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.CenterAlignedTopAppBar
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.PathBuilder
+import androidx.compose.ui.unit.dp
+import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.feature.chaining.ChainScreen
+import com.torn.efficient.feature.events.EventsScreen
+import com.torn.efficient.feature.session.SessionScreen
+import com.torn.efficient.feature.status.StatusScreen
+
+private enum class Tab(val label: String, val icon: ImageVector) {
+    STATUS("Status", Icons.Filled.Home),
+    SOCIAL("Social", SocialIcon),
+    CHAIN("Chain", Icons.Filled.Build),
+    ACCOUNT("Account", Icons.Filled.AccountCircle),
+}
+
+/**
+ * Chat-bubble icon for the Social tab. It is not part of the small default
+ * set shipped with material-icons-core, so it is defined inline rather than
+ * pulling in material-icons-extended (the app stays dependency-light).
+ */
+private val SocialIcon = ImageVector.Builder(
+    name = "SocialIcon",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).apply {
+    addPath(
+        pathData = PathBuilder().apply {
+            // Material "chat" bubble outline (24dp grid).
+            moveTo(20f, 2f)
+            lineTo(4f, 2f)
+            curveTo(2.9f, 2f, 2f, 2.9f, 2f, 4f)
+            lineTo(2f, 22f)
+            lineTo(6f, 18f)
+            lineTo(20f, 18f)
+            curveTo(21.1f, 18f, 22f, 17.1f, 22f, 16f)
+            lineTo(22f, 4f)
+            curveTo(22f, 2.9f, 21.1f, 2f, 20f, 2f)
+            close()
+        }.nodes,
+        // Solid black, like the generated Material icons: the Icon composable
+        // recolors it with the tab tint.
+        fill = SolidColor(Color.Black),
+    )
+}.build()
+
+/**
+ * App shell: a Scaffold with a centered top bar (current tab name) and the
+ * bottom-aligned [NavigationBar]. Content fills the remaining space.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppRoot(
+    modifier: Modifier = Modifier,
+    container: ServiceContainer,
+) {
+    val tabs = Tab.values()
+    var index by rememberSaveable { mutableIntStateOf(0) }
+    val selectedTab = tabs[index.coerceIn(0, tabs.size - 1)]
+
+    Scaffold(
+        modifier = modifier,
+        topBar = { CenterAlignedTopAppBar(title = { Text(selectedTab.label) }) },
+        bottomBar = {
+            NavigationBar {
+                tabs.forEach { tab ->
+                    NavigationBarItem(
+                        selected = selectedTab == tab,
+                        onClick = { index = tabs.indexOf(tab) },
+                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                        label = { Text(tab.label) },
+                    )
+                }
+            }
+        },
+    ) { innerPadding ->
+        Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
+            when (selectedTab) {
+                Tab.STATUS -> StatusScreen(
+                    container = container,
+                    modifier = Modifier.fillMaxSize(),
+                    onGoToAccount = { index = tabs.indexOf(Tab.ACCOUNT) },
+                )
+                Tab.SOCIAL -> EventsScreen(container = container, modifier = Modifier.fillMaxSize())
+                Tab.CHAIN -> ChainScreen(container = container, modifier = Modifier.fillMaxSize())
+                Tab.ACCOUNT -> SessionScreen(container = container, modifier = Modifier.fillMaxSize())
+            }
+        }
+    }
+}

@@ -1,0 +1,321 @@
+@import './tokens.css';
+
+/* ============================================================
+   BASE — typography, prose elements, focus, scrollbars
+   Dense rhythm: docs are compact, not airy.
+   ============================================================ */
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--text);
+  font-family: var(--font-body, var(--font-fallback));
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+/* Selection */
+::selection {
+  background: var(--magenta);
+  color: var(--void);
+}
+
+/* Headings — display font only on titles and section headings */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-display, var(--font-fallback));
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text);
+  margin-top: 1.6rem;
+  margin-bottom: 0.55rem;
+}
+
+h1 {
+  font-size: clamp(1.9rem, 4.2vw, 2.6rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 1.4rem;
+  font-weight: 600;
+  position: relative;
+  padding-left: 0.9rem;
+}
+
+h2::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.2em;
+  bottom: 0.2em;
+  width: 2px;
+  background: linear-gradient(180deg, var(--magenta), var(--cyan));
+  border-radius: 1px;
+}
+
+h2::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 56px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--magenta), var(--cyan));
+  opacity: 0.6;
+}
+
+h3 {
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin-top: 1.35rem;
+  margin-bottom: 0.4rem;
+}
+
+h4 {
+  font-size: 1rem;
+  font-weight: 600;
+  margin-top: 1.15rem;
+}
+
+/* Page title panel — no top margin, it owns the top of the page */
+main h1#_top {
+  margin-block: 0;
+  font-size: clamp(1.9rem, 4.2vw, 2.5rem);
+}
+
+/* Links */
+a {
+  color: var(--cyan);
+  text-decoration: none;
+  text-underline-offset: 3px;
+  transition: color var(--transition-fast), text-shadow var(--transition-fast);
+}
+
+a:hover {
+  color: var(--magenta-soft);
+  text-shadow: 0 0 8px color-mix(in srgb, var(--magenta) 70%, transparent);
+}
+
+a:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--night), 0 0 0 4px var(--focus);
+  border-radius: 2px;
+}
+
+/* Body text */
+p {
+  margin: 0.7rem 0;
+  max-width: var(--content-max);
+}
+
+strong {
+  font-weight: 600;
+}
+
+em {
+  font-style: italic;
+}
+
+/* Lists */
+ul,
+ol {
+  margin: 0.65rem 0;
+  padding-left: 1.35rem;
+}
+
+li {
+  margin: 0.25rem 0;
+}
+
+li > ul,
+li > ol {
+  margin-block: 0.2rem;
+}
+
+/* Code */
+code {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 0.875em;
+  font-variant-ligatures: none;
+  background: var(--elevated);
+  padding: 0.12em 0.36em;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+pre {
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--cyan);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.15rem;
+  overflow-x: auto;
+  margin: 1rem 0;
+  position: relative;
+}
+
+pre code {
+  background: transparent;
+  padding: 0;
+  border: none;
+  font-size: 0.82rem;
+  line-height: 1.6;
+}
+
+/* Tables */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 1rem 0;
+  font-size: 0.875rem;
+}
+
+th,
+td {
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  overflow-wrap: break-word;
+}
+
+td code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+th {
+  font-weight: 600;
+  color: var(--text);
+  background: var(--elevated);
+}
+
+tbody tr:nth-child(even) {
+  background: color-mix(in srgb, var(--elevated) 45%, transparent);
+}
+
+tbody tr:hover {
+  background: color-mix(in srgb, var(--elevated) 70%, transparent);
+}
+
+/* Blockquotes */
+blockquote {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--magenta);
+  background: color-mix(in srgb, var(--elevated) 80%, var(--night));
+  border-radius: 0 var(--radius-md) var(--radius-md) 0;
+  font-style: italic;
+  color: var(--text-dim);
+}
+
+/* Horizontal rule */
+hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 1.75rem 0;
+}
+
+/* Images */
+img {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-md);
+}
+
+/* Focus visible for all interactive elements */
+:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--night), 0 0 0 4px var(--focus);
+  border-radius: 2px;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--void);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 5px;
+  border: 2px solid var(--void);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--text-dim);
+}
+
+/* On small screens, wrapping cells read better than a sideways-scrolling
+   table whose last column is always cut off. */
+@media (max-width: 768px) {
+  .sl-markdown-content table {
+    display: table;
+    width: 100%;
+    max-width: 100%;
+    font-size: 0.8rem;
+    margin: 0.85rem 0;
+  }
+
+  .sl-markdown-content th,
+  .sl-markdown-content td {
+    white-space: normal;
+    padding: 0.4rem 0.45rem;
+  }
+
+  .sl-markdown-content td code {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    font-size: 0.72rem;
+  }
+}
+
+/* Print styles */
+@media print {
+  body {
+    background: white;
+    color: black;
+  }
+  a {
+    color: black;
+    text-decoration: underline;
+  }
+  .sidebar,
+  .mobile-sidebar,
+  .theme-toggle,
+  .search,
+  .edit-link {
+    display: none !important;
+  }
+  main {
+    max-width: none;
+  }
+}

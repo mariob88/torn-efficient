@@ -1,0 +1,60 @@
+---
+title: 'API client & rate governor'
+description: 'Ktor client configuration, RateGovernor priority classes, coalescing, pacing, and error handling.'
+sidebar:
+  label: 'API client & rate governor'
+  order: 0
+---
+
+All Torn traffic goes through one hardened Ktor client (OkHttp engine) and one `RateGovernor`. There is no Retrofit — requests are built by hand so the key, URL, and error handling stay centralized. The full endpoint list is on [Torn endpoints used](/torn-efficient/reference/endpoints/).
+
+## The transport (`core/api/TornHttp.kt`)
+
+- One shared `HttpClient`, created once by `ServiceContainer` and reused by status and forum traffic.
+- User-Agent: `torn-efficient/<version> (Kotlin)`.
+- Timeouts: 10 s connect, 20 s read/write.
+- `expectSuccess = false` — the client never throws on non-2xx, so error handling is explicit in `TornRequester.kt` rather than hidden in Ktor.
+
+## The rate governor (`core/api/RateGovernor.kt`)
+
+A single worker coroutine drains a **priority queue** and paces calls with a token-bucket-style interval. It implements three of the performance non-negotiables at once (no head-of-line blocking, in-flight coalescing, a hard rate cap).
+
+### Priority classes
+
+`enum class ApiPriority { USER, COOLDOWN, BACKGROUND }` — lower ordinal is served first:
+
+| Priority | Use case | Behavior |
+|----------|----------|----------|
+| `USER` | User-initiated (pull to refresh, screen open, key validation) | Jumps the queue — overtakes background work. |
+| `COOLDOWN` | Time-critical background (live war poll, travel/energy deadlines) | Served before background, after user actions. |
+| `BACKGROUND` | Opportunistic sync (WorkManager refresh) | Queued behind the other two. |
+
+### Pacing — ~15 calls/minute
+
+`DEFAULT_CALLS_PER_MINUTE = 15`. The worker waits until at least `60_000 / callsPerMinute` ms have elapsed since the last call before running the next one. When idle it blocks on a conflated channel — **no busy loop, no 1-second timer**.
+
+### Coalescing
+
+Concurrent calls that share a coalescing `key` (e.g. `"status"`, `"rankedwar:<id>"`) collapse into a single execution: the first caller runs, the rest await its result via a `CompletableDeferred`. This means a user pull and the background refresh firing at the same instant cost one API call, not two.
+
+### What happens on a 429
+
+There is **no automatic retry/backoff** in the governor — deliberately. A server `429` surfaces as `RateLimitException` to the caller (mapped in `TornRequester.kt`), and the caller decides what to do. The only rate control is client-side pacing plus priority ordering; this keeps the app a well-behaved consumer rather than something that hammers a limit it has just hit.
+
+## Error handling
+
+- **Transport** — `TornRequester.kt` / `request()` in `TornApiV2.kt`: HTTP 429 → `RateLimitException`; other non-2xx → `NetworkException`; timeouts are wrapped so the URL never appears in the message (`TornUrl.redactCause`, SEC-01).
+- **Body errors** — Torn reports many errors with HTTP 200, so the body is inspected before decoding. `TornApiErrors.kt` maps body error codes to a sealed `ApiException` hierarchy: invalid key, rate limit, access level, daily limit, or a generic API error.
+- **UI strings** — `ErrorMessages.kt` (SEC-12) turns each exception into a safe, user-facing message; unknown exceptions produce a generic string and only the class name is logged. No internal detail leaks to the UI.
+
+## Lenient decoding
+
+`TornJson.kt` configures kotlinx.serialization to tolerate unknown fields and default missing ones, so a silent change on Torn's side degrades gracefully instead of crashing a decode. See [Invariants → Lenient decoding](/torn-efficient/architecture/invariants/).
+
+---
+
+**Related**
+- [Architecture → Overview](/torn-efficient/architecture/overview/)
+- [Reference → Torn endpoints used](/torn-efficient/reference/endpoints/)
+- [Project → Decisions (ADR)](/torn-efficient/project/decisions/)
+- [ADR-007 · Read-only API premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/)

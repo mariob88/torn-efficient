@@ -1,0 +1,17 @@
+---
+// NeonCard: landing page card with hover glow
+interface Props {
+  href: string;
+  title: string;
+  description: string;
+}
+const { href, title, description } = Astro.props;
+---
+
+<a href={href} class="neon-card">
+  <div class="neon-card-icon" aria-hidden="true">
+    <slot name="icon" />
+  </div>
+  <h2 class="neon-card-title">{title}</h2>
+  <p class="neon-card-desc">{description}</p>
+</a>

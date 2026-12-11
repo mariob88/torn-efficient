@@ -1,0 +1,61 @@
+package com.torn.efficient.core.data
+
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * SEC-11: "Remove key" must leave no player data behind. These tests assert the
+ * purge empties every cached table and cancels the background state that could
+ * repopulate or surface it.
+ */
+class LocalDataPurgerTest {
+
+    @Test
+    fun `purge empties every table and cancels background state`() = runTest {
+        val tables = mutableMapOf(
+            "status" to 1,
+            "events" to 3,
+            "chain_targets" to 2,
+            "chain_state" to 1,
+        )
+        val cancelled = mutableSetOf<String>()
+        val purger = LocalDataPurger(
+            clearStatus = { tables["status"] = 0 },
+            clearEvents = { tables["events"] = 0 },
+            clearChain = {
+                tables["chain_targets"] = 0
+                tables["chain_state"] = 0
+            },
+            cancelRefresh = { cancelled += "refresh" },
+            clearNotifications = { cancelled += "notifications" },
+            cancelTimers = { cancelled += "timers" },
+        )
+
+        purger.purge()
+
+        assertTrue("all cached tables must be empty", tables.values.all { it == 0 })
+        assertEquals(setOf("refresh", "notifications", "timers"), cancelled)
+    }
+
+    @Test
+    fun `purge cancels background work before clearing the cache`() = runTest {
+        val calls = mutableListOf<String>()
+        val purger = LocalDataPurger(
+            clearStatus = { calls += "status" },
+            clearEvents = { calls += "events" },
+            clearChain = { calls += "chain" },
+            cancelRefresh = { calls += "refresh" },
+            clearNotifications = { calls += "notifications" },
+            cancelTimers = { calls += "timers" },
+        )
+
+        purger.purge()
+
+        assertEquals(
+            listOf("refresh", "timers", "notifications", "status", "events", "chain"),
+            calls,
+        )
+    }
+}

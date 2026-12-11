@@ -1,0 +1,584 @@
+package com.torn.efficient.feature.status
+
+import android.widget.Toast
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.core.model.DetentionInfo
+import com.torn.efficient.core.model.DetentionKind
+import com.torn.efficient.core.model.UserStatus
+import com.torn.efficient.core.timer.TimerService
+import com.torn.efficient.feature.status.StatusUiState.Loading
+import com.torn.efficient.feature.status.StatusUiState.NotSignedIn
+import com.torn.efficient.feature.status.StatusUiState.Ready
+import com.torn.efficient.ui.Formatting
+import com.torn.efficient.ui.components.EmptyState
+import com.torn.efficient.ui.components.SectionHeader
+import com.torn.efficient.ui.components.StatBar
+import com.torn.efficient.ui.rememberClock
+import com.torn.efficient.ui.theme.EnergyColor
+import com.torn.efficient.ui.theme.FactionColor
+import com.torn.efficient.ui.theme.HappyColor
+import com.torn.efficient.ui.theme.HealthColor
+import com.torn.efficient.ui.theme.NerveColor
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StatusScreen(
+    container: ServiceContainer,
+    modifier: Modifier = Modifier,
+    onGoToAccount: () -> Unit = {},
+) {
+    val vm = rememberViewModel(container)
+    val state by vm.state.collectAsStateWithLifecycle()
+
+    Box(modifier = modifier.fillMaxSize()) {
+        when (val st = state) {
+            is NotSignedIn -> Centered {
+                EmptyState(
+                    icon = Icons.Filled.AccountCircle,
+                    title = "Not signed in",
+                    text = "Sign in with your Torn API key to see your status.",
+                    action = { Button(onClick = onGoToAccount) { Text("Open Account") } },
+                )
+            }
+
+            is Loading -> Centered {
+                EmptyState(
+                    icon = Icons.Filled.AccountCircle,
+                    title = "Loading",
+                    text = "Fetching your status…",
+                )
+            }
+
+            is Ready -> {
+                if (st.status == null) {
+                    Centered {
+                        EmptyState(
+                            icon = Icons.Filled.Warning,
+                            title = if (st.error != null) "Sync failed" else "No data yet",
+                            text = st.error ?: "Wait for the first sync, or refresh manually.",
+                            action = { Button(onClick = { vm.refresh() }) { Text("Refresh") } },
+                        )
+                    }
+                } else {
+                    PullToRefreshBox(
+                        isRefreshing = st.refreshing,
+                        onRefresh = { vm.refresh() },
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        StatusBody(
+                            st = st,
+                            container = container,
+                            onRetry = { vm.refresh() },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Centered(content: @Composable () -> Unit) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Unit) {
+    val status = st.status ?: return
+    var factionWindowOpen by rememberSaveable { mutableStateOf(false) }
+    // Ticks only while something is actually counting down (bars, or the open
+    // war window's hospital/chain timers) — one clock for the whole screen.
+    val now = rememberClock(
+        active = hasActiveCountdown(status, System.currentTimeMillis()) || factionWindowOpen,
+    )
+    val elapsedSeconds = ((now - status.lastUpdated) / 1000L).coerceAtLeast(0L)
+
+    // Double-tap timers: schedule an exact alarm at a game-state deadline and
+    // confirm with a toast. Centralised so the bars, travel card and cooldown
+    // lines all share the same permission fallback and feedback.
+    val context = LocalContext.current
+    val scheduleTimer: (String, Long, String) -> Unit = { label, atEpochSeconds, channel ->
+        val timer = container.timerService()
+        val nowMs = System.currentTimeMillis()
+        val result = timer.schedule(label, atEpochSeconds, channel, nowMs)
+        when {
+            result != null -> Toast.makeText(context, result, Toast.LENGTH_SHORT).show()
+            atEpochSeconds * 1000L <= nowMs ->
+                Toast.makeText(context, "Nothing to time — already done", Toast.LENGTH_SHORT).show()
+            !timer.exactAlarmsAllowed() -> {
+                Toast.makeText(context, "Exact alarms are turned off", Toast.LENGTH_SHORT).show()
+                timer.openExactAlarmSettings()
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(bottom = 32.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            item {
+                StatusHeader(
+                    status = status,
+                    refreshing = st.refreshing,
+                    nowMs = now,
+                    onRefresh = onRetry,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+            }
+
+            st.detention?.let { detention ->
+                item {
+                    DetentionBanner(
+                        detention = detention,
+                        nowMs = now,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+
+            item {
+                SectionHeader("Vitals", Modifier.padding(horizontal = 16.dp))
+            }
+            item {
+                VitalsCard(
+                    status = status,
+                    elapsedSeconds = elapsedSeconds,
+                    nowMs = now,
+                    scheduleTimer = scheduleTimer,
+                    modifier = Modifier.padding(horizontal = 16.dp),
+                )
+            }
+
+            item {
+                SecondaryCards(
+                    status = status,
+                    nowMs = now,
+                    onFactionClick = {
+                        if (status.faction != null) factionWindowOpen = true
+                    },
+                    scheduleTimer = scheduleTimer,
+                )
+            }
+
+            status.battleStats?.let { stats ->
+                item {
+                    BattleStatsCard(
+                        stats = stats,
+                        hof = status.hof,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+
+            st.error?.let { message ->
+                item {
+                    ErrorCard(
+                        message = message,
+                        onRetry = onRetry,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                }
+            }
+        }
+
+        if (factionWindowOpen && status.faction != null) {
+            FactionWarWindow(
+                status = status,
+                container = container,
+                nowMs = now,
+                onClose = { factionWindowOpen = false },
+            )
+        }
+    }
+}
+
+// --- header ---------------------------------------------------------------
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun StatusHeader(
+    status: UserStatus,
+    refreshing: Boolean,
+    nowMs: Long,
+    onRefresh: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(28.dp),
+    ) {
+        Box(
+            Modifier.background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.30f),
+                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
+                    ),
+                ),
+            ),
+        ) {
+            Column(Modifier.padding(20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            status.name.take(1).uppercase(),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            status.name,
+                            style = MaterialTheme.typography.headlineSmall,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            buildString {
+                                append("Level ${Formatting.number(status.level)}")
+                                status.rank?.let { append(" · $it") }
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (refreshing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp,
+                        )
+                    } else {
+                        IconButton(onClick = onRefresh) {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = "Refresh",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(16.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    status.faction?.tag?.let { Pill(it, FactionColor) }
+                    if (status.chain > 0) Pill("Chain ×${status.chain}", EnergyColor)
+                    status.status?.let { Pill(it) }
+                }
+
+                Spacer(Modifier.height(14.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        Formatting.money(status.money),
+                        style = MaterialTheme.typography.titleLarge,
+                    )
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        "Updated ${Formatting.relative(status.lastUpdated / 1000L, nowMs)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Pill(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = color,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}
+
+// --- vitals ---------------------------------------------------------------
+
+@Composable
+private fun VitalsCard(
+    status: UserStatus,
+    elapsedSeconds: Long,
+    nowMs: Long,
+    scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val energy = projected(status.energy, status.maxEnergy, status.energySecondsPerPoint, elapsedSeconds)
+    val nerve = projected(status.nerve, status.maxNerve, status.nerveSecondsPerPoint, elapsedSeconds)
+    val energyFill = fillAt(status, status.energy, status.maxEnergy, status.energySecondsPerPoint)
+    val nerveFill = fillAt(status, status.nerve, status.maxNerve, status.nerveSecondsPerPoint)
+
+    // Double-tap a bar to arm a phone timer for the moment it fills. The
+    // deadline is anchored to the snapshot (value at [status.lastUpdated]) and
+    // recomputed at tap time, so a stale on-screen countdown can't schedule an
+    // alarm in the past. [projectedValue] is only used for the "already full"
+    // check, since it reflects the bar as it reads right now.
+    fun armFillTimer(
+        label: String,
+        projectedValue: Int,
+        snapshotValue: Int,
+        max: Int,
+        secondsPerPoint: Int,
+    ) {
+        if (max <= 0 || projectedValue >= max) {
+            Toast.makeText(context, "$label is already full", Toast.LENGTH_SHORT).show()
+            return
+        }
+        val fillAtEpoch = TimerService.fillAt(status.lastUpdated, snapshotValue, max, secondsPerPoint)
+            ?: return
+        scheduleTimer(label, fillAtEpoch, TimerService.STATUS_CHANNEL)
+    }
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            StatBar(
+                label = "Energy",
+                value = energy,
+                max = status.maxEnergy,
+                color = EnergyColor,
+                fillAt = energyFill,
+                nowMs = nowMs,
+                onDoubleTap = {
+                    armFillTimer(
+                        "Energy",
+                        projectedValue = energy,
+                        snapshotValue = status.energy,
+                        max = status.maxEnergy,
+                        secondsPerPoint = status.energySecondsPerPoint,
+                    )
+                },
+            )
+            StatBar(
+                label = "Nerve",
+                value = nerve,
+                max = status.maxNerve,
+                color = NerveColor,
+                fillAt = nerveFill,
+                nowMs = nowMs,
+                onDoubleTap = {
+                    armFillTimer(
+                        "Nerve",
+                        projectedValue = nerve,
+                        snapshotValue = status.nerve,
+                        max = status.maxNerve,
+                        secondsPerPoint = status.nerveSecondsPerPoint,
+                    )
+                },
+            )
+            StatBar(
+                label = "Health",
+                value = status.health,
+                max = status.maxHealth,
+                color = HealthColor,
+            )
+            StatBar(
+                label = "Happy",
+                value = status.happy,
+                max = status.maxHappy,
+                color = HappyColor,
+            )
+        }
+    }
+}
+
+// --- banners --------------------------------------------------------------
+
+@Composable
+private fun DetentionBanner(
+    detention: DetentionInfo,
+    nowMs: Long,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                imageVector = Icons.Filled.Warning,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.error,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column {
+                Text(
+                    if (detention.kind == DetentionKind.HOSPITAL) "In hospital" else "In jail",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                Text(detention.status, style = MaterialTheme.typography.bodyMedium)
+                detention.releaseAt?.let { releaseAt ->
+                    Formatting.countdownFrom(releaseAt, nowMs)?.let { left ->
+                        Text(
+                            "Released in $left · ${Formatting.dateTime(releaseAt, nowMs)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ErrorCard(message: String, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.30f),
+        ),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Warning,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.size(18.dp),
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            TextButton(onClick = onRetry) { Text("Retry") }
+        }
+    }
+}
+
+// --- local projection -----------------------------------------------------
+
+/**
+ * Bar value projected from the snapshot: the API only reports the value at
+ * fetch time, but regen is deterministic (`secondsPerPoint`). Displaying the
+ * projection makes the bar visibly fill (and the wave stop) without extra calls.
+ */
+private fun projected(value: Int, max: Int, secondsPerPoint: Int, elapsedSeconds: Long): Int {
+    if (max <= 0 || value >= max || secondsPerPoint <= 0) return value
+    val gained = elapsedSeconds / secondsPerPoint
+    return (value + gained).coerceAtMost(max.toLong()).toInt()
+}
+
+/** Epoch seconds when a bar fills, anchored to the snapshot (not to `now`). */
+private fun fillAt(status: UserStatus, value: Int, max: Int, secondsPerPoint: Int): Long? {
+    if (max <= 0 || value >= max || secondsPerPoint <= 0) return null
+    val missing = (max - value).toLong()
+    return status.lastUpdated / 1000L + missing * secondsPerPoint
+}
+
+private fun hasActiveCountdown(status: UserStatus, nowMs: Long): Boolean {
+    val elapsed = ((nowMs - status.lastUpdated) / 1000L).coerceAtLeast(0L)
+    val energy = projected(status.energy, status.maxEnergy, status.energySecondsPerPoint, elapsed)
+    val nerve = projected(status.nerve, status.maxNerve, status.nerveSecondsPerPoint, elapsed)
+    fun future(epoch: Long?) = epoch != null && epoch * 1000L > nowMs
+    return energy < status.maxEnergy ||
+        nerve < status.maxNerve ||
+        future(status.travel?.arrived) ||
+        future(status.cooldowns?.drugUntil) ||
+        future(status.education?.until) ||
+        future(status.organizedCrime?.readyAt) ||
+        future(status.organizedCrime?.expiresAt) ||
+        future(status.war?.start) ||
+        future(status.war?.end) ||
+        future(status.bank?.until)
+}
+
+@Composable
+private fun rememberViewModel(container: ServiceContainer) =
+    viewModel {
+        StatusViewModel(container)
+    }

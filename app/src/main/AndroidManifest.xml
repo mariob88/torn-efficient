@@ -1,20 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- SEC-14: ACCESS_NETWORK_STATE is intentionally not declared here. The app
+         code never reads connectivity state; WorkManager re-declares it in its
+         own manifest if it is ever needed, so the merged manifest is unchanged. -->
+    <!-- Required on Android 13+ to post local alerts (computed from cached state). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Double-tap timers schedule exact alarms (AlarmManager.setAlarmClock).
+         Both are auto-granted on install; the user can revoke SCHEDULE_EXACT_ALARM
+         on Android 12+, so the app checks canScheduleExactAlarms() at runtime and
+         deep-links to the settings page when it is not allowed. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
     <application
-        android:allowBackup="true"
+        android:name=".TornApp"
+        android:allowBackup="false"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
         android:label="@string/app_name"
+        android:networkSecurityConfig="@xml/network_security_config"
         android:supportsRtl="true"
         android:theme="@style/Theme.TornEfficient">
 
         <activity
             android:name=".MainActivity"
-            android:exported="true">
+            android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-    </application>
 
+        <!-- Posts the "energy full / landed / cooldown ended" notification when a
+             double-tap timer fires. Not exported: only our own exact alarm
+             (a PendingIntent from AlarmManager) may deliver to it. -->
+        <receiver
+            android:name=".core.timer.TimerReceiver"
+            android:exported="false" />
+    </application>
 </manifest>

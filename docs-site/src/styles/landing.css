@@ -1,0 +1,698 @@
+@import './tokens.css';
+
+/* ============================================================
+   LANDING PAGE OVERRIDES — splash page only (body:has(.hero))
+   - Hide Starlight's top header bar and the duplicate <h1> panel
+   - Release Starlight's content width so the card grid spans
+     the full browser width (grid keeps its own 4rem gutter)
+   ============================================================ */
+
+body:has(.hero) .header {
+  display: none;
+}
+
+/* Starlight reserves space for the (now hidden) header — release it so
+   the hero starts at the very top of the viewport */
+body:has(.hero) .main-frame {
+  padding-top: 0 !important;
+}
+
+/* First content-panel on the splash page holds only <h1 id="_top"> */
+body:has(.hero) main > .content-panel:first-child {
+  display: none;
+}
+
+/* Undo the docs' compact panel padding (components.css) on the landing
+   page so the hero sits truly flush at the top of the viewport */
+body:has(.hero) .main-pane .content-panel.content-panel {
+  padding: 0;
+  border: 0;
+}
+
+body:has(.hero) .content-panel,
+body:has(.hero) .sl-container {
+  max-width: none;
+  width: 100%;
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
+/* Hero must sit flush at the top of the panel — drop the panel's top
+   padding on the splash page only (bottom spacing is kept for the grid) */
+body:has(.hero) .content-panel {
+  padding-top: 0;
+}
+
+/* ============================================================
+   LANDING PAGE HERO — full viewport, seamless animations
+   ============================================================ */
+
+.hero {
+  position: relative;
+  min-height: 100vh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--night);
+  isolation: isolate;
+  box-sizing: border-box;
+}
+
+/* Sunset sky base layer — deep night violet up top, burning into the
+   sun gradient colours at the horizon */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg,
+    var(--void) 0%,
+    color-mix(in srgb, var(--night) 70%, var(--violet)) 25%,
+    color-mix(in srgb, var(--violet) 40%, var(--night)) 45%,
+    color-mix(in srgb, var(--magenta) 35%, var(--violet)) 62%,
+    color-mix(in srgb, var(--sun-edge) 45%, var(--magenta)) 80%,
+    color-mix(in srgb, var(--sun-mid) 75%, var(--sun-edge)) 100%);
+  pointer-events: none;
+}
+
+/* Dissolve the scene's bottom edge into the page background so the hero
+   meets the card section without a hard line (seamless in both themes).
+   The gradient reaches full --night at 55% of its height, so the last
+   chunk of the hero is exactly the page background — no colour step. */
+.hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 26vh;
+  min-height: 180px;
+  background: linear-gradient(180deg, transparent 0%, var(--night) 55%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.hero-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+}
+
+/* Star field — three tiled layers so the sky is dense, not sparse.
+   Each layer has a different tile size and twinkle speed; the big
+   layer gets a soft glow so the brightest stars are unmistakable. */
+.stars,
+.stars::before,
+.stars::after {
+  position: absolute;
+  inset: 0;
+  background-repeat: repeat;
+}
+
+.stars {
+  background-image:
+    radial-gradient(1px 1px at 18px 34px, var(--star) 50%, transparent 51%),
+    radial-gradient(1px 1px at 74px 118px, var(--star-dim) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 132px 52px, var(--star) 50%, transparent 51%),
+    radial-gradient(1px 1px at 46px 176px, var(--star-dim) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 198px 154px, var(--star) 50%, transparent 51%),
+    radial-gradient(1px 1px at 164px 8px, var(--star-dim) 50%, transparent 51%),
+    radial-gradient(1px 1px at 108px 202px, var(--star) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 214px 96px, var(--star) 50%, transparent 51%),
+    radial-gradient(1px 1px at 8px 142px, var(--star-dim) 50%, transparent 51%),
+    radial-gradient(1px 1px at 88px 70px, var(--star) 50%, transparent 51%),
+    radial-gradient(1px 1px at 150px 220px, var(--star-dim) 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 232px 180px, var(--star) 50%, transparent 51%);
+  background-size: 240px 240px;
+  opacity: 0.9;
+  animation: star-twinkle 7s ease-in-out infinite;
+}
+
+.stars::before {
+  content: '';
+  background-image:
+    radial-gradient(1.6px 1.6px at 44px 66px, var(--star-warm) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 210px 130px, var(--star-cyan) 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 310px 38px, var(--star) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 122px 226px, var(--star) 50%, transparent 51%),
+    radial-gradient(1.8px 1.8px at 368px 188px, var(--star-warm) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 260px 282px, var(--star-cyan) 50%, transparent 51%),
+    radial-gradient(1.6px 1.6px at 8px 298px, var(--star) 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 176px 12px, var(--star) 50%, transparent 51%);
+  background-size: 400px 320px;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 2px color-mix(in srgb, var(--star) 70%, transparent));
+  animation: star-twinkle-b 5s ease-in-out infinite;
+}
+
+.stars::after {
+  content: '';
+  background-image:
+    radial-gradient(2.2px 2.2px at 96px 90px, var(--star) 50%, transparent 52%),
+    radial-gradient(2.6px 2.6px at 360px 240px, var(--star-warm) 50%, transparent 52%),
+    radial-gradient(2.2px 2.2px at 560px 110px, var(--star-cyan) 50%, transparent 52%),
+    radial-gradient(2.4px 2.4px at 250px 400px, var(--star) 50%, transparent 52%),
+    radial-gradient(2px 2px at 520px 360px, var(--star-dim) 50%, transparent 52%),
+    radial-gradient(2.6px 2.6px at 40px 300px, var(--star) 50%, transparent 52%);
+  background-size: 640px 460px;
+  opacity: 0.95;
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--star) 80%, transparent));
+  animation: star-twinkle-c 9s ease-in-out infinite;
+}
+
+@keyframes star-twinkle {
+  0%, 100% { opacity: 0.65; }
+  50% { opacity: 0.95; }
+}
+
+@keyframes star-twinkle-b {
+  0%, 100% { opacity: 0.55; }
+  35% { opacity: 0.95; }
+  70% { opacity: 0.7; }
+}
+
+@keyframes star-twinkle-c {
+  0%, 100% { opacity: 0.9; }
+  45% { opacity: 0.45; }
+  80% { opacity: 1; }
+}
+
+/* Light theme: the same field would read as dust on pale paper, so dial
+   it down to a faint shimmer. `filter` (not `opacity`) because the
+   twinkle keyframes animate opacity directly. */
+[data-theme='light'] .stars {
+  filter: opacity(0.85);
+}
+
+[data-theme='light'] .stars::before {
+  filter: opacity(0.7) drop-shadow(0 0 2px color-mix(in srgb, var(--star) 70%, transparent));
+}
+
+[data-theme='light'] .stars::after {
+  filter: opacity(0.8) drop-shadow(0 0 4px color-mix(in srgb, var(--star) 80%, transparent));
+}
+
+/* Perspective grid — visible continuous movement */
+.grid-plane {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 60vh;
+  min-height: 300px;
+  background:
+    repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 40px,
+      color-mix(in srgb, var(--violet) 25%, transparent) 40px,
+      color-mix(in srgb, var(--violet) 25%, transparent) 41px
+    ),
+    repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 40px,
+      color-mix(in srgb, var(--violet) 20%, transparent) 40px,
+      color-mix(in srgb, var(--violet) 20%, transparent) 41px
+    );
+  transform: perspective(500px) rotateX(62deg) translateY(20%);
+  transform-origin: bottom center;
+  mask-image: linear-gradient(0deg, transparent 0%, black 40%, black 100%);
+  animation: grid-move 20s linear infinite;
+  opacity: 0.5;
+}
+
+@keyframes grid-move {
+  0% { background-position: 0 0, 0 0; }
+  100% { background-position: 0 640px, 640px 0; }
+}
+
+/* Sun glow halo — soft bloom around the disc */
+.sun-glow {
+  position: absolute;
+  top: 34%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 480px;
+  height: 480px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--sun-edge) 45%, transparent) 30%, color-mix(in srgb, var(--magenta) 15%, transparent) 60%, transparent 72%);
+  filter: blur(40px);
+  animation: sun-pulse 4s ease-in-out infinite;
+  z-index: 0;
+}
+
+/* Segmented sunset sun — large disc sitting on the horizon, with the
+   classic synthwave horizontal gaps */
+.sun {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 380px;
+  height: 380px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, var(--sun-core) 0%, var(--sun-mid) 45%, var(--sun-edge) 100%);
+  overflow: hidden;
+  z-index: 1;
+}
+
+/* Horizontal gaps — the striped look. Gaps widen downward, like the
+   reference art (the sun is "sinking" through the lines) */
+.sun::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(180deg,
+    transparent 0px,
+    transparent 26px,
+    var(--night) 26px,
+    var(--night) 30px);
+  mask-image: linear-gradient(180deg, transparent 45%, black 75%);
+  -webkit-mask-image: linear-gradient(180deg, transparent 45%, black 75%);
+}
+
+/* Subtle inner rim so the disc reads against the sky */
+.sun::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 60px color-mix(in srgb, var(--sun-core) 35%, transparent);
+}
+
+@keyframes sun-pulse {
+  0% { transform: translateX(-50%) scale(1); opacity: 0.8; }
+  50% { transform: translateX(-50%) scale(1.06); opacity: 1; }
+  100% { transform: translateX(-50%) scale(1); opacity: 0.8; }
+}
+
+/* City skyline — two parallax layers of building silhouettes. The base
+   line sits at ~92% of the hero height; below it the sky gradient reads
+   as ground haze, like the reference art */
+.city {
+  position: absolute;
+  top: 44%;
+  left: 0;
+  right: 0;
+  height: 48%;
+  z-index: 2;
+}
+
+.city-layer {
+  position: absolute;
+  bottom: 0;
+  /* Extend past both edges of the hero so the parallax translate never
+     exposes a gap (max travel is 160px, 30% covers down to ~530px wide) */
+  left: -30%;
+  width: 160%;
+  height: 100%;
+  /* Wave paths are horizontally tileable (same start/end height + slope),
+     so repeat-x makes the wave endless — no visible sprite edge */
+  background-repeat: repeat-x;
+  background-position: left bottom;
+  background-size: auto 100%;
+}
+
+/* Far layer — brighter, hazier violet towers with lit windows. The
+   higher opacity + glow makes the second skyline read as its own
+   silhouette behind the near-black foreground. */
+.city-back {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cpath fill='%238b5cf6' opacity='0.78' d='M0,400 L0,250 L60,250 L60,210 L90,210 L90,250 L150,250 L150,180 L200,180 L200,230 L240,230 L240,150 L260,150 L260,120 L290,120 L290,150 L320,150 L320,230 L380,230 L380,190 L430,190 L430,260 L470,260 L470,160 L520,160 L520,220 L560,220 L560,140 L580,140 L580,110 L600,110 L600,140 L640,140 L640,220 L700,220 L700,180 L760,180 L760,250 L800,250 L800,130 L820,130 L820,100 L840,100 L840,130 L870,130 L870,250 L930,250 L930,200 L990,200 L990,260 L1040,260 L1040,170 L1090,170 L1090,230 L1140,230 L1140,280 L1200,280 L1200,400 Z'/%3E%3Cg fill='%23ffe29a' opacity='0.5'%3E%3Crect x='158' y='194' width='6' height='8'/%3E%3Crect x='172' y='194' width='6' height='8'/%3E%3Crect x='158' y='210' width='6' height='8'/%3E%3Crect x='186' y='210' width='6' height='8'/%3E%3Crect x='248' y='136' width='6' height='8'/%3E%3Crect x='264' y='136' width='6' height='8'/%3E%3Crect x='280' y='136' width='6' height='8'/%3E%3Crect x='248' y='154' width='6' height='8'/%3E%3Crect x='280' y='154' width='6' height='8'/%3E%3Crect x='264' y='172' width='6' height='8'/%3E%3Crect x='388' y='204' width='6' height='8'/%3E%3Crect x='406' y='204' width='6' height='8'/%3E%3Crect x='480' y='176' width='6' height='8'/%3E%3Crect x='500' y='176' width='6' height='8'/%3E%3Crect x='480' y='194' width='6' height='8'/%3E%3Crect x='570' y='128' width='6' height='8'/%3E%3Crect x='588' y='128' width='6' height='8'/%3E%3Crect x='606' y='128' width='6' height='8'/%3E%3Crect x='570' y='146' width='6' height='8'/%3E%3Crect x='606' y='146' width='6' height='8'/%3E%3Crect x='588' y='164' width='6' height='8'/%3E%3Crect x='570' y='182' width='6' height='8'/%3E%3Crect x='712' y='194' width='6' height='8'/%3E%3Crect x='730' y='194' width='6' height='8'/%3E%3Crect x='748' y='194' width='6' height='8'/%3E%3Crect x='808' y='118' width='6' height='8'/%3E%3Crect x='826' y='118' width='6' height='8'/%3E%3Crect x='844' y='118' width='6' height='8'/%3E%3Crect x='808' y='136' width='6' height='8'/%3E%3Crect x='844' y='136' width='6' height='8'/%3E%3Crect x='826' y='154' width='6' height='8'/%3E%3Crect x='808' y='172' width='6' height='8'/%3E%3Crect x='940' y='214' width='6' height='8'/%3E%3Crect x='958' y='214' width='6' height='8'/%3E%3Crect x='976' y='214' width='6' height='8'/%3E%3Crect x='1050' y='186' width='6' height='8'/%3E%3Crect x='1070' y='186' width='6' height='8'/%3E%3Crect x='1050' y='204' width='6' height='8'/%3E%3Crect x='1150' y='244' width='6' height='8'/%3E%3Crect x='1168' y='244' width='6' height='8'/%3E%3Crect x='1186' y='244' width='6' height='8'/%3E%3C/g%3E%3Cg fill='%237de8f5' opacity='0.38'%3E%3Crect x='172' y='210' width='6' height='8'/%3E%3Crect x='264' y='154' width='6' height='8'/%3E%3Crect x='420' y='204' width='6' height='8'/%3E%3Crect x='588' y='146' width='6' height='8'/%3E%3Crect x='606' y='182' width='6' height='8'/%3E%3Crect x='826' y='136' width='6' height='8'/%3E%3Crect x='958' y='230' width='6' height='8'/%3E%3Crect x='1168' y='260' width='6' height='8'/%3E%3C/g%3E%3C/svg%3E");
+  filter: blur(0.4px) drop-shadow(0 0 7px color-mix(in srgb, var(--violet) 55%, transparent));
+  animation: parallax-slow 36s linear infinite;
+}
+
+/* Near layer — solid dark silhouette with antenna spires */
+.city-front {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 400' preserveAspectRatio='none'%3E%3Cpath fill='%230b0820' d='M0,400 L0,300 L40,300 L40,260 L70,260 L70,300 L110,300 L110,220 L125,220 L125,190 L135,190 L135,220 L160,220 L160,300 L210,300 L210,270 L250,270 L250,310 L300,310 L300,180 L320,180 L320,150 L340,150 L340,180 L360,180 L360,310 L420,310 L420,250 L460,250 L460,290 L500,290 L500,200 L515,200 L515,170 L525,170 L525,200 L550,200 L550,290 L610,290 L610,240 L660,240 L660,300 L710,300 L710,160 L730,160 L730,130 L750,130 L750,160 L770,160 L770,300 L830,300 L830,260 L880,260 L880,320 L940,320 L940,210 L955,210 L955,180 L965,180 L965,210 L990,210 L990,320 L1050,320 L1050,270 L1100,270 L1100,310 L1160,310 L1160,280 L1200,280 L1200,400 Z'/%3E%3C/svg%3E");
+  animation: parallax-fast 24s linear infinite;
+}
+
+@keyframes parallax-slow {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(-80px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes parallax-fast {
+  0% { transform: translateX(0); }
+  50% { transform: translateX(-160px); }
+  100% { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .grid-plane,
+  .stars,
+  .stars::before,
+  .stars::after,
+  .sun-glow,
+  .city-layer {
+    animation: none;
+  }
+}
+
+/* ============================================================
+   HERO CONTENT — full width, content centered with padding
+   ============================================================ */
+
+.hero-content {
+  position: relative;
+  z-index: 10;
+  text-align: center;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-md);
+  padding: 0 var(--space-3xl);
+}
+
+/* Nudge the block up on desktop so the subtitle clears the sun;
+   mobile is compact enough without it */
+@media (min-width: 769px) {
+  .hero-content {
+    transform: translateY(-4vh);
+  }
+}
+
+.hero-title {
+  font-family: var(--font-display, var(--font-fallback));
+  font-size: clamp(2.25rem, 6vw, 4.25rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin: 0;
+  background: linear-gradient(135deg, var(--sun-core) 0%, var(--sun-mid) 50%, var(--sun-edge) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 0 40px color-mix(in srgb, var(--sun-edge) 40%, transparent);
+}
+
+.hero-title::after {
+  content: '';
+  display: block;
+  width: 120px;
+  height: 2px;
+  margin: 1rem auto 0;
+  background: linear-gradient(90deg, var(--magenta), var(--cyan));
+  opacity: 0.8;
+}
+
+.hero-subtitle {
+  font-size: clamp(1.1rem, 2.5vw, 1.4rem);
+  color: var(--text);
+  opacity: 0.9;
+  font-weight: 400;
+  margin: 0;
+  max-width: 70ch;
+  text-shadow: 0 1px 14px color-mix(in srgb, var(--void) 55%, transparent);
+}
+
+/* Light theme: the sunset gradient is too pale against the warm paper
+   sky, so the title borrows the magenta → cyan brand gradient instead. */
+[data-theme='light'] .hero-title {
+  background: linear-gradient(135deg, var(--magenta) 0%, var(--violet) 55%, var(--cyan) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-shadow: none;
+}
+
+[data-theme='light'] .hero-subtitle {
+  text-shadow: none;
+}
+
+.hero-actions {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: var(--space-md);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.875rem 1.75rem;
+  font-family: var(--font-body, var(--font-fallback));
+  font-size: 1rem;
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all var(--transition-base);
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: var(--magenta);
+  color: var(--void);
+  border-color: var(--magenta);
+}
+
+.btn-primary:hover {
+  background: var(--magenta-soft);
+  border-color: var(--magenta-soft);
+  box-shadow: var(--glow-magenta);
+  transform: translateY(-2px);
+}
+
+.btn-secondary {
+  background: transparent;
+  color: var(--cyan);
+  border-color: var(--cyan);
+}
+
+.btn-secondary:hover {
+  background: color-mix(in srgb, var(--cyan) 15%, transparent);
+  box-shadow: var(--glow-cyan);
+  transform: translateY(-2px);
+}
+
+/* Stat strip — five compact HUD chips. The translucent dark chips keep
+   the figures readable over the sun and the city, while leaving the
+   skyline visible between them. */
+.stat-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.6rem;
+  justify-content: center;
+  margin-top: var(--space-xl);
+  width: 100%;
+  max-width: 58rem;
+  padding: 0 var(--space-md);
+  box-sizing: border-box;
+}
+
+.stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.15rem;
+  min-width: 0;
+  min-height: 3.4rem;
+  padding: 0.45rem 0.35rem;
+  background: var(--stat-bg);
+  border: 1px solid var(--stat-border);
+  border-radius: var(--radius-md);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+}
+
+/* Light text on the dark chip, for contrast on both the sun and the sky */
+.stat-value {
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: clamp(1rem, 1.9vw, 1.5rem);
+  font-weight: 700;
+  color: var(--stat-value);
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2ch;
+}
+
+.stat-label {
+  font-size: clamp(0.56rem, 0.95vw, 0.68rem);
+  color: var(--stat-label);
+  opacity: 0.86;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* "cache-first" is the longest value — keep it inside its chip */
+.stat-item:last-child .stat-value {
+  font-size: clamp(0.95rem, 1.7vw, 1.35rem);
+}
+
+/* Section grid — full width, cards expand to fill */
+.section-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1.5rem;
+  width: 100%;
+  padding: var(--space-3xl) var(--space-3xl);
+  box-sizing: border-box;
+}
+
+.neon-card {
+  background: var(--elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 2rem;
+  text-decoration: none;
+  color: inherit;
+  transition: all var(--transition-base);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  height: 100%;
+}
+
+.neon-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--magenta) 10%, transparent), transparent);
+  opacity: 0;
+  transition: opacity var(--transition-base);
+}
+
+.neon-card:hover {
+  border-color: var(--magenta);
+  box-shadow: var(--shadow-lg), 0 0 24px color-mix(in srgb, var(--magenta) 30%, transparent);
+  transform: translateY(-4px);
+}
+
+.neon-card:hover::before {
+  opacity: 1;
+}
+
+.neon-card-icon {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 1rem;
+  color: var(--magenta);
+  flex-shrink: 0;
+}
+
+.neon-card-title {
+  font-family: var(--font-display, var(--font-fallback));
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0 0 0.5rem;
+  color: var(--text);
+}
+
+.neon-card-desc {
+  font-size: 0.95rem;
+  color: var(--text-dim);
+  margin: 0;
+  line-height: 1.6;
+  flex: 1;
+}
+
+/* Disclaimer aside */
+.disclaimer {
+  margin-top: var(--space-3xl);
+  padding: 1.5rem var(--space-3xl);
+  background: color-mix(in srgb, var(--elevated) 85%, var(--night));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  width: 100%;
+  text-align: center;
+  position: relative;
+  z-index: 5;
+  box-sizing: border-box;
+}
+
+.disclaimer-title {
+  font-family: var(--font-display, var(--font-fallback));
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--amber);
+  margin: 0 auto 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  /* Starlight's markdown styles cap <p> width — release it so the row
+     fills the box and centers */
+  max-width: none;
+}
+
+.disclaimer-text {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  margin: 0 auto;
+  line-height: 1.6;
+  /* Starlight's markdown styles cap <p> width — release it so the text
+     fills the box and actually centers */
+  max-width: none;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .hero {
+    padding: 0;
+  }
+
+  .sun {
+    width: 300px;
+    height: 300px;
+    top: 42%;
+  }
+
+  .sun-glow {
+    width: 380px;
+    height: 380px;
+    top: 36%;
+  }
+
+  .stat-strip {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.5rem;
+    max-width: 26rem;
+    padding: var(--space-lg) var(--space-md) var(--space-xl);
+  }
+
+  .stat-item:last-child {
+    grid-column: span 2;
+  }
+
+  .stat-value {
+    font-size: 1.15rem;
+  }
+
+  .stat-item:last-child .stat-value {
+    font-size: 1.1rem;
+  }
+
+  .section-grid {
+    grid-template-columns: 1fr;
+    padding: var(--space-2xl) var(--space-md);
+    max-width: 100%;
+  }
+
+  .hero-content {
+    max-width: 100%;
+    padding: 0 var(--space-md);
+  }
+}

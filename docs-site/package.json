@@ -1,0 +1,31 @@
+{
+  "name": "docs-site",
+  "type": "module",
+  "version": "0.0.1",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "check": "astro check && astro build",
+    "gen:code-map": "node scripts/gen-code-map.mjs",
+    "check:docs": "node scripts/check-doc-paths.mjs",
+    "screenshots": "bash scripts/optimize-screenshots.sh",
+    "visual-check": "node scripts/visual-check.mjs"
+  },
+  "dependencies": {
+    "@astrojs/starlight": "^0.43.2",
+    "astro": "^7.3.6",
+    "astro-mermaid": "^2.2.2",
+    "mermaid": "^12.4.1",
+    "sharp": "^0.35.3"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "axe-core": "^4.14.1",
+    "lighthouse": "^13.8.0",
+    "playwright": "^1.65.2"
+  },
+  "overrides": {
+    "css-what": "8.1.0"
+  }
+}

@@ -1,0 +1,66 @@
+---
+title: 'Status tab'
+description: 'The home screen: your character header, vitals bars, at-a-glance cards, and battle stats.'
+sidebar:
+  label: 'Status tab'
+  order: 0
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+import statusVitals from '../../../assets/screenshots/status-vitals.webp';
+import statusBattleStats from '../../../assets/screenshots/status-battle-stats.webp';
+
+The **Status** tab is the home screen (bottom-left icon). It shows your character at a glance and is where you pull to refresh. Everything on this page is read-only — the only interactive controls are the refresh button, the at-a-glance card deck, and (once game links ship) tapping vitals.
+
+<Screenshot src={statusVitals} alt="Status tab showing the character header, faction tag, TC balance, and Energy / Nerve / Health / Happy vitals bars" caption="The Status tab: character header on top, vitals below." />
+
+## Character header
+
+The card at the top is your identity block:
+
+- **Avatar + name** — your Torn avatar letter and display name.
+- **Level · rank** — e.g. "Level 35 · Colonel".
+- **Faction tag pill** — your faction tag (e.g. `RPSL`), shown in the faction colour.
+- **Travel pill** — where you are / going, e.g. "Traveling from UAE to Torn". Hidden when you are not travelling.
+- **TC balance** — your total Torn City cash.
+- **Updated** — how long ago the data was last fetched (this is a cached snapshot, not live).
+- **Refresh button** (circular arrow, top-right) — forces an immediate prioritized fetch from the API.
+
+## Vitals
+
+Four bars show your primary resources, each with its current value over max and a "Full" marker when at maximum:
+
+| Bar | Colour | Meaning |
+|-----|--------|---------|
+| **Energy** | amber | Fills ~1 every 6 min; the main limiter of most actions. |
+| **Nerve** | purple | Spent on crimes, training, and battles; refills slowly. |
+| **Health** | green | Current / max life. Drops when you are in hospital or bleeding out. |
+| **Happy** | pink | Your happiness level (0–10,000). |
+
+> Once the game-links feature ships, tapping a vitals bar opens the matching Torn page (energy → gym, nerve → crimes, health → hospital, and so on). Until then the bars are display-only.
+
+## At a glance
+
+A horizontal card deck sits between vitals and battle stats. Swipe the cards or use the ‹ › arrows to cycle through: **Travel**, **Cooldowns**, **Faction**, **City bank**, and **Job**. Each card opens its detail screen when tapped (the Faction card opens the [faction war window](/torn-efficient/user-guide/faction-war-window/)).
+
+The full set of cards is documented on the [At-a-glance cards](/torn-efficient/user-guide/at-a-glance-cards/) page.
+
+## Battle stats
+
+<Screenshot src={statusBattleStats} alt="Battle stats card showing Strength, Defense, Speed and Dexterity with -20% modifiers, a total score, Hall of fame and attack/defend counts" caption="The battle stats card: the four combat attributes, their modifiers, and your hall-of-fame totals." />
+
+- **Strength / Defense / Speed / Dexterity** — your four combat attributes, each with a progress bar and an active modifier chip (e.g. `-20%`).
+- **Total score** (top-right) — the combined battle-stat score used for rankings.
+- **Hall of fame** — your hall-of-fame points, plus lifetime attack/defend totals.
+
+## Pull to refresh
+
+Pulling down anywhere on the Status tab triggers a prioritized API fetch and updates the "Updated" timestamp in the header. The app otherwise stays on its cached snapshot until you refresh or it runs an automatic background sync.
+
+---
+
+**Related**
+- [At-a-glance cards](/torn-efficient/user-guide/at-a-glance-cards/)
+- [Faction war window](/torn-efficient/user-guide/faction-war-window/)
+- [Notifications](/torn-efficient/user-guide/notifications/)

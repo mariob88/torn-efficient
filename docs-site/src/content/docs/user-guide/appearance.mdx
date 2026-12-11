@@ -1,0 +1,37 @@
+---
+title: 'Appearance & theming'
+description: 'How torn-efficient handles dark/light mode, the fixed Torn palette, and animation behaviour.'
+sidebar:
+  label: 'Appearance & theming'
+  order: 6
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+import lightShot from '../../../assets/screenshots/appearance-light.webp';
+import darkShot from '../../../assets/screenshots/appearance-dark.webp';
+
+torn-efficient ships a **fixed Torn colour palette** and does not use Android's dynamic (Material You) colours, so it looks consistent on every device. There is no in-app settings screen — appearance is controlled by your Android system settings.
+
+## Light and dark mode
+
+The app **follows the system theme automatically**. Switching Android between light and dark mode switches the whole app; there is no separate "theme" toggle inside torn-efficient.
+
+<Screenshot src={lightShot} alt="The Status tab in light mode with a white background, light cards, and the same amber/purple/green/pink vitals bars" caption="Light mode — the app follows Android when the system theme is light." />
+<Screenshot src={darkShot} alt="The Status tab in dark mode with a near-black background, dark cards, and the same coloured vitals bars" caption="Dark mode — the app follows Android when the system theme is dark." />
+
+Both modes use the same accent colours for the vitals bars (amber energy, purple nerve, green health, pink happy) and the faction crimson, so your data reads the same in either.
+
+## Animations
+
+Animated touches — the at-a-glance card slide, the faction-war score-bar shimmer, and other transitions — respect the **system Animator duration scale**. If you turn animations off in Android (*Settings → Accessibility → Remove animations*, or via developer options), torn-efficient renders those elements statically (e.g. a solid bar instead of a shimmering one). There is no separate animation switch inside the app.
+
+## What you can't configure
+
+Because the palette is fixed and there is no settings screen, you cannot change accent colours, font size, or density from within the app — those follow your device. If you want a different look, adjust Android's theme, dark mode, and accessibility settings.
+
+---
+
+**Related**
+- [Status tab](/torn-efficient/user-guide/status-tab/)
+- [At-a-glance cards](/torn-efficient/user-guide/at-a-glance-cards/)

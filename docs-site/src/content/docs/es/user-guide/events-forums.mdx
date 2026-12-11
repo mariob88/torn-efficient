@@ -1,0 +1,54 @@
+---
+title: 'Eventos y foros'
+description: 'La pestaña Social: el mazo de eventos con agrupación por día, y la alimentación de hilos del foro con pestañas de categoría y un lector completo de hilos.'
+sidebar:
+  label: 'Eventos y foros'
+  order: 3
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import socialFeed from '../../../../assets/screenshots/social-feed.webp';
+import forumThread from '../../../../assets/screenshots/forum-thread.webp';
+
+La pestaña **Social** (segundo icono inferior) tiene dos secciones apiladas: un **mazo de eventos** arriba y una **alimentación de hilos del foro** debajo. Ambas son vistas de solo lectura de tu actividad en Torn.
+
+<Screenshot src={socialFeed} alt="Pestaña Social mostrando el mazo de eventos con un contador 1 de 55, una tarjeta de la categoría Dinero sobre un aumento del saldo de la facción, y la sección del foro con pestañas Últimos / Anuncios / General y una lista de hilos" caption="La pestaña Social: el mazo de eventos arriba, con su contador de posición, y la alimentación de hilos del foro debajo." />
+
+## Mazo de eventos
+
+La sección superior son tus eventos recientes de Torn renderizados como un **mazo** de tarjetas:
+
+- **Contador "N de M"** (arriba a la izquierda, p. ej. "1 de 55") — qué evento estás viendo y cuántos hay.
+- **Chip de categoría** — la categoría inferida del evento (**Dinero**, **Facción**, **Viaje**, etc.), con código de color e icono.
+- **Hora relativa + precisa** — una etiqueta relativa ("hace 1d") más un chip con la marca de tiempo precisa ("8 dic 15:09").
+- **Texto del evento** — limpio y formateado, con los importes monetarios (`$2,363,625`) en negrita y teñidos con el color de la categoría.
+- **"Mostrar más"** — expande el texto completo de la tarjeta delantera; las tarjetas detrás de la delantera solo muestran una vista previa corta de 3 líneas.
+
+Los eventos están **agrupados por día** (cabeceras de Hoy / Ayer / fecha) para que el mazo esté ordenado de lo más nuevo a lo más antiguo dentro de cada día. Usa el control de actualización junto al contador para volver a obtener los eventos.
+
+## Alimentación de hilos del foro
+
+Debajo del mazo de eventos está la sección del foro:
+
+- **Pestañas de categoría** — una fila de pestañas desplazables. La primera pestaña, **Últimos**, muestra la alimentación global; cada otra pestaña es una categoría del foro (Anuncios, General, …) y filtra la lista a esa categoría.
+- **Tarjetas de hilo** — cada fila muestra el título del hilo, el autor, los recuentos de respuestas/visualizaciones/favoritos y cuándo se publicó.
+
+## Lector de hilos
+
+Al pulsar un hilo se abre una **hoja lectora** a toda altura:
+
+<Screenshot src={forumThread} alt="Lector de hilo del foro para el hilo Pokertable mostrando la publicación del tema resaltada en rojo, respuestas con autores y marcas de tiempo, y paginación Anterior / Página 1 de 1 / Siguiente abajo" caption="El lector de hilos del foro: la publicación original, la lista de respuestas y la navegación por páginas." />
+
+- **Publicación original** — resaltada (teñida con el color de la categoría) arriba, con autor, rol y marca de tiempo.
+- **Respuestas** — una lista desplazable de respuestas, cada una con autor y hora.
+- **Arriba / Abajo** — saltar a la primera o a la última respuesta.
+- **Paginación** — Anterior / "Página X de Y" / Siguiente para moverse entre páginas de un hilo largo.
+
+> El lector es una vista local de los datos del foro; no te permite publicar ni editar — eso sigue haciéndose en el propio Torn.
+
+---
+
+**Relacionado**
+- [Pestaña Estado](/torn-efficient/es/user-guide/status-tab/)
+- [Cadena](/torn-efficient/es/user-guide/chain/)

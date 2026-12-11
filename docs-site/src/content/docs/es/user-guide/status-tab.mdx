@@ -1,0 +1,66 @@
+---
+title: 'Pestaña Estado'
+description: 'La pantalla principal: cabecera de tu personaje, barras de vitales, tarjetas de un vistazo y estadísticas de combate.'
+sidebar:
+  label: 'Pestaña Estado'
+  order: 0
+enUpdated: '2026-12-10'
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import statusVitals from '../../../../assets/screenshots/status-vitals.webp';
+import statusBattleStats from '../../../../assets/screenshots/status-battle-stats.webp';
+
+La pestaña **Estado** es la pantalla principal (icono abajo a la izquierda). Muestra tu personaje de un vistazo y es donde se actualiza con pull-to-refresh. Todo en esta página es de solo lectura — los únicos controles interactivos son el botón de refresco, el mazo de tarjetas de un vistazo y (una vez que lleguen los enlaces al juego) pulsar los vitales.
+
+<Screenshot src={statusVitals} alt="Pestaña Estado mostrando la cabecera del personaje, la etiqueta de facción, el saldo de TC y las barras de vitales Energía / Nervio / Vida / Felicidad" caption="La pestaña Estado: cabecera del personaje arriba, vitales abajo." />
+
+## Cabecera del personaje
+
+La tarjeta superior es tu bloque de identidad:
+
+- **Avatar + nombre** — la letra de tu avatar en Torn y tu nombre de visualización.
+- **Nivel · rango** — p. ej. "Nivel 35 · Coronel".
+- **Píldora de etiqueta de facción** — tu etiqueta de facción (p. ej. `RPSL`), mostrada en el color de la facción.
+- **Píldora de viaje** — dónde estás / a dónde vas, p. ej. "Viajando de EAU a Torn". Oculta cuando no estás viajando.
+- **Saldo de TC** — tu total de dinero de Torn City.
+- **Actualizado** — hace cuánto se obtuvieron por última vez los datos (esto es una instantánea en caché, no en vivo).
+- **Botón de refresco** (flecha circular, arriba a la derecha) — fuerza una obtención inmediata con prioridad desde la API.
+
+## Vitales
+
+Cuatro barras muestran tus recursos principales, cada una con su valor actual sobre el máximo y un marcador "Full" cuando está al máximo:
+
+| Barra | Color | Significado |
+|-------|-------|-------------|
+| **Energía** | ámbar | Se llena ~1 cada 6 min; el principal limitador de la mayoría de acciones. |
+| **Nervio** | morado | Se gasta en crímenes, entrenamiento y batallas; se recarga lentamente. |
+| **Vida** | verde | Vida actual / máxima. Baja cuando estás en hospital o sangrando. |
+| **Felicidad** | rosa | Tu nivel de felicidad (0–10.000). |
+
+> Una vez que llegue la función de enlaces al juego, pulsar una barra de vitales abrirá la página correspondiente de Torn (energía → gimnasio, nervio → crímenes, vida → hospital, y así sucesivamente). Hasta entonces las barras son solo de visualización.
+
+## De un vistazo
+
+Un mazo de tarjetas horizontal se sitúa entre los vitales y las estadísticas de combate. Desliza las tarjetas o usa las flechas ‹ › para pasar por: **Viaje**, **Tiempos de espera**, **Facción**, **Banco de la ciudad** y **Trabajo**. Cada tarjeta abre su pantalla de detalle al pulsarla (la tarjeta de Facción abre la [ventana de guerra de facción](/torn-efficient/es/user-guide/faction-war-window/)).
+
+El conjunto completo de tarjetas está documentado en la página [Tarjetas de un vistazo](/torn-efficient/es/user-guide/at-a-glance-cards/).
+
+## Estadísticas de combate
+
+<Screenshot src={statusBattleStats} alt="Tarjeta de estadísticas de combate mostrando Fuerza, Defensa, Velocidad y Destreza con modificadores de -20%, una puntuación total, el Pabellón de la fama y los totales de ataque/defensa" caption="La tarjeta de estadísticas de combate: los cuatro atributos de combate, sus modificadores y tus totales del Pabellón de la fama." />
+
+- **Fuerza / Defensa / Velocidad / Destreza** — tus cuatro atributos de combate, cada uno con una barra de progreso y un chip de modificador activo (p. ej. `-20%`).
+- **Puntuación total** (arriba a la derecha) — la puntuación combinada de estadísticas de combate usada para clasificaciones.
+- **Pabellón de la fama** — tus puntos del Pabellón de la fama, más los totales de ataque/defensa de por vida.
+
+## Pull-to-refresh
+
+Hacer pull hacia abajo en cualquier punto de la pestaña Estado dispara una obtención prioritaria a la API y actualiza la marca de tiempo "Actualizado" de la cabecera. La app se queda en su instantánea en caché hasta que actualizas o ejecuta una sincronización automática en background.
+
+---
+
+**Relacionado**
+- [Tarjetas de un vistazo](/torn-efficient/es/user-guide/at-a-glance-cards/)
+- [Ventana de guerra de facción](/torn-efficient/es/user-guide/faction-war-window/)
+- [Notificaciones](/torn-efficient/es/user-guide/notifications/)
