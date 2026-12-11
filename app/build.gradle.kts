@@ -1,8 +1,10 @@
 import java.util.Properties
 
 plugins {
+    // AGP 9.0+ has built-in Kotlin: the org.jetbrains.kotlin.android plugin is
+    // no longer applied (it fails if it is). KGP/KSP versions are aligned by
+    // Gradle from the kotlin-serialization and compose-compiler plugins below.
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.ksp)
@@ -49,14 +51,22 @@ val hasReleaseSigning = configuredSigningValues == releaseSigningValues.size
 
 android {
     namespace = "com.torn.efficient"
-    compileSdk = 35
+    // compileSdk > targetSdk is intentional: the new dependency graph
+    // (Compose BOM 2026.12.00, okhttp 5.x via ktor) declares AAR metadata
+    // requiring SDK 37.1+; targetSdk stays at 35 so runtime behavior is
+    // unchanged. Decision recorded in PR description (AGENTS.md §4).
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.torn.efficient"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.2.1"
     }
 
     signingConfigs {
@@ -89,11 +99,8 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    kotlinOptions {
-        jvmTarget = "17"
-    }
-
-    // Force JDK 17 for the Kotlin compiler (system default may be newer)
+    // Force JDK 17 for the Kotlin compiler (system default may be newer).
+    // With built-in Kotlin, jvmTarget defaults to compileOptions.targetCompatibility.
     kotlin {
         jvmToolchain(17)
     }
@@ -120,6 +127,7 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.material.icons.core)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.androidx.lifecycle.runtime.ktx)

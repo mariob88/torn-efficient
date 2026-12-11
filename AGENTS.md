@@ -42,7 +42,7 @@ Read this **before** making any change. When in doubt, ask before acting.
 ## 4. App constraints (torn-efficient)
 - **Kotlin only** for new code. No Java.
 - Keep the app **fluid and light**: do not add new dependencies, plugins, or frameworks without a clear justification stated in the PR description.
-- `minSdk = 24`, `targetSdk = 35`, `compileSdk = 35`. Do not bump SDK or toolchain versions without an explicit decision recorded in the PR.
+- `minSdk = 24`, `targetSdk = 35`, `compileSdk = 37.2`. Do not bump SDK or toolchain versions without an explicit decision recorded in the PR.
 - No secrets, tokens, or keystores in the repo (see `.gitignore`).
 
 ## 5. Documentation

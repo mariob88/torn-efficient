@@ -26,7 +26,7 @@ This repository is worked on with AI coding agents as well as humans, and it car
 ### App constraints
 - **Kotlin only** for new code; no Java.
 - Keep the app fluid and light: no new dependencies, plugins, or frameworks without a justification in the PR description.
-- `minSdk = 24`, `targetSdk = 35`, `compileSdk = 35` — no SDK or toolchain bumps without an explicit decision recorded in the PR.
+- `minSdk = 24`, `targetSdk = 35`, `compileSdk = 37.2` — no SDK or toolchain bumps without an explicit decision recorded in the PR.
 - No secrets, tokens, or keystores in the repo.
 
 ### Documentation

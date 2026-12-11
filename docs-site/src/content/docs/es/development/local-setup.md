@@ -1,6 +1,6 @@
 ---
 title: 'Entorno local'
-description: 'JDK 17, Android SDK 35, catálogo de versiones y ejecución del proyecto localmente.'
+description: 'JDK 17, Android SDK 37.2, catálogo de versiones y ejecución del proyecto localmente.'
 sidebar:
   label: 'Entorno local'
   order: 0
@@ -11,7 +11,7 @@ Todo se ejecuta desde el wrapper de Gradle commitado — no hace falta instalar 
 ## Prerrequisitos
 
 - **JDK 17** (Temurin recomendado) — la toolchain está fijada en `app/build.gradle.kts` (`jvmToolchain(17)`), así que cualquier JDK 17 sirve.
-- **Android SDK** con API 35 (`compileSdk = 35`). Apunta Gradle a él o bien definiendo `ANDROID_HOME` o bien con un `local.properties` con `sdk.dir=…` (nunca commitado).
+- **Android SDK** con API 37.2 (`compileSdk = 37.2`). Apunta Gradle a él o bien definiendo `ANDROID_HOME` o bien con un `local.properties` con `sdk.dir=…` (nunca commitado).
 - Un checkout git del repo.
 
 ## Clonar y activar la protección de push
@@ -31,14 +31,14 @@ Todas las versiones de dependencias viven en un solo lugar, `gradle/libs.version
 
 | Dependencia | Versión |
 |---|---|
-| AGP | 8.7.3 |
-| Kotlin (+ plugins serialization, compose) | 2.1.0 |
-| Compose BOM | 2024.12.01 |
-| Room | 2.6.1 (KSP 2.1.0-1.0.29) |
-| Ktor client | 3.0.3 |
-| kotlinx-serialization-json | 1.7.3 |
-| coroutines | 1.9.0 |
-| WorkManager | 2.10.0 |
+| AGP | 9.4.1 |
+| Kotlin (+ plugins serialization, compose) | 2.5.0 |
+| Compose BOM | 2026.12.00 |
+| Room | 2.8.5 (KSP 2.3.15) |
+| Ktor client | 3.6.2 |
+| kotlinx-serialization-json | 1.13.0 |
+| coroutines | 1.11.0 |
+| WorkManager | 2.12.0 |
 | security-crypto (Keystore) | 1.1.0 (+ restricción tink-android 1.24.0) |
 | JUnit | 4.13.2 |
 

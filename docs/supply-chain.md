@@ -10,12 +10,12 @@ run arbitrary code or change the repository unnoticed.
 SHA-256:
 
 ```properties
-distributionUrl=https\://services.gradle.org/distributions/gradle-8.11.1-bin.zip
-distributionSha256Sum=f397b287023acdba1e9f6fc5ea72d22dd63669d59ed4a289a29b1a76eee151c6
+distributionUrl=https\://services.gradle.org/distributions/gradle-9.8.1-bin.zip
+distributionSha256Sum=dce76f55f8e251a3a1f130eb120f30b3d271de2b76c9b0729d316b5a1b6dc01f
 ```
 
 The checksum comes from the official
-`https://services.gradle.org/distributions/gradle-8.11.1-bin.zip.sha256`.
+`https://services.gradle.org/distributions/gradle-9.8.1-bin.zip.sha256`.
 CI runs `gradle/actions/wrapper-validation` before any Gradle command, which
 verifies the committed `gradle-wrapper.jar` against the published checksums.
 
@@ -36,12 +36,17 @@ Mutable tags (`@v4`) can be moved by the action owner; a SHA cannot. Dependabot
 update the SHA and the comment together. Review those PRs like any other
 dependency update.
 
+Both ecosystems target `develop` (`target-branch: develop`), so dependency PRs
+never land on `main` directly — see [git flow](./gitflow.md).
+
 ## Least-privilege CI permissions
 
-Every workflow declares a top-level `permissions:` block. The build, push-guard,
-release and dependency-review jobs only need `contents: read`; no job can write
-to the repository or use an elevated `GITHUB_TOKEN`. Grant additional scopes
-only to a job that genuinely needs them.
+Every workflow declares a top-level `permissions:` block. The build,
+push-guard and dependency-review jobs only need `contents: read`. The release
+job is read-only except for its publish step, which needs the job-scoped
+`contents: write` that creates the GitHub Release; no other job can write to the
+repository or use an elevated `GITHUB_TOKEN`. Grant additional scopes only to a
+job that genuinely needs them.
 
 ## Dependency review and locking
 
