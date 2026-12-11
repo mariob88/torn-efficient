@@ -8,6 +8,14 @@ sidebar:
 
 Human-curated, newest first. App releases are cut from `main` (tagged `vX.Y.Z`); every entry links the PR(s) that delivered it. Documentation and CI-only changes are listed briefly — see the [release flow](/torn-efficient/development/release-flow/) for how versions are cut.
 
+## v0.2.1 — 2026-12-11
+
+Toolchain and dependency refresh — no user-facing feature changes.
+
+- **Toolchain** — Kotlin 2.5.0, AGP 9.4.1, Gradle 9.8.1, KSP 2.3.15 and Room 2.8.5 (required under KSP2) ([#51](https://github.com/mariob88/torn-efficient/pull/51))
+- **Runtime dependencies** — Compose BOM 2026.12.00, ktor 3.6.2, kotlinx-serialization 1.13.0, coroutines 1.11.0 and WorkManager 2.12.0; `compileSdk` 37.2 (`targetSdk` stays 35) ([#53](https://github.com/mariob88/torn-efficient/pull/53))
+- **CI** — dependabot now targets `develop`, and action SHAs are pinned across workflows ([#52](https://github.com/mariob88/torn-efficient/pull/52))
+
 ## v0.2.0 — 2026-12-11
 
 The full v0 app, released to `main` for the first time. Highlights since v0.1.0:

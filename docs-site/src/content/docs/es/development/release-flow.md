@@ -11,7 +11,7 @@ Una release es una PR desde `develop` hacia `main`, seguida de un tag anotado en
 ## Pasos
 
 1. **Abrir la PR de release** — `develop` → `main`. Debe estar revisada y en verde; fusionar con **squash**.
-2. **Subir la versión** si es necesario — `versionCode` / `versionName` en `app/build.gradle.kts` (actualmente `2` / `"0.2.0"`). La subida de versión va en esta PR, no después del tag.
+2. **Subir la versión** si es necesario — `versionCode` / `versionName` en `app/build.gradle.kts` (actualmente `3` / `"0.2.1"`). La subida de versión va en esta PR, no después del tag.
 3. **Etiquetar el commit de release en `main`:**
    ```bash
    git checkout main && git pull origin main
