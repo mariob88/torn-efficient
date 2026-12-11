@@ -17,3 +17,26 @@ import Default from '@astrojs/starlight/components/Head.astro';
 <!-- Starlight emits og:title/description/url but no image; social crawlers need a PNG. -->
 <meta property="og:image" content="https://mariob88.github.io/torn-efficient/og.png" />
 <meta name="twitter:image" content="https://mariob88.github.io/torn-efficient/og.png" />
+
+<!-- Starlight's search button hardcodes aria-label="Search", which omits the visible
+     "Ctrl K" shortcut and trips WCAG 2.5.3 (label-content-name-mismatch). Re-derive the
+     name from the button's own rendered text so it always matches, in every locale. -->
+<script>
+  const fixSearchLabel = () => {
+    const btn = document.querySelector('button[data-open-modal]') as HTMLElement | null;
+    if (!btn) return;
+    // Strip all whitespace: axe-core concatenates the button's inline children
+    // without separators when computing visible text ("SearchCtrlK"), so a spaced
+    // name fails the containment check. Empty on mobile (children hidden) — keep
+    // Starlight's original label there.
+    const label = btn.innerText.replace(/\s+/g, '');
+    if (label && btn.getAttribute('aria-label') !== label) {
+      btn.setAttribute('aria-label', label);
+    }
+  };
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', fixSearchLabel, { once: true });
+  } else {
+    fixSearchLabel();
+  }
+</script>
