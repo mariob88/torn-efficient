@@ -12,7 +12,7 @@ Estas son las reglas permanentes de AGENTS.md §4 más los hábitos estructurale
 
 - **Solo Kotlin** para código nuevo. Nada de Java.
 - **Sin nuevas dependencias, plugins o frameworks** sin una justificación clara declarada en la descripción de la PR. La lista de dependencias es corta a propósito — ver [Entorno local](/torn-efficient/es/development/local-setup/) para el catálogo actual.
-- `minSdk = 24`, `targetSdk = 35`, `compileSdk = 35`. No subir las versiones del SDK ni de la toolchain sin una decisión explícita registrada en la PR.
+- `minSdk = 24`, `targetSdk = 35`, `compileSdk = 37.2`. No subir las versiones del SDK ni de la toolchain sin una decisión explícita registrada en la PR.
 - **Sin secretos, tokens o keystores** en el repo.
 
 ## Hábitos estructurales
