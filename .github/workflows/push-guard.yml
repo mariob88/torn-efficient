@@ -29,7 +29,13 @@ jobs:
             echo "Branch bootstrap — nothing to check."
             exit 0
           fi
-          suspicious=$(git log --format='%P|%s' "$before..$after" | \
+          # Follow the first-parent chain: with a --merge PR, the merge
+          # commit is the only commit that lands on the branch — its second
+          # parent carries the PR's already-reviewed commits, which must not
+          # be flagged. A squash merge is a single commit whose subject ends
+          # with the PR number. A direct push adds plain commits to this
+          # chain and is still flagged.
+          suspicious=$(git log --first-parent --format='%P|%s' "$before..$after" | \
             awk -F'|' '{ n = split($1, a, " "); if (n < 2 && $2 !~ /\(#[0-9]+\)$/) print "SUSPECT: " $0 }')
           if [ -n "$suspicious" ]; then
             echo "::error::Direct push detected on ${{ github.ref_name }}:
