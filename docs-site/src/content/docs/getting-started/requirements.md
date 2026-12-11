@@ -10,7 +10,7 @@ sidebar:
 
 | Tool | Version | Notes |
 |------|---------|-------|
-| **JDK** | 17 (Temurin/OpenJDK) | Required by Gradle 8.x |
+| **JDK** | 17 (Temurin/OpenJDK) | Required by AGP 9 / Gradle 9.x |
 | **Android SDK** | API 35 (compileSdk) | `ANDROID_HOME` or `local.properties` |
 | **Gradle** | Wrapper included | `./gradlew` — no separate install needed |
 | **OS** | Linux, macOS, Windows | Linux recommended for Waydroid |

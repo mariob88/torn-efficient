@@ -131,7 +131,7 @@ if (args.includes('--check')) {
       }
     }
     // Simple check: if the file exists and has reasonable content
-    if (current.includes('| app/src/main/kotlin/')) {
+    if (current.includes('| `app/src/main/kotlin/')) {
       console.log('✅ Code map is current.');
       process.exit(0);
     }
