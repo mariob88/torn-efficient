@@ -45,6 +45,18 @@ When a doc cites a repo path in backticks (anything under `app/`, `docs/`, or `.
 - **English is the source of truth.** Write or update the EN page first; the Spanish edition (`docs-site/src/content/docs/es/`) is translated from it in a separate pass (Phase 4 of the docs plan).
 - Do not translate generated files by hand: `gen-code-map.mjs` writes both language versions.
 - Game terms should stay consistent with the [Glossary](/torn-efficient/reference/glossary/) — that page doubles as the translation checklist.
+- **Stale-translation notice.** When you update an EN page whose ES counterpart is not updated in the same PR, mark the ES page as lagging so readers know it may be behind:
+
+  ```mdx
+  ---
+  enUpdated: 2026-12-11   # date of the latest EN change
+  ---
+
+  <TranslationNotice enUpdated="2026-12-11" />
+  ```
+
+  (The page must be `.mdx` for the component tag to work.) Remove both once the ES page catches up.
+- **Review:** an ES page is only considered current after a fluent Spanish reader (owner or named delegate) has reviewed it.
 
 ---
 
