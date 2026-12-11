@@ -8,15 +8,15 @@ sidebar:
 
 Curado a mano, del más reciente al más antiguo. Los releases de la app se cortan desde `main` (etiquetados `vX.Y.Z`); cada entrada enlaza los PRs que la entregaron. Los cambios solo de documentación y CI se listan brevemente — ver el [flujo de releases](/torn-efficient/es/development/release-flow/) para cómo se cortan las versiones.
 
-## Sin release (en `develop`)
+## v0.2.0 — 2026-12-11
 
-La app v0 completa está en desarrollo en `develop` y aún no se ha liberado a `main`. Lo más destacado desde el primer release:
+La app v0 completa, liberada a `main` por primera vez. Lo más destacado desde la v0.1.0:
 
 - **Núcleo v0** — pantalla de estado offline-first con barras animadas, tarjetas de un vistazo, ventana de guerra de facción, eventos y foros, cadena, cuenta, notificaciones y temas ([#5](https://github.com/mariob88/torn-efficient/pull/5), [#6](https://github.com/mariob88/torn-efficient/pull/6), [#7](https://github.com/mariob88/torn-efficient/pull/7), [#10](https://github.com/mariob88/torn-efficient/pull/10), [#11](https://github.com/mariob88/torn-efficient/pull/11), [#13](https://github.com/mariob88/torn-efficient/pull/13), [#15](https://github.com/mariob88/torn-efficient/pull/15))
 - **Animaciones de tarjetas** — viaje, cooldowns, banco de la ciudad, trabajo y fondo de facción ([#14](https://github.com/mariob88/torn-efficient/pull/14), [#16](https://github.com/mariob88/torn-efficient/pull/16), [#17](https://github.com/mariob88/torn-efficient/pull/17), [#18](https://github.com/mariob88/torn-efficient/pull/18))
 - **Temporizadores de doble toque** — tarjetas de energía, nervio, viaje y cooldowns ([#19](https://github.com/mariob88/torn-efficient/pull/19))
 - **Endurecimiento de seguridad** — 16 hallazgos resueltos, verificación de cadena de suministro de dependencias ([#21](https://github.com/mariob88/torn-efficient/pull/21), [#22](https://github.com/mariob88/torn-efficient/pull/22))
-- **Sitio de documentación** — este sitio: contenido, traducción al español, diagramas y sistema de diseño ([#23](https://github.com/mariob88/torn-efficient/pull/23)–[#33](https://github.com/mariob88/torn-efficient/pull/33))
+- **Sitio de documentación** — este sitio: contenido, traducción al español, diagramas, sistema de diseño y gobernanza ([#23](https://github.com/mariob88/torn-efficient/pull/23)–[#35](https://github.com/mariob88/torn-efficient/pull/35))
 
 ## v0.1.0 — 2026-11-30
 

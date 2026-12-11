@@ -8,7 +8,7 @@ sidebar:
 
 ## Roadmap
 
-### ✅ Shipped (v0)
+### ✅ Shipped (v0.2.0)
 - Status tab: vitals, battle stats, hospital/jail, cooldowns
 - Faction war: score bars, chains, member columns, scout
 - Events & forums: category tabs, feed, thread reader

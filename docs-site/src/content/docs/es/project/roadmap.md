@@ -8,7 +8,7 @@ sidebar:
 
 ## Hoja de ruta
 
-### ✅ Entregado (v0)
+### ✅ Entregado (v0.2.0)
 - Pestaña Estado: vitales, stats de batalla, hospital/cárcel, cooldowns
 - Guerra de facción: barras de puntuación, cadenas, columnas de miembros, explorador
 - Eventos y foros: pestañas de categoría, feed, lector de hilos
