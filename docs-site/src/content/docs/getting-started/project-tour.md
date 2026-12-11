@@ -82,7 +82,7 @@ docs-site/
 ├── astro.config.mjs         # Starlight config (site, base, i18n, sidebar)
 ├── package.json             # npm scripts (dev, build, check, gen:code-map)
 ├── src/
-│   ├── content/docs/en/     # English pages
+│   ├── content/docs/        # English pages (root locale)
 │   ├── content/docs/es/     # Spanish pages (mirrored)
 │   ├── content/i18n/es.json # Starlight UI strings
 │   ├── components/          # Hero, NeonCard, Screenshot, AppTab...

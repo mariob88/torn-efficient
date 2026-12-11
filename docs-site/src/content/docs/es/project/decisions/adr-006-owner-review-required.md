@@ -7,7 +7,7 @@ status: accepted
 ---
 
 > **Esta página no está traducida aún.**  
-> Puedes leer la versión en inglés: [ADR-006 · No PR merged without owner review](/torn-efficient/en/project/decisions/adr-006-owner-review-required/)
+> Puedes leer la versión en inglés: [ADR-006 · No PR merged without owner review](/torn-efficient/project/decisions/adr-006-owner-review-required/)
 
 ## Contexto
 

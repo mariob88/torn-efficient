@@ -4,7 +4,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'fs';
 import { join, resolve, relative } from 'path';
 
 const SOURCE_ROOT = resolve('../app/src/main/kotlin');
-const OUTPUT_FILE = resolve('src/content/docs/en/reference/code-map.md');
+const OUTPUT_FILE = resolve('src/content/docs/reference/code-map.md');
 const OUTPUT_FILE_ES = resolve('src/content/docs/es/reference/code-map.md');
 
 function walk(dir) {

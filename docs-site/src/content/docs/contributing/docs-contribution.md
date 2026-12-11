@@ -6,7 +6,7 @@ sidebar:
   order: 3
 ---
 
-The documentation lives in this repository under `docs-site/` (Astro + Starlight) and is deployed from `main`. Content for English lives in `docs-site/src/content/docs/en/`.
+The documentation lives in this repository under `docs-site/` (Astro + Starlight) and is deployed from `main`. English content lives in `docs-site/src/content/docs/` (the root locale) and Spanish content in `docs-site/src/content/docs/es/`.
 
 ## Running it locally
 

@@ -7,7 +7,7 @@ status: accepted
 ---
 
 > **Esta página no está traducida aún.**  
-> Puedes leer la versión en inglés: [ADR-007 · Read-only API premise](/torn-efficient/en/project/decisions/adr-007-read-only-api-premise/)
+> Puedes leer la versión en inglés: [ADR-007 · Read-only API premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/)
 
 ## Contexto
 
