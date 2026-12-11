@@ -32,7 +32,9 @@ Private Android application (Kotlin) — an unofficial, offline-first companion 
 Release signing credentials are never committed; see
 [docs/release-signing.md](docs/release-signing.md). Without them
 `assembleRelease` produces an unsigned APK, and the Release workflow refuses to
-ship an unsigned or debug-signed build.
+ship an unsigned or debug-signed build. Pushing a `v*` tag builds and verifies
+the signed APK, then publishes it as a GitHub Release (`torn-efficient-<tag>.apk`
+plus `SHA256SUMS`).
 
 Docs site: `cd docs-site && npm ci && npm run check` (see [Contributing → Docs contribution](https://mariob88.github.io/torn-efficient/contributing/docs-contribution/)).
 

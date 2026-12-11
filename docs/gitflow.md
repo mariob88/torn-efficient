@@ -55,6 +55,10 @@ git checkout develop && git merge main --no-ff
 git push --no-verify origin develop
 ```
 
+Pushing the `v*` tag runs the `Release` workflow: it builds and verifies the
+signed APK and then publishes it as a GitHub Release
+(`torn-efficient-<tag>.apk` plus `SHA256SUMS`), with generated release notes.
+
 ## Hotfix flow
 
 ```bash
