@@ -38,10 +38,12 @@ dependency update.
 
 ## Least-privilege CI permissions
 
-Every workflow declares a top-level `permissions:` block. The build, push-guard,
-release and dependency-review jobs only need `contents: read`; no job can write
-to the repository or use an elevated `GITHUB_TOKEN`. Grant additional scopes
-only to a job that genuinely needs them.
+Every workflow declares a top-level `permissions:` block. The build,
+push-guard and dependency-review jobs only need `contents: read`. The release
+job is read-only except for its publish step, which needs the job-scoped
+`contents: write` that creates the GitHub Release; no other job can write to the
+repository or use an elevated `GITHUB_TOKEN`. Grant additional scopes only to a
+job that genuinely needs them.
 
 ## Dependency review and locking
 
