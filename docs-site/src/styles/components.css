@@ -31,6 +31,35 @@ main {
   line-height: 1.1;
 }
 
+/* Wide-screen layout: center the content column between the left sidebar and
+   the right "On this page" panel with equal margins on both sides.
+   Starlight's default width formulas leave the text column stuck against one
+   side of the band, and its fixed .right-sidebar is viewport-wide (width:
+   100%) but anchored at the end of the main pane, so the TOC text floats
+   ~200px away from the right edge. These unlayered rules override Starlight's
+   layered component styles: give the main pane the whole band, pin the TOC
+   panel to the right edge, and center the 44rem text column inside the pane
+   (overriding Starlight's margin-inline: auto 0). */
+@media screen and (min-width: 72rem) {
+  [data-has-toc] .main-pane {
+    width: calc(100% - var(--sl-sidebar-width));
+  }
+
+  [data-has-toc] .right-sidebar-container {
+    width: var(--sl-sidebar-width);
+    margin-inline-start: 0;
+  }
+
+  [data-has-toc] .right-sidebar {
+    width: var(--sl-sidebar-width);
+    inset-inline-end: 0;
+  }
+
+  [data-has-toc] .main-pane .sl-container {
+    margin-inline: auto;
+  }
+}
+
 /* ---------- Header / nav ---------- */
 
 .header {
@@ -226,6 +255,30 @@ site-search button:hover {
   vertical-align: -0.05em;
   background: linear-gradient(180deg, var(--magenta), var(--cyan));
   border-radius: 1px;
+}
+
+/* ---------- Tables ---------- */
+
+/* The auto-generated code map table has four columns, two of them full of
+   long monospace text. Starlight's default `table-layout: auto` lets the
+   declarations column hog the width and squeezes the Path column to a few
+   characters per line. Pin explicit column widths with a fixed layout so the
+   path stays readable; cells wrap anywhere (paths break on /, identifiers on
+   word boundaries). */
+.code-map-table table {
+  table-layout: fixed;
+}
+
+.code-map-table th:nth-child(1) { width: 30%; }
+.code-map-table th:nth-child(2) { width: 12%; }
+.code-map-table th:nth-child(3) { width: 40%; }
+.code-map-table th:nth-child(4) { width: 18%; }
+
+.code-map-table th,
+.code-map-table td {
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  vertical-align: top;
 }
 
 /* ---------- Code blocks (Expressive Code) ---------- */

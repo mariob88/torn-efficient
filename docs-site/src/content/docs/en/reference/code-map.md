@@ -8,6 +8,8 @@ sidebar:
 
 > **Note:** This page is auto-generated. Do not edit directly. Run `npm run gen:code-map` to refresh.
 
+<div class="code-map-table">
+
 | Path | Package | Top-level declarations | Purpose |
 |------|---------|------------------------|---------|
 | `app/src/main/kotlin/com/torn/efficient/core/api/ApiException.kt` | — | ApiException, InvalidKeyException, AccessLevelException, DailyLimitException, RateLimitException, NetworkException, ApiResponseException | API client, rate limiting, or Torn endpoints |
@@ -84,6 +86,8 @@ sidebar:
 | `app/src/main/kotlin/com/torn/efficient/ui/theme/Color.kt` | — | Crimson, CrimsonDark, DarkBackground, DarkSurface, DarkSurfaceVariant, LightBackground, LightSurface, LightSurfaceVariant, EnergyColor, NerveColor, HealthColor, HappyColor, JobColor, TravelColor, TimerColor, FactionColor, EnemyFactionColor, BattleColor, BankColor, CombatColor, HospitalColor, JailColor, SystemColor | Compose UI component or screen |
 | `app/src/main/kotlin/com/torn/efficient/ui/theme/Theme.kt` | — | LightColors, DarkColors, TornEfficientTheme | Compose UI component or screen |
 | `app/src/main/kotlin/com/torn/efficient/ui/theme/Type.kt` | — | AppTypography | Compose UI component or screen |
+
+</div>
 
 ---
 

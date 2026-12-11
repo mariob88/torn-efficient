@@ -8,14 +8,12 @@ sidebar:
 
 This repo follows the git flow described in `docs/gitflow.md`. The one sentence version: **all changes are admitted only through pull requests** — never a direct push to `main` or `develop`.
 
-```
-   feature/* · fix/* · chore/*   hotfix/*
-        (from develop)          (from main)
-              │                       │
-              ▼                       ▼
-      develop ────── PR ──────► main ◄────────┐
-                              ▲               │
-                              └── back-merge ─┘
+```mermaid
+flowchart LR
+    F["feature/* · fix/* · chore/<br/>(from develop)"] --> D["develop"]
+    H["hotfix/*<br/>(from main)"] --> M["main"]
+    D -->|"PR (squash)"| M
+    M -.->|"back-merge (--no-ff)"| D
 ```
 
 ## Branch types

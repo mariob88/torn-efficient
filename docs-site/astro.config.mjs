@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig, fontProviders } from 'astro/config';
 import starlight from '@astrojs/starlight';
+import mermaid from 'astro-mermaid';
 
 // https://astro.build/config
 export default defineConfig({
@@ -36,6 +37,7 @@ export default defineConfig({
 		},
 	],
 	integrations: [
+		mermaid(),
 		starlight({
 			title: 'torn-efficient',
 			description: 'An unofficial Android app for the Torn browser game — offline-first, cache-friendly, built with Compose.',
