@@ -15,6 +15,11 @@ permissions:
 jobs:
   dependency-review:
     name: Dependency review (SCA)
+    # dependency-review-action needs a base and a head ref, which only a
+    # pull_request event provides. Running it on push made every push to
+    # main/develop fail with "Both a base ref and head ref must be provided".
+    # Dependencies only change through PRs, so the PR run is the gate.
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout

@@ -56,7 +56,7 @@ Por `AGENTS.md §3`, todo cambio en la app debe verificarse en dispositivo:
 
 El workflow de GitHub Actions (`.github/workflows/ci.yml`) tiene dos trabajos:
 
-1. **Revisión de dependencias (SCA)** — `dependency-review-action`, falla con hallazgos de runtime de baja severidad.
+1. **Revisión de dependencias (SCA)** — `dependency-review-action`, falla con hallazgos de runtime de baja severidad. Solo en eventos de pull request: necesita una ref base y una ref head que un push no proporciona.
 2. **Compilar y probar** — escaneo de secretos, validación del wrapper de Gradle, y luego en JDK 17:
 
 ```bash
