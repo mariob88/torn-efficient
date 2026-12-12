@@ -1,6 +1,8 @@
 # torn-efficient
 
-Private Android application (Kotlin) — an unofficial, offline-first companion app for the Torn browser game.
+Open-source Android application (Kotlin) — an unofficial, offline-first companion app for the Torn browser game.
+
+[![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL%20v3+-blue.svg)](LICENSE)
 
 **Documentation site:** <https://mariob88.github.io/torn-efficient/> (English + Spanish) — full user guide, architecture, reference and development docs. That site is the source of truth; this file only points at it.
 
@@ -69,6 +71,7 @@ Full contributing rules: [AGENTS.md](AGENTS.md) (read this first — it is share
 ```
 
 ## Repository
+- **License:** [GPL-3.0-or-later](LICENSE) — see the [License section](https://mariob88.github.io/torn-efficient/introduction/status-disclaimer/) of the docs site for details
 - **Branching:** git flow — see [docs/gitflow.md](docs/gitflow.md)
 - **Changes:** only through pull requests. Enforced by `hooks/pre-push` + the CI `Push guard` workflow (GitHub Free cannot require PRs on private repos, so this is the best-effort guard set)
 - **Contributor/agent guidelines:** [AGENTS.md](AGENTS.md)
