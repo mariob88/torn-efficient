@@ -25,7 +25,7 @@ These ten rules are **binding on every feature**. They are distilled from a stud
 
 - **Rule 1** → repositories expose Room `Flow`s and screens render from them ([Offline-first data flow](/torn-efficient/architecture/offline-first/)).
 - **Rule 2 & 4** → `RateGovernor` (priority classes, coalescing, token-bucket pacing) — see [API client & rate governor](/torn-efficient/reference/api-client/).
-- **Rule 3** → the only loop is the window-scoped war poll; timers are one-shot exact alarms ([Threading](/torn-efficient/architecture/threading/), [Notifications & background work](/torn-efficient/reference/notifications-background-work/)).
+- **Rule 3** → the only loop is the window-scoped war poll; timers are one-shot and deadline-driven — a system clock timer when available, an exact-alarm fallback otherwise ([Threading](/torn-efficient/architecture/threading/), [Notifications & background work](/torn-efficient/reference/notifications-background-work/)).
 - **Rule 5** → no WebView in v0 at all (ADR-002).
 - **Rule 6** → hand-written models for the handful of endpoints actually used (`core/api/model/`).
 - **Rule 7** → the dependency list is short on purpose and locked ([Local setup](/torn-efficient/development/local-setup/)).

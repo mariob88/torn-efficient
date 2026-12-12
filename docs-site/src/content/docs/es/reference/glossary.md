@@ -24,7 +24,7 @@ Una referencia rápida de los términos del juego que aparecen a lo largo de la 
 |------|---------|
 | **Hospital** | Donde va un jugador tras perder toda su salud (o ser hospitalizado por otro jugador). La app lo detecta desde la cadena de estado y cuenta atrás hasta la salida. |
 | **Cárcel / Atrapado** | Detención tras un crimen o combate fallido; "busted" es el término de Torn para ser atrapado en pleno crimen. Se detecta igual que el hospital. |
-| **Viaje** | Moverse entre ubicaciones toma tiempo dentro del juego; la API reporta marcas de tiempo de llegada y la app programa una alarma exacta para ellas. |
+| **Viaje** | Moverse entre ubicaciones toma tiempo dentro del juego; la API reporta marcas de tiempo de llegada y la app arma un temporizador para ellas (en la app de reloj cuando está disponible, si no una alarma exacta). |
 
 ## Combate y facciones
 

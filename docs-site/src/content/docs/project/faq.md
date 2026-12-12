@@ -35,7 +35,7 @@ Three things to check, in order:
 
 1. **Permission** — on Android 13+ the app asks for notification permission on first launch. If it was denied, alerts are silently skipped. Enable it in *Settings → Apps → torn-efficient → Notifications*.
 2. **Cadence** — bar-full and travel-arrival alerts are evaluated by a background refresh that runs **every 15 minutes** (and can be delayed further by Doze/battery optimization). A refill at minute 0 is announced on the next pass, so expect up to ~15 min of lag. That's a deliberate trade-off for battery life — see [ADR-004 · Fixed refresh cadence](/torn-efficient/project/decisions/adr-004-fixed-refresh-cadence/).
-3. **Exact alarms** — double-tap timers (countdowns you arm yourself) use exact alarms. If the system revokes them, arming a timer shows *"Exact alarms are turned off"* and opens the right settings page.
+3. **Timers** — double-tap timers (countdowns you arm yourself) are created in your phone's Clock app when it accepts `ACTION_SET_TIMER`; those ring on their own and are not affected by the app's notification settings. On devices with no such clock app the app falls back to an exact alarm, which needs *Alarms & reminders*; if that was revoked, arming a timer shows *"Exact alarms are turned off"* and opens the right settings page.
 
 Detention release is intentionally **not** notified in v0 — hospital/jail state is shown on the Status screen instead.
 

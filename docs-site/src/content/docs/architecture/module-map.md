@@ -70,8 +70,8 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 | `NotificationScheduler.kt` | Transition-only local notifications from cached status (energy/nerve full, travel). |
 | `NotificationChannels.kt` | The two channels: `status` and `travel`. |
 | `Notifier.kt` | Shared notification builder with private visibility + public fallback text. |
-| `core/timer/TimerService.kt` | One-shot exact `AlarmManager.setAlarmClock` alarms for double-tapped bars/travel/cooldowns. |
-| `core/timer/TimerReceiver.kt` | BroadcastReceiver that posts the exact-alarm notification. |
+| `core/timer/TimerService.kt` | Creates system clock-app timers (`AlarmClock.ACTION_SET_TIMER`) for double-tapped bars/travel/cooldowns; falls back to one-shot `AlarmManager.setAlarmClock` alarms when no clock app accepts them. |
+| `core/timer/TimerReceiver.kt` | Fallback-only BroadcastReceiver that posts the exact-alarm notification. |
 
 ## `core/di`
 

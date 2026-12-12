@@ -42,7 +42,7 @@ El foro es solo lectura y completamente paginado: nada se guarda localmente, as�
 ## Lo que *no* se llama a propósito
 
 - No existen endpoints de escritura en la app — la [premisa de API solo lectura](/torn-efficient/es/project/decisions/adr-007-read-only-api-premise/) significa que el cliente solo emite lecturas con forma de `GET` (la clave API v2 va en la cadena de consulta; no hay POSTs).
-- No hay sondeo de endpoints que no cambian con una cuenta atrás — los plazos de viaje, energía y nervio vienen de las propias marcas de tiempo de la API y se cuentan atrás localmente con alarmas exactas de disparo único ([Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/)).
+- No hay sondeo de endpoints que no cambian con una cuenta atrás — los plazos de viaje, energía y nervio vienen de las propias marcas de tiempo de la API y se cuentan atrás localmente con el temporizador que arma el usuario (un temporizador de la app de reloj, o un respaldo de alarma exacta) ([Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/)).
 
 ## Archivos de modelo
 

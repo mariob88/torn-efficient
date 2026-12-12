@@ -42,7 +42,7 @@ The forum is read-only and fully paged: nothing is stored locally, so lists are 
 ## What is deliberately *not* called
 
 - No write endpoints exist in the app — the [read-only API premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/) means the client only ever issues `GET`-shaped reads (the v2 API key goes in the query string; there are no POSTs).
-- No polling of endpoints that don't change on a countdown — travel, energy and nerve deadlines come from the API's own timestamps and are counted down locally by one-shot exact alarms ([Notifications & background work](/torn-efficient/reference/notifications-background-work/)).
+- No polling of endpoints that don't change on a countdown — travel, energy and nerve deadlines come from the API's own timestamps and are counted down locally by the timer the user arms (a system clock timer, or an exact-alarm fallback) ([Notifications & background work](/torn-efficient/reference/notifications-background-work/)).
 
 ## Model files
 

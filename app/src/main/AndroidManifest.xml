@@ -7,12 +7,31 @@
          own manifest if it is ever needed, so the merged manifest is unchanged. -->
     <!-- Required on Android 13+ to post local alerts (computed from cached state). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-    <!-- Double-tap timers schedule exact alarms (AlarmManager.setAlarmClock).
-         Both are auto-granted on install; the user can revoke SCHEDULE_EXACT_ALARM
-         on Android 12+, so the app checks canScheduleExactAlarms() at runtime and
+    <!-- Required by AOSP/LineageOS DeskClock's HandleApiCalls (and OEM forks of
+         it) to accept AlarmClock.ACTION_SET_TIMER / DISMISS_TIMER. Protection
+         level is "normal", so it is granted at install. -->
+    <uses-permission android:name="com.android.alarm.permission.SET_ALARM" />
+    <!-- Double-tap timers normally create a system clock timer
+         (AlarmClock.ACTION_SET_TIMER). The exact alarms below are the fallback
+         for devices with no clock app that accepts that intent: they arm an
+         AlarmManager.setAlarmClock() alarm that posts a notification. Both are
+         auto-granted on install; the user can revoke SCHEDULE_EXACT_ALARM on
+         Android 12+, so the app checks canScheduleExactAlarms() at runtime and
          deep-links to the settings page when it is not allowed. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+
+    <!-- Package visibility (API 30+) for the clock app's timer intents; without
+         it resolveActivity()/resolveService() return null even when the clock
+         app exists, so every timer would take the notification fallback. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SET_TIMER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.DISMISS_TIMER" />
+        </intent>
+    </queries>
 
     <application
         android:name=".TornApp"

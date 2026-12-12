@@ -1,12 +1,12 @@
 ---
 title: 'Notifications & background work'
-description: 'The WorkManager refresh cadence, the two notification channels, transition-only alerts, and one-shot exact-alarm timers.'
+description: 'The WorkManager refresh cadence, the two notification channels, transition-only alerts, and how double-tap timers become system clock timers (with exact alarms as the fallback).'
 sidebar:
   label: 'Notifications & background work'
   order: 3
 ---
 
-Background activity is deliberately minimal: **one periodic WorkManager safety net, one-shot immediate refreshes, transition-only local notifications, and one-shot exact alarms** for countdowns. There are no polling loops (performance rule #3) — everything below is either event-driven or a single scheduled wake.
+Background activity is deliberately minimal: **one periodic WorkManager safety net, one-shot immediate refreshes, transition-only local notifications, and deadline-driven system clock timers** for countdowns (with a one-shot exact alarm as the fallback on devices that have no clock app). There are no polling loops (performance rule #3) — everything below is either event-driven or a single scheduled wake.
 
 ## Background refresh (`core/notif/RefreshScheduler.kt`)
 
@@ -35,13 +35,14 @@ Two channels only, created once at startup (`NotificationChannels.kt`): `status`
 
 Every notification is built by the shared `Notifier.builder()` with **private visibility** plus a generic public version: on a non-secure lock screen the user sees only "Torn alert — Unlock to view", never energy values or travel destinations. Both versions open `MainActivity`.
 
-## Exact-alarm timers (`core/timer/TimerService.kt`)
+## Timers (`core/timer/TimerService.kt`)
 
-For time-critical countdowns the user has explicitly armed (double-tapping a bar, travel arrival), `TimerService` schedules a **one-shot** `AlarmManager.setAlarmClock()` alarm; `TimerReceiver` posts the notification when it fires. Properties that keep this within the rules:
+For time-critical countdowns the user has explicitly armed (double-tapping a bar, a cooldown row, travel arrival), `TimerService` asks the **system clock app** to create a real timer (`AlarmClock.ACTION_SET_TIMER` with the label and length, `EXTRA_SKIP_UI` so nothing opens). The timer shows up in Clock → Timer and rings on its own; it needs neither `POST_NOTIFICATIONS` nor an exact-alarm grant.
 
-- **One-shot, never repeating** — each deadline is its own alarm; nothing loops.
-- `setAlarmClock` shows a system status-bar icon while armed, so the user can see (and dismiss) pending timers.
-- On Android 12+ it requires `SCHEDULE_EXACT_ALARM`; the app checks availability and offers the settings deep-link when it is not granted.
+- **Primary path — clock app.** Resolved through `PackageManager` (the `<queries>` entries for `SET_TIMER`/`DISMISS_TIMER` make that possible on API 30+). The app also declares the legacy `com.android.alarm.permission.SET_ALARM` (`normal`), which AOSP/LineageOS DeskClock requires on its `HandleApiCalls` activity.
+- **Fallback — exact alarm.** When no clock app resolves (or it rejects the intent), `setAlarmClock` arms a one-shot `AlarmManager` alarm and `TimerReceiver` posts the notification when it fires. This path needs `SCHEDULE_EXACT_ALARM`; the app checks availability and offers the settings deep-link when it is not granted.
+- **One-shot, never repeating.** Nothing loops in either path.
+- **Cancellation is best effort.** The public API cannot enumerate third-party timers, so `ACTION_DISMISS_TIMER` (label only, no URI) only clears already-expired timers on AOSP DeskClock. Timers armed in the Clock app may therefore survive *Remove key & local data*.
 
 ## Gating summary
 
@@ -49,7 +50,8 @@ For time-critical countdowns the user has explicitly armed (double-tapping a bar
 |-----------|----------|
 | Periodic refresh | API key present (worker no-ops without one). |
 | Local notifications | `POST_NOTIFICATIONS` permission (Android 13+) + transition actually occurring. |
-| Exact alarms | Armed by the user + `SCHEDULE_EXACT_ALARM` permission on Android 12+. |
+| Clock-app timers | A clock app that resolves `AlarmClock.ACTION_SET_TIMER` (AOSP/LineageOS DeskClock and most OEM clocks). |
+| Exact-alarm fallback | No clock app handled the timer + `SCHEDULE_EXACT_ALARM` permission on Android 12+. |
 
 ---
 

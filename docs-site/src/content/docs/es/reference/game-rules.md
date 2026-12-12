@@ -32,7 +32,7 @@ La cadena de estado de Torn es de formato libre ("Hospitalized by X", "Jailed", 
 - contiene `jail`, `jailed` o `busted` → **JAIL**
 - en otro caso → ninguno.
 
-Esto alimenta la insignia de vista rápida de la pantalla de estado. **No hay cálculo de duración en el repositorio**: los tiempos de salida vienen de las marcas de tiempo de la API y se cuentan atrás localmente con alarmas exactas de disparo único ([Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/)).
+Esto alimenta la insignia de vista rápida de la pantalla de estado. **No hay cálculo de duración en el repositorio**: los tiempos de salida vienen de las marcas de tiempo de la API y se cuentan atrás localmente con el temporizador que arma el usuario (un temporizador de la app de reloj, o un respaldo de alarma exacta) ([Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/)).
 
 ## Guerra de facción (`WarRules.kt`)
 
@@ -45,7 +45,7 @@ Funciones auxiliares puras para la ventana de guerra, sin tipos de Android:
 
 ## Viaje
 
-La API reporta el viaje como marcas de tiempo de inicio/llegada; la app deriva la cuenta atrás localmente y programa una alarma exacta para la llegada — sin sondeo, sin fórmulas de tiempo de viaje en el repositorio (ver [Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/)).
+La API reporta el viaje como marcas de tiempo de inicio/llegada; la app deriva la cuenta atrás localmente y arma un temporizador para la llegada (temporizador de la app de reloj, o respaldo de alarma exacta) — sin sondeo, sin fórmulas de tiempo de viaje en el repositorio (ver [Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/)).
 
 ---
 

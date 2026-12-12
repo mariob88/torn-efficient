@@ -19,11 +19,11 @@ The app targets a single-user workflow (personal Torn API key) and uses:
 - `android.permission.USE_EXACT_ALARM` (auto-granted, Play-restricted to alarm/calendar apps)
 - `android.permission.SCHEDULE_EXACT_ALARM` (user-revocable, always permitted)
 
-The Play policy for `USE_EXACT_ALARM` would require an alarm-clock/calendar classification, which does not match this app's purpose (game companion with double-tap timers).
+The Play policy for `USE_EXACT_ALARM` is aimed at alarm-clock/calendar apps; this app is a game companion, so the exact-alarm path exists only as the fallback for devices without a clock app.
 
 ## Android 13+ exact alarms
 
-Both permissions are declared in the manifest. The app checks `AlarmManager.canScheduleExactAlarms()` at runtime (`TimerService.exactAlarmsAllowed()`). If the user revokes `SCHEDULE_EXACT_ALARM`, the timer UI shows a toast and deep-links to the system "Alarms & reminders" settings page for the app.
+Both permissions are declared in the manifest, but they are only needed by the **fallback** path: double-tap timers normally create a system clock timer (`AlarmClock.ACTION_SET_TIMER`), which needs no exact-alarm grant. When no clock app accepts the timer, the app checks `AlarmManager.canScheduleExactAlarms()` at runtime (`TimerService.exactAlarmsAllowed()`). If the user revokes `SCHEDULE_EXACT_ALARM`, the timer UI shows a toast and deep-links to the system "Alarms & reminders" settings page for the app.
 
 No Play policy review is required.
 

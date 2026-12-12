@@ -37,7 +37,7 @@ Objetos `Migration` explícitos cubren v1→v2→v3→v4 (todas columnas aditiva
 |------|------|---------|
 | `torn_settings` | `key_valid` (Boolean), `key_validated_at` (Long) | Último resultado de validación de clave. Ausente = "nunca comprobado". Guardar una clave nueva *elimina* ambas para que un guardado sin conexión no se confunda con "rechazada por Torn" tras un reinicio. |
 | `torn_notif` | `energy_full`, `nerve_full`, `travel_last` | Último estado visto de notificaciones, para que las notificaciones locales disparen en **transiciones** (barra que se llena, viaje que empieza), no en cada refresco. |
-| `torn_timers` | ids de temporizador | Los temporizadores de alarma exacta de disparo único para barras/viaje con doble toque (ver [Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/)). |
+| `torn_timers` | `armed_labels` | Etiquetas de los temporizadores armados con doble toque (temporizadores de la app de reloj y respaldos de alarma exacta) para que quitar la clave pueda descartarlos en la medida de lo posible (ver [Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/)). |
 
 ## Almacén seguro de la clave (`core/data/prefs/SecureKeyStore.kt`)
 

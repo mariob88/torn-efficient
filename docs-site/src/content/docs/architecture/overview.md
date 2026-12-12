@@ -45,7 +45,7 @@ flowchart TD
 | **Core — api** | `core/api` | The Ktor client, the rate governor, error mapping, and lenient JSON decoding. |
 | **Core — model** | `core/model` | Android-free domain types and pure game-rule helpers (fully unit-testable). |
 | **Core — di** | `core/di` | Manual wiring of every service in one place (`ServiceContainer`). |
-| **Platform** | Room, Ktor, WorkManager, AlarmManager | Persistence, networking, background refresh, exact timers. |
+| **Platform** | Room, Ktor, WorkManager, AlarmManager, system clock app | Persistence, networking, background refresh, timers (clock-app timers, exact-alarm fallback). |
 
 The dependency direction is strictly downward: `ui` → `feature` → `core` → platform libraries. Nothing below the feature layer imports Compose or Android UI types, which is what keeps the game rules and API layer testable on the JVM.
 

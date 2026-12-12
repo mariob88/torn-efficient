@@ -24,14 +24,14 @@ All tests are **plain JVM unit tests** under `app/src/test/` (JUnit 4 + coroutin
 | `core/model/DetentionTest.kt` | Hospital/jail keyword classification, including free-form status strings. |
 | `core/model/GameRulesTest.kt` | Fallback caps/regen formulas. |
 | `core/model/WarRulesTest.kt` | Member classification/sorting, score fraction, online counts. |
-| `core/timer/TimerServiceTest.kt` | One-shot alarm scheduling with a fake `AlarmManager`. |
+| `core/timer/TimerServiceTest.kt` | Pure deadline math: fill times, projection, timer length and notification ids. Scheduling itself is device-verified. |
 | `feature/events/EventFormattingTest.kt` | Event text cleanup/formatting (HTML → plain). |
 | `ui/FormattingTest.kt` | Money/number formatting helpers. |
 
 ## How it stays emulator-free
 
 - **Ktor `MockEngine`** — HTTP tests build a client whose engine returns canned responses or throws, so the full request path (URL building, error mapping, decoding) runs without a network.
-- **Fakes over seams** — collaborators are injected where they matter: `RateGovernor` takes a `clock` lambda; `TimerServiceTest` uses a fake `AlarmManager`; repository tests inject a MockEngine-backed client. This is why the pure-logic classes in `core/model/` and `core/api/` have no Android imports at all.
+- **Fakes over seams** — collaborators are injected where they matter: `RateGovernor` takes a `clock` lambda; repository tests inject a MockEngine-backed client. This is why the pure-logic classes in `core/model/` and `core/api/` have no Android imports at all.
 - **No Room test harness** — database code is covered indirectly through its mappers (round-trip + corruption) and the purger, rather than spinning up an in-memory Room instance. If a future change makes schema logic complex enough to need it, that is a decision to record in the PR.
 
 ## How to add a test

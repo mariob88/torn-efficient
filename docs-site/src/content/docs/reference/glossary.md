@@ -24,7 +24,7 @@ A quick reference for the game terms that appear throughout the docs and the UI.
 |------|---------|
 | **Hospital** | Where a player goes after losing all health (or being hospitalized by another player). The app detects it from the status string and counts down the release time. |
 | **Jail / Busted** | Detention after a failed crime or combat; "busted" is Torn's term for getting caught mid-crime. Detected the same way as the hospital. |
-| **Travel** | Moving between locations takes in-game time; the API reports arrival timestamps and the app arms an exact alarm for them. |
+| **Travel** | Moving between locations takes in-game time; the API reports arrival timestamps and the app arms a timer for them (in the clock app when available, otherwise an exact alarm). |
 
 ## Combat & factions
 

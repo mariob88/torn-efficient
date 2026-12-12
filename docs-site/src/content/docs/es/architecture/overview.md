@@ -45,7 +45,7 @@ flowchart TD
 | **Core — api** | `core/api` | El cliente Ktor, el regulador de tasa, el mapeo de errores y la decodificación JSON tolerante. |
 | **Core — model** | `core/model` | Tipos de dominio libres de Android y helpers puros de reglas de juego (totalmente testeables). |
 | **Core — di** | `core/di` | Cableado manual de todos los servicios en un solo lugar (`ServiceContainer`). |
-| **Plataforma** | Room, Ktor, WorkManager, AlarmManager | Persistencia, red, refresco en segundo plano, temporizadores exactos. |
+| **Plataforma** | Room, Ktor, WorkManager, AlarmManager, app de reloj del sistema | Persistencia, red, refresco en segundo plano, temporizadores (temporizadores de la app de reloj, respaldo de alarma exacta). |
 
 La dirección de dependencias estrictamente descendente: `ui` → `feature` → `core` → librerías de plataforma. Nada por debajo de la capa feature importa Compose ni tipos de UI de Android, y eso es lo que mantiene las reglas de juego y la capa API testeables en JVM.
 
