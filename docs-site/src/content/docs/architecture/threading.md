@@ -29,7 +29,7 @@ val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
 ## No polling — except the war window
 
-The standing rule (performance non-negotiable #3) is **no fixed-interval background loops**: refresh is event-driven (user pull, screen open, countdown deadline), and timers are one-shot exact alarms (`core/timer/`), not loops.
+The standing rule (performance non-negotiable #3) is **no fixed-interval background loops**: refresh is event-driven (user pull, screen open, countdown deadline), and timers are one-shot and deadline-driven (`core/timer/`) — a system clock timer when the phone has a clock app, an exact alarm otherwise — never a loop.
 
 There is exactly **one** polling loop in the app, and it is intentional: `feature/status/FactionWarViewModel.kt` polls the live ranked war **only while the floating war window is open**:
 

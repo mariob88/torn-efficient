@@ -32,7 +32,7 @@ Torn's status string is free-form ("Hospitalized by X", "Jailed", "Busted", "OK"
 - contains `jail`, `jailed`, or `busted` → **JAIL**
 - otherwise → none.
 
-This powers the quick-view badge on the status screen. There is **no duration math in the repo**: release times come from the API timestamps and are counted down locally by one-shot exact alarms ([Notifications & background work](/torn-efficient/reference/notifications-background-work/)).
+This powers the quick-view badge on the status screen. There is **no duration math in the repo**: release times come from the API timestamps and are counted down locally by the timer the user arms (a system clock timer, or an exact-alarm fallback) ([Notifications & background work](/torn-efficient/reference/notifications-background-work/)).
 
 ## Faction war (`WarRules.kt`)
 
@@ -45,7 +45,7 @@ Pure helpers for the war window, no Android types:
 
 ## Travel
 
-The API reports travel as start/arrival timestamps; the app derives the countdown locally and arms an exact alarm for arrival — no polling, no in-repo travel-time formulas (see [Notifications & background work](/torn-efficient/reference/notifications-background-work/)).
+The API reports travel as start/arrival timestamps; the app derives the countdown locally and arms a timer for arrival (clock-app timer, or exact-alarm fallback) — no polling, no in-repo travel-time formulas (see [Notifications & background work](/torn-efficient/reference/notifications-background-work/)).
 
 ---
 
