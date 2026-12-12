@@ -42,7 +42,7 @@ app/src/main/
 │   │   ├── di/            # ServiceContainer (DI manual)
 │   │   ├── model/         # Modelos de dominio, DTOs, reglas de juego
 │   │   ├── notif/         # Refresco WorkManager, canales, notificaciones
-│   │   └── timer/         # Receivers de arranque/cambio de hora
+│   │   └── timer/         # Temporizadores de doble toque: reloj + respaldo de alarma
 │   ├── feature/
 │   │   ├── chaining/      # ChainScreen + ViewModel (objetivos, persistencia)
 │   │   ├── events/        # Pantallas de eventos/foro, cards, lector de hilos

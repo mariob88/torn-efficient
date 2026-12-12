@@ -4,7 +4,7 @@ description: 'El mazo de tarjetas deslizables de la pestaña Estado: Viaje, Tiem
 sidebar:
   label: 'Tarjetas de un vistazo'
   order: 1
-enUpdated: '2026-12-10'
+enUpdated: '2026-12-12'
 ---
 
 import Screenshot from '../../../../components/Screenshot.astro';
@@ -18,7 +18,7 @@ El mazo **De un vistazo** está en la [pestaña Estado](/torn-efficient/es/user-
 
 > **Interruptor de animaciones** — las transiciones de deslizamiento del mazo y los brillos de las barras respetan la *escala de duración del Animator* del sistema. Si tienes las animaciones desactivadas en los ajustes de Android, las tarjetas cambian al instante sin movimiento. No hay ningún interruptor de animaciones separado dentro de la app.
 
-Cada tarjeta es un resumen que se puede pulsar; al pulsarla se abre su pantalla o ventana de detalle.
+Cada tarjeta es un resumen que se puede pulsar; al pulsarla se abre su pantalla o ventana de detalle. **Un doble toque** sobre una tarjeta (o una fila de tiempo de espera) arma un temporizador para ese plazo: la app crea un temporizador real en la app de Reloj de tu teléfono — visible en Reloj → Temporizador y con sonido propio — o, en dispositivos sin esa app de reloj, publica una notificación en el plazo. Como el sistema no ofrece ninguna API para "reemplazar temporizador", armar dos veces el mismo plazo crea dos temporizadores.
 
 ## Viaje
 
