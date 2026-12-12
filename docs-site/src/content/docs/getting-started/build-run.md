@@ -56,7 +56,7 @@ Per `AGENTS.md §3`, every app change must be verified on-device:
 
 The GitHub Actions workflow (`.github/workflows/ci.yml`) has two jobs:
 
-1. **Dependency review (SCA)** — `dependency-review-action`, fails on low-severity runtime findings.
+1. **Dependency review (SCA)** — `dependency-review-action`, fails on low-severity runtime findings. Pull-request events only: it needs a base and head ref that a push does not provide.
 2. **Build and test** — secret scan, Gradle wrapper validation, then on JDK 17:
 
 ```bash

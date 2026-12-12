@@ -11,7 +11,7 @@ A release is a PR from `develop` to `main`, followed by an annotated tag on `mai
 ## Steps
 
 1. **Open the release PR** — `develop` → `main`. It must be reviewed and green; merge with **squash**.
-2. **Bump the version** if needed — `versionCode` / `versionName` in `app/build.gradle.kts` (currently `3` / `"0.2.1"`). The bump belongs in this PR, not after the tag.
+2. **Bump the version** if needed — `versionCode` / `versionName` in `app/build.gradle.kts` (currently `4` / `"0.2.2"`). The bump belongs in this PR, not after the tag.
 3. **Tag the release commit on `main`:**
    ```bash
    git checkout main && git pull origin main

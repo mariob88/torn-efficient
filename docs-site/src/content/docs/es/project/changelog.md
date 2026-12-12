@@ -8,6 +8,14 @@ sidebar:
 
 Curado a mano, del más reciente al más antiguo. Los releases de la app se cortan desde `main` (etiquetados `vX.Y.Z`); cada entrada enlaza los PRs que la entregaron. Los cambios solo de documentación y CI se listan brevemente — ver el [flujo de releases](/torn-efficient/es/development/release-flow/) para cómo se cortan las versiones.
 
+## v0.2.2 — 2026-12-12
+
+Temporizadores en la app de reloj y licencia open source.
+
+- **Temporizadores en la app de reloj** — el doble toque en una tarjeta de energía, nervio, viaje o cooldowns ahora arma un temporizador real en la app de Reloj del sistema (`ACTION_SET_TIMER`), así que aparece en Reloj → Temporizador y suena solo; los dispositivos sin app de reloj conservan el fallback de alarma exacta más notificación ([#59](https://github.com/mariob88/torn-efficient/pull/59))
+- **Licencia** — el proyecto pasa a GPL-3.0-or-later, con la licencia y el texto de open source documentados ([#58](https://github.com/mariob88/torn-efficient/pull/58))
+- **CI** — el guard de push ahora solo inspecciona los commits de primer padre, así que los back-merges de release ya no lo disparan ([#56](https://github.com/mariob88/torn-efficient/pull/56))
+
 ## v0.2.1 — 2026-12-11
 
 Actualización de toolchain y dependencias — sin cambios visibles para el usuario.
