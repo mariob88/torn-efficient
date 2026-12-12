@@ -7,8 +7,9 @@ import org.junit.Test
 
 /**
  * Pure deadline math behind the double-tap timers. The scheduling side
- * (AlarmManager, notifications) needs a device; this covers the part the UI
- * and the receiver share, so a wrong fill time can never reach the user.
+ * (clock-app intent, AlarmManager, notifications) needs a device; this covers
+ * the part the UI and the receiver share, so a wrong fill time can never reach
+ * the user.
  */
 class TimerServiceTest {
 
@@ -56,6 +57,25 @@ class TimerServiceTest {
         assertEquals(100, TimerService.projected(100, 100, 300, 1000))
         assertEquals(50, TimerService.projected(50, 0, 300, 1000))
         assertEquals(50, TimerService.projected(50, 100, 0, 1000))
+    }
+
+    // --- timerLengthSeconds -------------------------------------------------
+
+    @Test
+    fun `timerLengthSeconds truncates to whole seconds`() {
+        assertEquals(90, TimerService.timerLengthSeconds(90_999, 0))
+        assertEquals(1, TimerService.timerLengthSeconds(1_999, 0))
+    }
+
+    @Test
+    fun `timerLengthSeconds is zero for past or equal deadlines`() {
+        assertEquals(0, TimerService.timerLengthSeconds(0, 0))
+        assertEquals(0, TimerService.timerLengthSeconds(500, 1_000))
+    }
+
+    @Test
+    fun `timerLengthSeconds clamps to Int max`() {
+        assertEquals(Int.MAX_VALUE, TimerService.timerLengthSeconds(Long.MAX_VALUE, 0))
     }
 
     // --- notificationId -----------------------------------------------------
