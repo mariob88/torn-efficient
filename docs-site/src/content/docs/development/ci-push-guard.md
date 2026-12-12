@@ -13,7 +13,7 @@ Two layers enforce "all changes go through pull requests": a local git hook and 
 Runs on every push to `main`/`develop` and on all pull requests. Two jobs:
 
 ### 1. Dependency review (SCA)
-`dependency-review-action` with `fail-on-severity: low` for runtime scope — a new dependency with even a low-severity finding fails the build. This is the teeth behind the "no new dependencies without justification" rule.
+Runs **only on pull requests**: `dependency-review-action` needs a base and a head ref, which a `push` event does not provide. It uses `fail-on-severity: low` for runtime scope — a new dependency with even a low-severity finding fails the build. This is the teeth behind the "no new dependencies without justification" rule. Pushes to `main`/`develop` skip the job, since dependencies only change through PRs.
 
 ### 2. Build and test
 Steps, in order:

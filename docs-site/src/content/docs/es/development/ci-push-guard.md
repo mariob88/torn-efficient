@@ -13,7 +13,7 @@ Dos capas aplican la regla "todos los cambios pasan por pull requests": un hook 
 Se ejecuta en cada push a `main`/`develop` y en todos los pull requests. Dos jobs:
 
 ### 1. Revisión de dependencias (SCA)
-`dependency-review-action` con `fail-on-severity: low` para el alcance runtime — una nueva dependencia con un hallazgo de severidad baja, aunque sea mínima, hace fallar la build. Este es el diente tras la regla "no hay nuevas dependencias sin justificación".
+Se ejecuta **solo en pull requests**: `dependency-review-action` necesita una ref base y una ref head, que un evento `push` no proporciona. Usa `fail-on-severity: low` para el alcance runtime — una nueva dependencia con un hallazgo de severidad baja, aunque sea mínima, hace fallar la build. Este es el diente tras la regla "no hay nuevas dependencias sin justificación". Los pushes a `main`/`develop` omiten el job, porque las dependencias solo cambian mediante PRs.
 
 ### 2. Build y pruebas
 Pasos, en orden:
