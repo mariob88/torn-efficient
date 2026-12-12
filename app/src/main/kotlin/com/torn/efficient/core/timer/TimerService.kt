@@ -5,25 +5,29 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.os.Build
+import android.provider.AlarmClock
 import android.provider.Settings
 import com.torn.efficient.core.notif.NotificationChannels
 
 /**
  * One-shot phone timers for game-state deadlines: double-tapping a bar, the
- * travel card or a cooldown line schedules an exact [AlarmManager] alarm that
- * posts a notification the moment the stat fills, the flight lands or the
- * cooldown ends.
+ * travel card or a cooldown line creates a **system clock timer** — it shows up
+ * in the Clock app and rings on its own — when the device has a clock app that
+ * accepts [AlarmClock.ACTION_SET_TIMER]. Otherwise it falls back to an exact
+ * [AlarmManager] alarm that posts a notification the moment the stat fills,
+ * the flight lands or the cooldown ends.
  *
  * The math is pure (static, unit-tested) so the UI can derive the same
  * deadlines it renders; the scheduling side is thin and doze-friendly
- * (`setAlarmClock`, docs/performance-pitfalls.md #2/#3 — no polling, no
- * background loops).
+ * (`setAlarmClock` fallback, docs/performance-pitfalls.md #2/#3 — no polling,
+ * no background loops).
  */
 class TimerService(private val context: Context) {
 
     /**
      * SEC-11: labels of the alarms currently armed, so a disconnect can cancel
-     * them all (AlarmManager cannot enumerate its own alarms).
+     * them all (AlarmManager cannot enumerate its own alarms, and neither can
+     * the clock app).
      */
     private val prefs = context.getSharedPreferences("torn_timers", Context.MODE_PRIVATE)
 
@@ -43,6 +47,14 @@ class TimerService(private val context: Context) {
     ): String? {
         val atMs = atEpochSeconds * 1000L
         if (atMs <= nowMs) return null
+        // Preferred: a real timer in the system clock app — the only timer the
+        // user can actually see (Clock → Timer), and it rings without needing
+        // POST_NOTIFICATIONS. Exact alarms are irrelevant on this path.
+        val seconds = timerLengthSeconds(atMs, nowMs)
+        if (seconds > 0 && startClockTimer(label, seconds)) {
+            prefs.edit().putStringSet(KEY_LABELS, armedLabels() + label).apply()
+            return "Timer set: $label in ${durationText(atMs - nowMs)}"
+        }
         if (!exactAlarmsAllowed()) return null
         val id = notificationId(label)
         val intent = Intent(context, TimerReceiver::class.java).apply {
@@ -58,9 +70,9 @@ class TimerService(private val context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
-        // setAlarmClock: wakes the device at the right moment and shows a
-        // system status-bar icon while armed. Needs SCHEDULE_EXACT_ALARM on
-        // Android 12+ (checked above via exactAlarmsAllowed()); doze-friendly
+        // Fallback: setAlarmClock wakes the device at the right moment and
+        // shows a system status-bar icon while armed. Needs SCHEDULE_EXACT_ALARM
+        // on Android 12+ (checked above via exactAlarmsAllowed()); doze-friendly
         // — no polling, no background loops (docs/performance-pitfalls.md #2).
         alarmManager.setAlarmClock(
             AlarmManager.AlarmClockInfo(atMs, buildShowIntent(id)),
@@ -72,6 +84,7 @@ class TimerService(private val context: Context) {
 
     /** Cancel a previously scheduled timer (e.g. before re-scheduling). */
     fun cancel(label: String) {
+        dismissClockTimer(label)
         val pending = PendingIntent.getBroadcast(
             context,
             notificationId(label),
@@ -95,6 +108,7 @@ class TimerService(private val context: Context) {
         if (labels.isEmpty()) return
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         labels.forEach { label ->
+            dismissClockTimer(label)
             val pending = PendingIntent.getBroadcast(
                 context,
                 notificationId(label),
@@ -113,8 +127,8 @@ class TimerService(private val context: Context) {
         prefs.getStringSet(KEY_LABELS, emptySet()).orEmpty().toSet()
 
     /**
-     * True when [AlarmManager.setAlarmClock] may be used. On Android 13+ the
-     * app must hold [android.Manifest.permission.SCHEDULE_EXACT_ALARM] (declared
+     * True when the exact-alarm fallback may be used. On Android 13+ the app
+     * must hold [android.Manifest.permission.SCHEDULE_EXACT_ALARM] (declared
      * in the manifest; auto-granted for apps that target it correctly, but a
      * user can revoke it — in that case the UI should send them to the settings
      * screen via [openExactAlarmSettings]).
@@ -131,6 +145,52 @@ class TimerService(private val context: Context) {
                 .setData(android.net.Uri.parse("package:${context.packageName}"))
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
+    }
+
+    /**
+     * Creates a timer in the system clock app, best effort. `ACTION_SET_TIMER`
+     * is documented as an activity action; some builds route it to an exported
+     * service instead, so [fireClockIntent] tries both.
+     */
+    private fun startClockTimer(label: String, seconds: Int): Boolean =
+        fireClockIntent(
+            Intent(AlarmClock.ACTION_SET_TIMER).apply {
+                putExtra(AlarmClock.EXTRA_LENGTH, seconds)
+                putExtra(AlarmClock.EXTRA_MESSAGE, label)
+                putExtra(AlarmClock.EXTRA_SKIP_UI, true)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
+        )
+
+    /**
+     * Best-effort dismissal of the clock timer carrying [label]. The platform
+     * has no query or replace API for third-party timers, and AOSP DeskClock
+     * only dismisses timers that already expired when no timer URI is passed,
+     * so a running timer usually stays there.
+     */
+    private fun dismissClockTimer(label: String) {
+        fireClockIntent(
+            Intent(AlarmClock.ACTION_DISMISS_TIMER).apply {
+                putExtra(AlarmClock.EXTRA_MESSAGE, label)
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            },
+        )
+    }
+
+    /**
+     * Delivers a clock-app intent the way that app declares it (activity or
+     * service). Package visibility comes from the `<queries>` entry in the
+     * manifest, so resolving works on API 30+.
+     */
+    private fun fireClockIntent(intent: Intent): Boolean {
+        val packageManager = context.packageManager
+        return when {
+            packageManager.resolveActivity(intent, 0) != null ->
+                runCatching { context.startActivity(intent) }.isSuccess
+            packageManager.resolveService(intent, 0) != null ->
+                runCatching { context.startService(intent) }.isSuccess
+            else -> false
+        }
     }
 
     private fun buildShowIntent(id: Int): PendingIntent {
@@ -170,6 +230,13 @@ class TimerService(private val context: Context) {
             val gained = elapsedSeconds / secondsPerPoint
             return (value + gained).coerceAtMost(max.toLong()).toInt()
         }
+
+        /**
+         * Whole seconds between [nowMs] and [atMs], clamped to a non-negative
+         * [Int] — the shape [AlarmClock.EXTRA_LENGTH] expects.
+         */
+        fun timerLengthSeconds(atMs: Long, nowMs: Long): Int =
+            ((atMs - nowMs) / 1000L).coerceIn(0L, Int.MAX_VALUE.toLong()).toInt()
 
         const val STATUS_CHANNEL = NotificationChannels.STATUS
         const val TRAVEL_CHANNEL = NotificationChannels.TRAVEL

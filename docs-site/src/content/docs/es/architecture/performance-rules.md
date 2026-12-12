@@ -25,7 +25,7 @@ Estas diez reglas son **vinculantes para cada feature**. Se destilaron del estud
 
 - **Regla 1** → los repositorios exponen `Flow`s de Room y las pantallas renderizan desde ellos ([Flujo de datos offline-first](/torn-efficient/es/architecture/offline-first/)).
 - **Reglas 2 y 4** → `RateGovernor` (clases de prioridad, coalescencia, regulación por token-bucket) — ver [Cliente API y regulador de tasa](/torn-efficient/es/reference/api-client/).
-- **Regla 3** → el único bucle es el poll de guerra con ámbito de ventana; los temporizadores son alarmas exactas únicas ([Threading](/torn-efficient/es/architecture/threading/), [Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/)).
+- **Regla 3** → el único bucle es el poll de guerra con ámbito de ventana; los temporizadores son de disparo único y guiados por plazos — un temporizador de la app de reloj cuando está disponible, un respaldo de alarma exacta en caso contrario ([Threading](/torn-efficient/es/architecture/threading/), [Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/)).
 - **Regla 5** → sin WebView en v0 en absoluto (ADR-002).
 - **Regla 6** → modelos escritos a mano para el puñado de endpoints realmente usados (`core/api/model/`).
 - **Regla 7** → la lista de dependencias es corta a propósito y está bloqueada ([Configuración local](/torn-efficient/es/development/local-setup/)).

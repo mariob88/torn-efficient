@@ -56,7 +56,7 @@ sidebar:
 | `app/src/main/kotlin/com/torn/efficient/core/notif/RefreshScheduler.kt` | — | RefreshScheduler, val, val, schedulePeriodic, request, refreshNow, request, cancel | Notifications or WorkManager scheduling |
 | `app/src/main/kotlin/com/torn/efficient/core/notif/RefreshWorker.kt` | — | RefreshWorker, container, status | Notifications or WorkManager scheduling |
 | `app/src/main/kotlin/com/torn/efficient/core/timer/TimerReceiver.kt` | — | TimerReceiver, id, label, atMs, channel, builder, val, val, val, val | Application logic |
-| `app/src/main/kotlin/com/torn/efficient/core/timer/TimerService.kt` | — | TimerService, prefs, schedule, atMs, id, intent, pending, alarmManager, cancel, pending, cancelAll, labels, alarmManager, pending, armedLabels, exactAlarmsAllowed, openExactAlarmSettings, buildShowIntent, openApp, notificationId, fillAt, missing, projected, gained, val, val, val, val, durationText, s, h, m | Application logic |
+| `app/src/main/kotlin/com/torn/efficient/core/timer/TimerService.kt` | — | TimerService, prefs, schedule, atMs, seconds, id, intent, pending, alarmManager, cancel, pending, cancelAll, labels, alarmManager, pending, armedLabels, exactAlarmsAllowed, openExactAlarmSettings, startClockTimer, dismissClockTimer, fireClockIntent, packageManager, buildShowIntent, openApp, notificationId, fillAt, missing, projected, gained, timerLengthSeconds, val, val, val, val, durationText, s, h, m | Application logic |
 | `app/src/main/kotlin/com/torn/efficient/feature/chaining/ChainScreen.kt` | — | ChainScreen, vm, state, TargetRow | Feature-specific logic |
 | `app/src/main/kotlin/com/torn/efficient/feature/chaining/ChainViewModel.kt` | — | ChainUiState, targets, currentPosition, activeId, ChainViewModel, container, repo, _state, state, active, addTarget, deleteTarget, setActive, advance, targets, activeId, index, reset | Feature-specific logic |
 | `app/src/main/kotlin/com/torn/efficient/feature/events/EventCard.kt` | — | EventCategoryStyle, icon, color, EventCategory, MONEY_SPAN, highlightAmounts, EventCard, clean, category, style, text | Feature-specific logic |
@@ -91,4 +91,4 @@ sidebar:
 
 ---
 
-*Generado el 2026-12-11 from 74 Kotlin files.*
+*Generado el 2026-12-12 from 74 Kotlin files.*

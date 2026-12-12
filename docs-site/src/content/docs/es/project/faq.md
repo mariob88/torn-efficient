@@ -35,7 +35,7 @@ Tres cosas a comprobar, en orden:
 
 1. **Permiso** — en Android 13+ la app pide el permiso de notificaciones al primer arranque. Si se denegó, las alertas se omiten en silencio. Actívalo en *Ajustes → Aplicaciones → torn-efficient → Notificaciones*.
 2. **Cadencia** — las alertas de barra llena y llegada de viaje se evalúan con un refresco en segundo plano que corre **cada 15 minutos** (y Doze/optimización de batería puede retrasarlo más). Una recarga en el minuto 0 se anuncia en la siguiente pasada, así que espera hasta ~15 min de retraso. Es un compromiso deliberado por batería — ver [ADR-004 · Cadencia fija de refresco](/torn-efficient/es/project/decisions/adr-004-fixed-refresh-cadence/).
-3. **Alarmas exactas** — los temporizadores de doble toque (los que tú armas) usan alarmas exactas. Si el sistema las revoca, al armar uno aparece *"Las alarmas exactas están desactivadas"* y se abre la página de ajustes correspondiente.
+3. **Temporizadores** — los temporizadores de doble toque (los que tú armas) se crean en la app de Reloj de tu teléfono cuando acepta `ACTION_SET_TIMER`; esos suenan por su cuenta y no dependen de los ajustes de notificaciones de la app. En dispositivos sin esa app de reloj, la app recurre a una alarma exacta, que necesita *Alarmas y recordatorios*; si se revocó, al armar un temporizador aparece *"Las alarmas exactas están desactivadas"* y se abre la página de ajustes correspondiente.
 
 La salida de detención **no** se notifica intencionalmente en v0 — el estado de hospital/cárcel se muestra en la pantalla de Estado.
 

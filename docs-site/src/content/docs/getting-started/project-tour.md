@@ -42,7 +42,7 @@ app/src/main/
 │   │   ├── di/            # ServiceContainer (manual DI)
 │   │   ├── model/         # Domain models, DTOs, game rules
 │   │   ├── notif/         # WorkManager refresh, channels, notifications
-│   │   └── timer/         # Boot/time-change receivers
+│   │   └── timer/         # Double-tap timers: clock-app timer + alarm fallback
 │   ├── feature/
 │   │   ├── chaining/      # ChainScreen + ViewModel (targets, persistence)
 │   │   ├── events/        # Events/forum screens, cards, thread reader

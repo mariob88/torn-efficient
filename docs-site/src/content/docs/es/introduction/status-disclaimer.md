@@ -50,7 +50,7 @@ sidebar:
 
 ## Licencia
 
-Actualmente no hay archivo de licencia en el repositorio. El código es visible para transparencia y contribución, pero no concede derechos de redistribución hasta que se elija una licencia.
+torn-efficient es software libre publicado bajo la **GNU General Public License v3.0 o posterior** ([LICENSE](https://github.com/mariob88/torn-efficient/blob/main/LICENSE)). Puedes usarlo, estudiarlo, modificarlo y redistribuirlo — incluso comercialmente — siempre que cualquier obra derivada que distribuyas permanezca bajo la licencia GPL-3.0-or-later (ver [§2](https://www.gnu.org/licenses/gpl-3.0.html#section-2) de la licencia).
 
 ---
 

@@ -1,12 +1,12 @@
 ---
 title: 'Notificaciones y trabajo en segundo plano'
-description: 'El ritmo de refresco de WorkManager, los dos canales de notificación, las alertas solo por transición y los temporizadores de alarma exacta de disparo único.'
+description: 'El ritmo de refresco de WorkManager, los dos canales de notificación, las alertas solo por transición y cómo los temporizadores de doble toque se convierten en temporizadores del reloj del sistema (con alarmas exactas como respaldo).'
 sidebar:
   label: 'Notificaciones y trabajo en segundo plano'
   order: 3
 ---
 
-La actividad en segundo plano es deliberadamente mínima: **una red de seguridad periódica de WorkManager, refrescos inmediatos de disparo único, notificaciones locales solo por transición, y alarmas exactas de disparo único** para las cuentas atrás. No hay bucles de sondeo (regla de rendimiento #3) — todo lo que sigue es o dirigido por eventos o una única activación programada.
+La actividad en segundo plano es deliberadamente mínima: **una red de seguridad periódica de WorkManager, refrescos inmediatos de disparo único, notificaciones locales solo por transición, y temporizadores del reloj del sistema guiados por plazos** para las cuentas atrás (con una alarma exacta de disparo único como respaldo en dispositivos sin app de reloj). No hay bucles de sondeo (regla de rendimiento #3) — todo lo que sigue es o dirigido por eventos o una única activación programada.
 
 ## Refresco en segundo plano (`core/notif/RefreshScheduler.kt`)
 
@@ -35,13 +35,14 @@ Solo dos canales, creados una vez al arrancar (`NotificationChannels.kt`): `stat
 
 Cada notificación se construye con el compartido `Notifier.builder()` con **visibilidad privada** más una versión pública genérica: en una pantalla de bloqueo no segura, el usuario solo ve "Torn alert — Unlock to view", nunca valores de energía ni destinos de viaje. Ambas versiones abren `MainActivity`.
 
-## Temporizadores de alarma exacta (`core/timer/TimerService.kt`)
+## Temporizadores (`core/timer/TimerService.kt`)
 
-Para cuentas atrás críticas en tiempo que el usuario ha armado explícitamente (doble toque en una barra, llegada de viaje), `TimerService` programa una alarma **de disparo único** con `AlarmManager.setAlarmClock()`; `TimerReceiver` publica la notificación cuando suena. Propiedades que mantienen esto dentro de las reglas:
+Para las cuentas atrás críticas en tiempo que el usuario ha armado explícitamente (doble toque en una barra, una fila de tiempo de espera, la llegada de un viaje), `TimerService` pide a la **app de reloj del sistema** que cree un temporizador real (`AlarmClock.ACTION_SET_TIMER` con la etiqueta y la duración, `EXTRA_SKIP_UI` para que no se abra nada). El temporizador aparece en Reloj → Temporizador y suena por su cuenta; no necesita ni `POST_NOTIFICATIONS` ni permiso de alarmas exactas.
 
-- **Disparo único, nunca repetida** — cada plazo es su propia alarma; nada entra en bucle.
-- `setAlarmClock` muestra un icono del sistema en la barra de estado mientras está armada, para que el usuario pueda ver (y descartar) los temporizadores pendientes.
-- En Android 12+ requiere `SCHEDULE_EXACT_ALARM`; la app comprueba la disponibilidad y ofrece el enlace profundo a ajustes cuando no está concedida.
+- **Ruta principal — app de reloj.** Se resuelve a través de `PackageManager` (las entradas `<queries>` de `SET_TIMER`/`DISMISS_TIMER` lo permiten en API 30+). La app también declara el permiso heredado `com.android.alarm.permission.SET_ALARM` (`normal`), que DeskClock de AOSP/LineageOS exige en su actividad `HandleApiCalls`.
+- **Respaldo — alarma exacta.** Cuando no se resuelve ninguna app de reloj (o rechaza el intent), `setAlarmClock` arma una alarma de `AlarmManager` de disparo único y `TimerReceiver` publica la notificación cuando suena. Esta ruta necesita `SCHEDULE_EXACT_ALARM`; la app comprueba la disponibilidad y ofrece el enlace profundo a ajustes cuando no está concedida.
+- **Disparo único, nunca repetido.** Nada entra en bucle en ninguna de las dos rutas.
+- **La cancelación es de mejor esfuerzo.** La API pública no puede enumerar temporizadores de terceros, así que `ACTION_DISMISS_TIMER` (solo etiqueta, sin URI) únicamente descarta temporizadores ya vencidos en DeskClock de AOSP. Por eso los temporizadores armados en la app de reloj pueden sobrevivir a *Quitar clave y datos locales*.
 
 ## Resumen de control
 
@@ -49,7 +50,8 @@ Para cuentas atrás críticas en tiempo que el usuario ha armado explícitamente
 |-----------|----------|
 | Refresco periódico | Presencia de clave API (el worker no hace nada sin ella). |
 | Notificaciones locales | Permiso `POST_NOTIFICATIONS` (Android 13+) + transición que ocurre realmente. |
-| Alarmas exactas | Armadas por el usuario + permiso `SCHEDULE_EXACT_ALARM` en Android 12+. |
+| Temporizadores de la app de reloj | Una app de reloj que resuelva `AlarmClock.ACTION_SET_TIMER` (DeskClock de AOSP/LineageOS y la mayoría de relojes de fabricantes). |
+| Respaldo de alarma exacta | Ninguna app de reloj gestionó el temporizador + permiso `SCHEDULE_EXACT_ALARM` en Android 12+. |
 
 ---
 

@@ -37,7 +37,7 @@ Explicit `Migration` objects cover v1→v2→v3→v4 (all additive columns on `s
 |------|------|---------|
 | `torn_settings` | `key_valid` (Boolean), `key_validated_at` (Long) | Last key-validation result. Absent = "never checked". Saving a fresh key *removes* both so an offline save is not mistaken for "rejected by Torn" after a restart. |
 | `torn_notif` | `energy_full`, `nerve_full`, `travel_last` | Last-seen notification state, so local notifications fire on **transitions** (bar becoming full, travel starting), not every refresh. |
-| `torn_timers` | timer ids | The one-shot exact-alarm timers for double-tapped bars/travel (see [Notifications & background work](/torn-efficient/reference/notifications-background-work/)). |
+| `torn_timers` | `armed_labels` | Labels of the timers armed by double-tap (clock-app timers and exact-alarm fallbacks) so removing the key can best-effort dismiss them (see [Notifications & background work](/torn-efficient/reference/notifications-background-work/)). |
 
 ## Secure key store (`core/data/prefs/SecureKeyStore.kt`)
 

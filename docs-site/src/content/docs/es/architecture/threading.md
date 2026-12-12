@@ -29,7 +29,7 @@ val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
 ## Sin polling — salvo la ventana de guerra
 
-La regla permanente (no negociable de rendimiento #3) es **sin bucles en segundo plano a intervalo fijo**: el refresco es guiado por eventos (pull del usuario, apertura de pantalla, plazo límite del countdown), y los temporizadores son alarmas exactas únicas (`core/timer/`), no bucles.
+La regla permanente (no negociable de rendimiento #3) es **sin bucles en segundo plano a intervalo fijo**: el refresco es guiado por eventos (pull del usuario, apertura de pantalla, plazo límite del countdown), y los temporizadores son de disparo único y guiados por plazos (`core/timer/`) — un temporizador de la app de reloj cuando el teléfono tiene una, una alarma exacta en caso contrario —, nunca un bucle.
 
 Hay exactamente **un** bucle de polling en la app, y es intencional: `feature/status/FactionWarViewModel.kt` hace polling de la guerra clasificatoria en vivo **solo mientras la ventana flotante de guerra está abierta**:
 

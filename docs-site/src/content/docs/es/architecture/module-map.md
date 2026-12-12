@@ -70,8 +70,8 @@ La app es un único módulo Gradle (`app/`) con todo el Kotlin bajo `app/src/mai
 | `NotificationScheduler.kt` | Notificaciones locales solo de transición desde el estado en caché (energía/nervio al máximo, viaje). |
 | `NotificationChannels.kt` | Los dos canales: `status` y `travel`. |
 | `Notifier.kt` | Constructor compartido de notificaciones con visibilidad privada + texto público de respaldo. |
-| `core/timer/TimerService.kt` | Alarmas exactas únicas `AlarmManager.setAlarmClock` para barras/viajes/tiempos de espera pulsados dos veces. |
-| `core/timer/TimerReceiver.kt` | BroadcastReceiver que publica la notificación de alarma exacta. |
+| `core/timer/TimerService.kt` | Crea temporizadores en la app de reloj del sistema (`AlarmClock.ACTION_SET_TIMER`) para barras/viajes/tiempos de espera pulsados dos veces; recurre a alarmas únicas de `AlarmManager.setAlarmClock` cuando ninguna app de reloj los acepta. |
+| `core/timer/TimerReceiver.kt` | BroadcastReceiver solo de respaldo que publica la notificación de alarma exacta. |
 
 ## `core/di`
 

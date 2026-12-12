@@ -145,4 +145,4 @@ This regenerates `reference/code-map.md` in both locales from the Kotlin source 
 
 ## License
 
-This documentation site is part of torn-efficient. See the main repository for licensing information.
+This documentation site is part of torn-efficient and is licensed under **GPL-3.0-or-later** — see [LICENSE](../LICENSE) in the repository root for the full text.

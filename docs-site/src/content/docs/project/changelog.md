@@ -8,6 +8,14 @@ sidebar:
 
 Human-curated, newest first. App releases are cut from `main` (tagged `vX.Y.Z`); every entry links the PR(s) that delivered it. Documentation and CI-only changes are listed briefly — see the [release flow](/torn-efficient/development/release-flow/) for how versions are cut.
 
+## v0.2.2 — 2026-12-12
+
+Clock-app timers and open-source licensing.
+
+- **Clock-app timers** — double-tapping an energy, nerve, travel or cooldown card now arms a real timer in the system Clock app (`ACTION_SET_TIMER`), so it shows up under Clock → Timer and rings on its own; devices without a clock app keep the exact-alarm plus notification fallback ([#59](https://github.com/mariob88/torn-efficient/pull/59))
+- **Licensing** — the project moves to GPL-3.0-or-later, with the licence and open-source wording documented ([#58](https://github.com/mariob88/torn-efficient/pull/58))
+- **CI** — the push guard now inspects only first-parent commits, so release back-merges no longer trip it ([#56](https://github.com/mariob88/torn-efficient/pull/56))
+
 ## v0.2.1 — 2026-12-11
 
 Toolchain and dependency refresh — no user-facing feature changes.

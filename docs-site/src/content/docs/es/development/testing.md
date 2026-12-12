@@ -24,14 +24,14 @@ Todas las pruebas son **unit tests JVM puros** bajo `app/src/test/` (JUnit 4 + c
 | `core/model/DetentionTest.kt` | Clasificación por palabras clave de hospital/cárcel, incluidas cadenas de estado en formato libre. |
 | `core/model/GameRulesTest.kt` | Fórmulas de tope/regeneración de fallback. |
 | `core/model/WarRulesTest.kt` | Clasificación/ordenación de miembros, fracción de puntuación, conteos en línea. |
-| `core/timer/TimerServiceTest.kt` | Programación de alarmas únicas con un `AlarmManager` falso. |
+| `core/timer/TimerServiceTest.kt` | Matemática pura de plazos: horas de llenado, proyección, duración del temporizador e ids de notificación. La programación en sí se verifica en dispositivo. |
 | `feature/events/EventFormattingTest.kt` | Limpieza/formato del texto de eventos (HTML → plano). |
 | `ui/FormattingTest.kt` | Helpers de formato de dinero/números. |
 
 ## Cómo se mantiene sin emulador
 
 - **Ktor `MockEngine`** — las pruebas HTTP construyen un cliente cuyo motor devuelve respuestas pregrabadas o lanza excepciones, así que la ruta completa de petición (construcción de URL, mapeo de errores, decodificación) corre sin red.
-- **Fakes en las costuras** — los colaboradores se inyectan donde importa: `RateGovernor` recibe una lambda `clock`; `TimerServiceTest` usa un `AlarmManager` falso; las pruebas de repositories inyectan un cliente respaldado por MockEngine. Por eso las clases puramente lógicas de `core/model/` y `core/api/` no tienen ninguna importación de Android.
+- **Fakes en las costuras** — los colaboradores se inyectan donde importa: `RateGovernor` recibe una lambda `clock`; las pruebas de repositories inyectan un cliente respaldado por MockEngine. Por eso las clases puramente lógicas de `core/model/` y `core/api/` no tienen ninguna importación de Android.
 - **Sin arnés de prueba para Room** — el código de base de datos se cubre indirectamente a través de sus mappers (ida y vuelta + corrupción) y del purgador, en lugar de levantar una instancia de Room en memoria. Si un cambio futuro hace la lógica de esquema lo bastante compleja como para necesitarlo, esa es una decisión que hay que registrar en la PR.
 
 ## Cómo añadir una prueba
