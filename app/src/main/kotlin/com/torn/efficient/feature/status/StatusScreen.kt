@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Refresh
@@ -188,6 +190,7 @@ private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Un
                     DetentionBanner(
                         detention = detention,
                         nowMs = now,
+                        scheduleTimer = scheduleTimer,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
@@ -468,10 +471,30 @@ private fun VitalsCard(
 private fun DetentionBanner(
     detention: DetentionInfo,
     nowMs: Long,
+    scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier,
 ) {
+    val onDoubleTap = detention.releaseAt?.let { releaseAt ->
+        if (releaseAt * 1000L > nowMs) {
+            val label = if (detention.kind == DetentionKind.HOSPITAL) "Hospital release" else "Jail release"
+            {
+                scheduleTimer(label, releaseAt, TimerService.STATUS_CHANNEL)
+            }
+        } else {
+            null
+        }
+    }
+
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .let { base ->
+                onDoubleTap?.let { tap ->
+                    base.pointerInput(Unit) {
+                        detectTapGestures(onDoubleTap = { _ -> tap() })
+                    }
+                } ?: base
+            },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
