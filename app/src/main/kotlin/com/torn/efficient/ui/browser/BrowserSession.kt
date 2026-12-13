@@ -83,7 +83,7 @@ class BrowserSession(private val context: Context) {
     /** The OAuth popup (`window.open`), shown in its own dialog. */
     private var popupView: WebView? = null
     private var popupDialog: Dialog? = null
-    private var popupSawExternal = false
+    private var popupEndedOnTorn = false
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val idleDestroy = Runnable { if (parent == null) destroy() }
@@ -275,7 +275,7 @@ class BrowserSession(private val context: Context) {
 
         val view = WebView(context)
         configurePopup(view)
-        popupSawExternal = false
+        popupEndedOnTorn = false
 
         view.webViewClient = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             PopupWebViewClient26(this)
@@ -293,7 +293,7 @@ class BrowserSession(private val context: Context) {
     internal fun trackPopupNavigation(url: String?) {
         if (url == null || url == "about:blank") return
         if (BuildConfig.DEBUG) Log.d(TAG, "popup: $url")
-        if (!TornUrls.isInternal(url)) popupSawExternal = true
+        popupEndedOnTorn = TornUrls.isInternal(url)
     }
 
     private fun showPopup(activity: Activity, view: WebView) {
@@ -301,7 +301,7 @@ class BrowserSession(private val context: Context) {
         dialog.setContentView(view)
         dialog.setCanceledOnTouchOutside(false)
         dialog.setOnDismissListener {
-            if (popupView === view) closePopup(reloadMain = popupSawExternal)
+            if (popupView === view) closePopup(reloadMain = popupEndedOnTorn)
         }
         popupView = view
         popupDialog = dialog
@@ -313,8 +313,11 @@ class BrowserSession(private val context: Context) {
     }
 
     /**
-     * Tears the popup down. When the OAuth round trip came back to Torn the
-     * main page is reloaded so the new session is picked up immediately.
+     * Tears the popup down. If its last page was Torn (the OAuth callback
+     * landed back in the app), reload the main page so the new session is
+     * picked up. A provider popup that posts the token to `window.opener` is
+     * left alone: Torn's own script is still completing the login, and a
+     * reload here would cancel it.
      */
     internal fun closePopup(reloadMain: Boolean) {
         val view = popupView ?: return
@@ -332,7 +335,7 @@ class BrowserSession(private val context: Context) {
     /** The OAuth page called `window.close()`. */
     internal fun onPopupClosedByPage() {
         if (BuildConfig.DEBUG) Log.d(TAG, "popup closed by the page")
-        closePopup(reloadMain = popupSawExternal)
+        closePopup(reloadMain = popupEndedOnTorn)
     }
 
     // ---------------------------------------------------------------------

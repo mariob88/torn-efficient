@@ -753,7 +753,7 @@ explaining *why* it is a lie we are allowed to tell: we are a browser.
 |---|---|
 | `onProgressChanged` | `progress = newProgress / 100f` |
 | `onShowFileChooser` | forward to the activity result launcher (forum/market uploads) — **required**, otherwise the file picker silently does nothing |
-| `onCreateWindow` | one short-lived WebView in a full-screen dialog for `window.open` / `target=_blank` (Torn's Google/Apple sign-in); shares the cookie jar, closes on `window.close()` or system back, and reloads the main page after an external round trip |
+| `onCreateWindow` | one short-lived WebView in a full-screen dialog for `window.open` / `target=_blank` (Torn's Google/Apple sign-in); shares the cookie jar, closes on `window.close()` or system back, and reloads the main page only when the callback lands back on Torn (a token posted to `window.opener` is left to Torn's script) |
 
 **Why popups are allowed here.** Torn's login modal offers "Sign in with Google" and "Sign in with
 Apple" through `window.open`. With `onCreateWindow` returning `false`, the tap is silently dropped
