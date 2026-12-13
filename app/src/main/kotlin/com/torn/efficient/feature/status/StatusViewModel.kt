@@ -7,6 +7,7 @@ import com.torn.efficient.core.api.DailyLimitException
 import com.torn.efficient.core.api.ErrorMessages
 import com.torn.efficient.core.api.InvalidKeyException
 import com.torn.efficient.core.api.NetworkException
+import com.torn.efficient.core.data.RefreshScope
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.Detention
 import com.torn.efficient.core.model.DetentionInfo
@@ -15,6 +16,7 @@ import com.torn.efficient.core.model.UserStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 sealed interface StatusUiState {
@@ -47,6 +49,12 @@ class StatusViewModel(
                         render(status, refreshing = cur?.refreshing ?: false, error = cur?.error)
                     }
                 }
+            }
+            // Return-refresh from in-app browser (plan §10).
+            viewModelScope.launch {
+                container.refreshBus.events
+                    .filter { it == RefreshScope.STATUS }
+                    .collect { refresh() }
             }
             refresh()
         } else {

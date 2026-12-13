@@ -35,6 +35,7 @@ import com.torn.efficient.feature.chaining.ChainScreen
 import com.torn.efficient.feature.events.EventsScreen
 import com.torn.efficient.feature.session.SessionScreen
 import com.torn.efficient.feature.status.StatusScreen
+import com.torn.efficient.core.data.RefreshScope
 import com.torn.efficient.ui.browser.BrowserHost
 import com.torn.efficient.ui.browser.GameBrowserScreen
 import com.torn.efficient.ui.browser.GameLinkHandler
@@ -99,9 +100,9 @@ fun AppRoot(
             AnimatedVisibility(visible = host.isOpen, enter = fadeIn(), exit = fadeOut()) {
                 GameBrowserScreen(
                     host = host,
-                    onClose = {
-                        // Phase 2 replaces the no-op with RefreshBus.requestAll(scopes).
-                        host.close { }
+                    onClose = { scopes: Set<RefreshScope> ->
+                        // Return-refresh (plan §10): debounced at the source (1.5 s guard in BrowserHost).
+                        if (scopes.isNotEmpty()) container.refreshBus.requestAll(scopes)
                     },
                 )
             }
