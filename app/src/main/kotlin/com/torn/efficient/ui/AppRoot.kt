@@ -1,5 +1,8 @@
 package com.torn.efficient.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -15,8 +18,10 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -30,6 +35,10 @@ import com.torn.efficient.feature.chaining.ChainScreen
 import com.torn.efficient.feature.events.EventsScreen
 import com.torn.efficient.feature.session.SessionScreen
 import com.torn.efficient.feature.status.StatusScreen
+import com.torn.efficient.ui.browser.BrowserHost
+import com.torn.efficient.ui.browser.GameBrowserScreen
+import com.torn.efficient.ui.browser.GameLinkHandler
+import com.torn.efficient.ui.browser.LocalGameLinks
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     STATUS("Status", Icons.Filled.Home),
@@ -71,21 +80,48 @@ private val SocialIcon = ImageVector.Builder(
 }.build()
 
 /**
- * App shell: a Scaffold with a centered top bar (current tab name) and the
- * bottom-aligned [NavigationBar]. Content fills the remaining space.
+ * App shell plus the single in-app browser overlay.
+ *
+ * [MainShell] stays composed while the browser is open, so every tab keeps its
+ * scroll position, deck index and expanded cards across the round trip; only
+ * the browser destination enters and leaves composition (plan §7.1).
+ */
+@Composable
+fun AppRoot(
+    container: ServiceContainer,
+    host: BrowserHost,
+    modifier: Modifier = Modifier,
+) {
+    val links = remember(host) { GameLinkHandler { host.open(it) } }
+    CompositionLocalProvider(LocalGameLinks provides links) {
+        Box(modifier.fillMaxSize()) {
+            MainShell(container = container)
+            AnimatedVisibility(visible = host.isOpen, enter = fadeIn(), exit = fadeOut()) {
+                GameBrowserScreen(
+                    host = host,
+                    onClose = {
+                        // Phase 2 replaces the no-op with RefreshBus.requestAll(scopes).
+                        host.close { }
+                    },
+                )
+            }
+        }
+    }
+}
+
+/**
+ * The 4-tab shell: a Scaffold with a centered top bar (current tab name) and
+ * the bottom-aligned [NavigationBar]. Content fills the remaining space.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppRoot(
-    modifier: Modifier = Modifier,
-    container: ServiceContainer,
-) {
+private fun MainShell(container: ServiceContainer) {
     val tabs = Tab.values()
     var index by rememberSaveable { mutableIntStateOf(0) }
     val selectedTab = tabs[index.coerceIn(0, tabs.size - 1)]
 
     Scaffold(
-        modifier = modifier,
+        modifier = Modifier.fillMaxSize(),
         topBar = { CenterAlignedTopAppBar(title = { Text(selectedTab.label) }) },
         bottomBar = {
             NavigationBar {
