@@ -40,7 +40,9 @@ import com.torn.efficient.ui.browser.GameLinkHandler
 import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.components.EmptyState
 import com.torn.efficient.ui.components.SectionCard
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ChainScreen(
@@ -156,12 +158,15 @@ private fun TargetRow(
                         container.scope().launch {
                             try {
                                 // TODO: Implement user search via API
-                                // For now, just show a toast that this requires API integration
-                                android.widget.Toast.makeText(
-                                    context,
-                                    "Search for '${target.name}' not yet implemented",
-                                    android.widget.Toast.LENGTH_SHORT
-                                ).show()
+                                // For now, just show a toast that this requires API integration.
+                                // The scope runs off the main thread, so hop back before toasting.
+                                withContext(Dispatchers.Main) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "Search for '${target.name}' not yet implemented",
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                }
                             } finally {
                                 searching = false
                             }
