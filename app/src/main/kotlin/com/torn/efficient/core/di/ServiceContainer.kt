@@ -13,6 +13,7 @@ import com.torn.efficient.core.data.repo.EventsRepository
 import com.torn.efficient.core.data.repo.FactionWarRepository
 import com.torn.efficient.core.data.repo.ForumRepository
 import com.torn.efficient.core.data.repo.StatusRepository
+import com.torn.efficient.core.data.RefreshBus
 import com.torn.efficient.core.notif.NotificationScheduler
 import com.torn.efficient.core.notif.RefreshScheduler
 import com.torn.efficient.core.timer.TimerService
@@ -62,6 +63,8 @@ class ServiceContainer(context: Context) {
     private val notificationScheduler = NotificationScheduler(appContext)
 
     private val timerService = TimerService(appContext)
+
+    val refreshBus = RefreshBus()
 
     /** SEC-11: "Remove key" also wipes every local trace of the player. */
     private val localDataPurger = LocalDataPurger(

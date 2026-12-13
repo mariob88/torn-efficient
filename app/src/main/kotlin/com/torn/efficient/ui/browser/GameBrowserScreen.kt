@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.torn.efficient.core.data.RefreshScope
 
 /**
  * The single in-app browser destination: top bar, progress, one WebView.
@@ -52,13 +53,16 @@ import androidx.compose.ui.viewinterop.AndroidView
 @Composable
 fun GameBrowserScreen(
     host: BrowserHost,
-    onClose: () -> Unit,
+    onClose: (Set<RefreshScope>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val session = host.session
 
     // System back mirrors the top-bar button: page history first, then close.
-    BackHandler { if (session.canGoBack) session.goBack() else onClose() }
+    BackHandler {
+        if (session.canGoBack) session.goBack()
+        else host.close(onClose)
+    }
 
     DisposableEffect(Unit) {
         onDispose { session.onDetached() }
@@ -69,11 +73,12 @@ fun GameBrowserScreen(
 
     Surface(modifier = modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         Column(Modifier.fillMaxSize().imePadding()) {
+            val closeAction = { host.close(onClose) }
             BrowserTopBar(
                 title = title,
                 canGoBack = session.canGoBack,
-                onBack = { if (session.canGoBack) session.goBack() else onClose() },
-                onClose = onClose,
+                onBack = { if (session.canGoBack) session.goBack() else closeAction() },
+                onClose = closeAction,
                 onReload = session::reload,
                 onLogOut = { confirmLogOut = true },
             )
