@@ -55,32 +55,40 @@ fun BattleStatsCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
         ),
-        onClick = { links.open(GameTarget.Gym) },
     ) {
         Column(Modifier.padding(18.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Filled.Star,
-                    contentDescription = null,
-                    tint = BattleColor,
-                    modifier = Modifier.size(20.dp),
-                )
-                Spacer(Modifier.width(8.dp))
-                Text("Battle stats", style = MaterialTheme.typography.titleMedium, color = BattleColor)
-                Spacer(Modifier.weight(1f))
-                Text(Formatting.number(stats.total), style = MaterialTheme.typography.titleMedium)
-            }
-            Spacer(Modifier.height(14.dp))
+            // Only the stats section is tappable (to the gym); the hall-of-fame
+            // block below keeps its own link and must not light up with it.
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClickLabel = "Open gym", onClick = { links.open(GameTarget.Gym) }),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        imageVector = Icons.Filled.Star,
+                        contentDescription = null,
+                        tint = BattleColor,
+                        modifier = Modifier.size(20.dp),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("Battle stats", style = MaterialTheme.typography.titleMedium, color = BattleColor)
+                    Spacer(Modifier.weight(1f))
+                    Text(Formatting.number(stats.total), style = MaterialTheme.typography.titleMedium)
+                }
+                Spacer(Modifier.height(14.dp))
 
-            val max = stats.all().maxOf { it.value }.coerceAtLeast(1L)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile("Strength", stats.strength, max, Modifier.weight(1f))
-                StatTile("Defense", stats.defense, max, Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                StatTile("Speed", stats.speed, max, Modifier.weight(1f))
-                StatTile("Dexterity", stats.dexterity, max, Modifier.weight(1f))
+                val max = stats.all().maxOf { it.value }.coerceAtLeast(1L)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatTile("Strength", stats.strength, max, Modifier.weight(1f))
+                    StatTile("Defense", stats.defense, max, Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    StatTile("Speed", stats.speed, max, Modifier.weight(1f))
+                    StatTile("Dexterity", stats.dexterity, max, Modifier.weight(1f))
+                }
             }
 
             hof?.let {
@@ -91,7 +99,9 @@ fun BattleStatsCard(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable(onClickLabel = "Open Hall of Fame", onClick = { links.open(GameTarget.HallOfFame) }),
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable(onClickLabel = "Open Hall of Fame", onClick = { links.open(GameTarget.HallOfFame) })
+                        .padding(horizontal = 6.dp),
                 ) {
                     Text(
                         "Hall of fame",
