@@ -338,8 +338,8 @@ private fun StatusHeader(
 
                 Spacer(Modifier.height(16.dp))
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     status.faction?.let { faction ->
                         faction.tag?.let { tag ->
@@ -385,7 +385,7 @@ private fun Pill(
     val backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
     Box(
         modifier = Modifier
-            .padding(horizontal = 10.dp, vertical = 4.dp)
+            .padding(horizontal = 6.dp, vertical = 4.dp)
             .background(backgroundColor, pillShape)
             .gameLink(onClick, onClickLabel, minTouchTarget = 0.dp, shape = pillShape),
     ) {
@@ -394,7 +394,7 @@ private fun Pill(
             style = MaterialTheme.typography.labelSmall,
             color = color,
             maxLines = 1,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
         )
     }
 }
@@ -486,13 +486,19 @@ private fun VitalsCard(
                     )
                 },
             )
+            val isTraveling = status.travel?.arrived?.let { it * 1000L > nowMs } == true
+            val healthClick: (() -> Unit)? = if (isTraveling) {
+                { Toast.makeText(context, "Hospital unavailable while traveling", Toast.LENGTH_SHORT).show() }
+            } else {
+                { links.open(GameTarget.Hospital) }
+            }
             StatBar(
                 label = "Health",
                 value = status.health,
                 max = status.maxHealth,
                 color = HealthColor,
-                onClick = { links.open(GameTarget.Hospital) },
-                onClickLabel = "Open hospital",
+                onClick = healthClick,
+                onClickLabel = if (isTraveling) "Hospital unavailable while traveling" else "Open hospital",
             )
             StatBar(
                 label = "Happy",
