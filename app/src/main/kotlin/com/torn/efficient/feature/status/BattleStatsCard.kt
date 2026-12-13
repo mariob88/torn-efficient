@@ -1,6 +1,7 @@
 package com.torn.efficient.feature.status
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -31,6 +32,8 @@ import androidx.compose.ui.unit.dp
 import com.torn.efficient.core.model.BattleStat
 import com.torn.efficient.core.model.BattleStats
 import com.torn.efficient.core.model.HofInfo
+import com.torn.efficient.ui.browser.GameLinkHandler
+import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.Formatting
 import com.torn.efficient.ui.theme.BattleColor
 
@@ -44,6 +47,7 @@ fun BattleStatsCard(
     stats: BattleStats,
     hof: HofInfo?,
     modifier: Modifier = Modifier,
+    links: GameLinkHandler,
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -51,6 +55,7 @@ fun BattleStatsCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
         ),
+        onClick = { links.open(GameTarget.Gym) },
     ) {
         Column(Modifier.padding(18.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -82,7 +87,12 @@ fun BattleStatsCard(
                 Spacer(Modifier.height(14.dp))
                 HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
                 Spacer(Modifier.height(10.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClickLabel = "Open Hall of Fame", onClick = { links.open(GameTarget.HallOfFame) }),
+                ) {
                     Text(
                         "Hall of fame",
                         style = MaterialTheme.typography.labelSmall,

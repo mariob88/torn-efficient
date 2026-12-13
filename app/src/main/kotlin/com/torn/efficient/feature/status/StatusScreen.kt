@@ -223,9 +223,7 @@ private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Un
                 SecondaryCards(
                     status = status,
                     nowMs = now,
-                    onFactionClick = {
-                        if (status.faction != null) factionWindowOpen = true
-                    },
+                    links = links,
                     scheduleTimer = scheduleTimer,
                 )
             }
@@ -236,6 +234,7 @@ private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Un
                         stats = stats,
                         hof = status.hof,
                         modifier = Modifier.padding(horizontal = 16.dp),
+                        links = links,
                     )
                 }
             }

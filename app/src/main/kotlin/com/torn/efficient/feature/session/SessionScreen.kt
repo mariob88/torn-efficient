@@ -308,6 +308,7 @@ private fun KeyContent(
     onValidate: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    val links = LocalGameLinks.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // Masked key in a subtle inset surface, fixed-length bullet mask.
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -342,6 +343,13 @@ private fun KeyContent(
             onClick = onValidate,
             modifier = Modifier.fillMaxWidth(),
         )
+
+        TextButton(
+            onClick = { links.open(GameTarget.ApiKeyPage) },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        ) {
+            Text("Manage on Torn")
+        }
 
         TextButton(
             onClick = onRemove,
