@@ -1,6 +1,7 @@
 package com.torn.efficient.ui.browser
 
 import android.app.Activity
+import android.app.Dialog
 import android.content.ActivityNotFoundException
 import android.content.ComponentCallbacks2
 import android.content.Context
@@ -78,6 +79,11 @@ class BrowserSession(private val context: Context) {
 
     private var fileChooserHandler: ((Intent) -> Unit)? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+
+    /** The OAuth popup (`window.open`), shown in its own dialog. */
+    private var popupView: WebView? = null
+    private var popupDialog: Dialog? = null
+    private var popupSawExternal = false
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val idleDestroy = Runnable { if (parent == null) destroy() }
@@ -206,6 +212,7 @@ class BrowserSession(private val context: Context) {
 
     fun destroy() {
         cancelIdleDestroy()
+        closePopup(reloadMain = false)
         if (webView != null && BuildConfig.DEBUG) Log.d(TAG, "destroy webview")
         releaseWebView()
         parent = null
@@ -248,6 +255,84 @@ class BrowserSession(private val context: Context) {
             callback.onReceiveValue(null)
             false
         }
+    }
+
+    // ---------------------------------------------------------------------
+    // OAuth popups (`window.open`)
+    // ---------------------------------------------------------------------
+
+    /**
+     * Torn's "Sign in with Google / Apple" buttons open a popup with
+     * `window.open`. Blocking the popup makes the tap do nothing at all, so
+     * the login can never complete. The popup is a second WebView in a
+     * full-screen dialog; it shares the cookie jar with the main view, so the
+     * session it creates is the one the game pages use.
+     */
+    internal fun onCreateWindow(resultMsg: Message?): Boolean {
+        val transport = resultMsg?.obj as? WebView.WebViewTransport ?: return false
+        val activity = context as? Activity ?: return false
+        if (popupView != null) return false // one login popup at a time
+
+        val view = WebView(context)
+        configurePopup(view)
+        popupSawExternal = false
+
+        view.webViewClient = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PopupWebViewClient26(this)
+        } else {
+            PopupWebViewClient(this)
+        }
+        view.webChromeClient = PopupChromeClient(this)
+
+        transport.webView = view
+        resultMsg.sendToTarget()
+        showPopup(activity, view)
+        return true
+    }
+
+    internal fun trackPopupNavigation(url: String?) {
+        if (url == null || url == "about:blank") return
+        if (BuildConfig.DEBUG) Log.d(TAG, "popup: $url")
+        if (!TornUrls.isInternal(url)) popupSawExternal = true
+    }
+
+    private fun showPopup(activity: Activity, view: WebView) {
+        val dialog = Dialog(activity)
+        dialog.setContentView(view)
+        dialog.setCanceledOnTouchOutside(false)
+        dialog.setOnDismissListener {
+            if (popupView === view) closePopup(reloadMain = popupSawExternal)
+        }
+        popupView = view
+        popupDialog = dialog
+        dialog.show()
+        dialog.window?.setLayout(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.MATCH_PARENT,
+        )
+    }
+
+    /**
+     * Tears the popup down. When the OAuth round trip came back to Torn the
+     * main page is reloaded so the new session is picked up immediately.
+     */
+    internal fun closePopup(reloadMain: Boolean) {
+        val view = popupView ?: return
+        val dialog = popupDialog
+        popupView = null
+        popupDialog = null
+        dialog?.setOnDismissListener(null)
+        if (dialog?.isShowing == true) dialog.dismiss()
+        (view.parent as? ViewGroup)?.removeView(view)
+        view.stopLoading()
+        view.destroy()
+        if (reloadMain && webView != null) reload()
+    }
+
+    /** The OAuth page called `window.close()`. */
+    internal fun onPopupClosedByPage() {
+        if (BuildConfig.DEBUG) Log.d(TAG, "popup closed by the page")
+        closePopup(reloadMain = popupSawExternal)
     }
 
     // ---------------------------------------------------------------------
@@ -385,7 +470,7 @@ class BrowserSession(private val context: Context) {
             allowFileAccess = false
             allowContentAccess = false
             javaScriptCanOpenWindowsAutomatically = false
-            setSupportMultipleWindows(false)
+            setSupportMultipleWindows(true) // OAuth login popups (window.open)
             @Suppress("DEPRECATION")
             setGeolocationEnabled(false)
             @Suppress("DEPRECATION")
@@ -398,6 +483,36 @@ class BrowserSession(private val context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             view.settings.safeBrowsingEnabled = true
         }
+    }
+
+    /** The popup is a login window: same engine settings, no app bridge. */
+    @Suppress("SetJavaScriptEnabled")
+    private fun configurePopup(view: WebView) {
+        with(view.settings) {
+            javaScriptEnabled = true
+            domStorageEnabled = true
+            @Suppress("DEPRECATION")
+            databaseEnabled = true
+            loadsImagesAutomatically = true
+            useWideViewPort = true
+            loadWithOverviewMode = true
+            setSupportZoom(false)
+            builtInZoomControls = false
+            displayZoomControls = false
+            mediaPlaybackRequiresUserGesture = true
+            allowFileAccess = false
+            allowContentAccess = false
+            javaScriptCanOpenWindowsAutomatically = false
+            setSupportMultipleWindows(false)
+            @Suppress("DEPRECATION")
+            setGeolocationEnabled(false)
+            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
+            userAgentString = MOBILE_CHROME_UA
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            view.settings.safeBrowsingEnabled = true
+        }
+        CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
     }
 
     private companion object {
@@ -427,6 +542,10 @@ private open class TornWebViewClient(
 ) : WebViewClient() {
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        // Subframes (Cloudflare Turnstile, embedded payments, …) must load in
+        // place even when they are not Torn; only a top-level navigation can
+        // leave the in-app browser.
+        if (!request.isForMainFrame) return false
         val url = request.url.toString()
         if (TornUrls.isInternal(url)) return false
         session.openExternal(request.url)
@@ -482,6 +601,45 @@ private class TornWebViewClient26(
     }
 }
 
+/** Client for the OAuth popup: every navigation stays inside the popup. */
+private open class PopupWebViewClient(
+    protected val session: BrowserSession,
+) : WebViewClient() {
+
+    override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        session.trackPopupNavigation(request.url.toString())
+        return false
+    }
+
+    override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
+        session.trackPopupNavigation(url)
+    }
+}
+
+@RequiresApi(Build.VERSION_CODES.O)
+private class PopupWebViewClient26(
+    session: BrowserSession,
+) : PopupWebViewClient(session) {
+
+    override fun onRenderProcessGone(
+        view: WebView?,
+        detail: RenderProcessGoneDetail?,
+    ): Boolean {
+        // The popup is disposable: close it instead of crashing the app.
+        session.closePopup(reloadMain = false)
+        return true
+    }
+}
+
+private class PopupChromeClient(
+    private val session: BrowserSession,
+) : WebChromeClient() {
+
+    override fun onCloseWindow(window: WebView?) {
+        session.onPopupClosedByPage()
+    }
+}
+
 private class TornChromeClient(
     private val session: BrowserSession,
 ) : WebChromeClient() {
@@ -500,11 +658,17 @@ private class TornChromeClient(
         fileChooserParams: FileChooserParams?,
     ): Boolean = session.onShowFileChooser(filePathCallback, fileChooserParams)
 
-    // No popups: target=_blank navigates in place.
+    // `window.open` is only used by the OAuth login buttons; show it in a
+    // short-lived dialog so Google/Apple sign-in can complete (plan §6.3).
     override fun onCreateWindow(
         view: WebView?,
         isDialog: Boolean,
         isUserGesture: Boolean,
         resultMsg: Message?,
-    ): Boolean = false
+    ): Boolean {
+        if (BuildConfig.DEBUG) {
+            Log.d("GameBrowser", "onCreateWindow isUserGesture=$isUserGesture isDialog=$isDialog")
+        }
+        return session.onCreateWindow(resultMsg)
+    }
 }

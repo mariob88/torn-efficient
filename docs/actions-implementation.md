@@ -666,14 +666,27 @@ list and read the WebView's own navigation result (`onPageFinished` URL) plus th
 **What this proves:** every B/C row resolves on Torn's side — no 404, no redirect to `index.php`,
 and client-side hash routes survive the WebView untouched. The fresh WebView is not logged in, so
 Torn renders its "You are no longer logged in" shell; this table verifies **routing**, not the
-destination content. Completing the visual gate requires the owner to log in once in the in-app
-browser (the session then persists in the WebView).
+destination content. The owner still has to log in once in the in-app browser (the session then
+persists in the WebView).
+
+**Login findings (2026-12-13, after the first pass).** The owner's Brave session did not carry
+over — the WebView has its own cookie jar, so that is expected, not a bug. Inside the WebView the
+email/password form works: a dummy submit reached `page.php?sid=Auth` and Torn answered "Email
+address or password incorrect". The **Google button did nothing** (Apple uses the same
+`window.open` path), because the first implementation returned `false` from `onCreateWindow`. Fixed
+by opening a single short-lived popup WebView in a dialog; both providers' pages now render. If the
+owner's account is Google/Apple-only and Google still refuses an embedded browser, the path is
+Torn's "Recover account" → set a password → email/password login.
 
 **Decisions taken from the spike:**
 
 - **No `androidx.browser` in Phases 1–3** (zero new dependencies). The "Open in browser" item stays
   out until Phase 4; on Waydroid, where no browser exists, external links are silently ignored
   instead of crashing.
+- **OAuth popups are supported** (one short-lived dialog WebView). Torn's Google/Apple buttons are
+  `window.open`; blocking them makes those accounts unable to log in. `target=_blank` now opens the
+  same dialog instead of replacing the game page — acceptable for a door, and the popup is
+  destroyed on close or backgrounding.
 - Keep the canonical short URLs (`education.php`, `events.php`, `awards.php`, `halloffame.php`):
   Torn 302s them to `page.php?sid=…` and the WebView follows, so the table needs no change.
 - `forums.php?p=threads&t=<id>` is normalized by Torn to `forums.php#/p=threads&t=<id>`; the thread
@@ -725,7 +738,7 @@ explaining *why* it is a lie we are allowed to tell: we are a browser.
 
 | Callback | Behaviour |
 |---|---|
-| `shouldOverrideUrlLoading(view, request)` | if `TornUrls.isInternal(url)` → `false` (load inside). Else → `Intent(ACTION_VIEW)` to the system browser, `true` |
+| `shouldOverrideUrlLoading(view, request)` | subframe (`!request.isForMainFrame`) → `false` (Cloudflare Turnstile and embedded content must load in place); internal URL → `false`; else → `Intent(ACTION_VIEW)` to the system browser, `true` |
 | `onPageStarted` | `loading = true`, `error = null` |
 | `onPageFinished` | `loading = false`, `progress = 100f` |
 | `onReceivedTitle` | `title = title?.toString() ?: target.title` |
@@ -740,7 +753,16 @@ explaining *why* it is a lie we are allowed to tell: we are a browser.
 |---|---|
 | `onProgressChanged` | `progress = newProgress / 100f` |
 | `onShowFileChooser` | forward to the activity result launcher (forum/market uploads) — **required**, otherwise the file picker silently does nothing |
-| `onCreateWindow` | return `false` (no popups; `target=_blank` navigates in place) |
+| `onCreateWindow` | one short-lived WebView in a full-screen dialog for `window.open` / `target=_blank` (Torn's Google/Apple sign-in); shares the cookie jar, closes on `window.close()` or system back, and reloads the main page after an external round trip |
+
+**Why popups are allowed here.** Torn's login modal offers "Sign in with Google" and "Sign in with
+Apple" through `window.open`. With `onCreateWindow` returning `false`, the tap is silently dropped
+and an account that only uses Google/Apple can never log in. On device, the email/password form
+submitted normally (dummy credentials reached `page.php?sid=Auth`), while the Google button did
+nothing; Apple uses the same `window.open` path. The popup is still a *door*: no app bridge, no
+address bar, file access off, never more than one, destroyed on close or backgrounding. Google may
+still refuse an embedded browser on policy grounds — the fallback is email/password, and Torn's
+"Recover account" sets one.
 
 ### 6.4 Re-parenting the WebView (the trick that makes "warm" work)
 
@@ -773,6 +795,10 @@ page on every state change (a classic Compose + WebView bug).
   `onStop` so the login survives process death.
 - `CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)` — Torn's login and
   Cloudflare challenge need it.
+- The WebView cookie jar is **separate from every installed browser**. Logging into Torn in Chrome,
+  Brave, Firefox, … does not log the in-app browser in, and the app cannot import those cookies.
+  The player logs in once inside the in-app browser; that session then persists across app restarts
+  (flushed in `onStop`).
 - "Log out of Torn" → `removeAllCookies` **only after** confirming the domain, then reload
   `https://www.torn.com/index.php`. Never touch other domains (there are none, but be explicit).
 - **The API key never enters the WebView.** No `Authorization` header, no query param, no JS
@@ -1270,7 +1296,7 @@ Docs updates (§16.4), full manual matrix, PR against `develop`, no merge withou
 
 | # | Risk | Mitigation |
 |---|---|---|
-| 1 | **Cloudflare / login blocks the WebView** (the biggest unknown) | Phase 0 verifies it first. If blocked: standard mobile Chrome UA (already in §6.1), `setAcceptThirdPartyCookies`, and — worst case — fall back to Custom Tabs on devices that have a browser, keeping the WebView for Waydroid only |
+| 1 | **Cloudflare / login blocks the WebView** (the biggest unknown) | Phase 0 verified the email/password form (dummy submit reached `page.php?sid=Auth`) and that the Google/Apple OAuth pages render in an in-app popup. If Google still refuses an embedded browser, the player sets a Torn password via "Recover account" and uses email/password. `setAcceptThirdPartyCookies`, the mobile Chrome UA and subframe passthrough are in place. |
 | 2 | Hash routes (`#/tab=chain`, `preferences.php#tab=api`) change | Degrade to the section root; verify in Phase 0; the URL lives in one file |
 | 3 | Warm WebView blows the 150 MB budget | Foreground-only warm, `onTrimMemory` kill, 5 min idle destroy, measured in Phase 1 before enabling anything else |
 | 4 | `onRenderProcessGone` on old WebViews (API 24/25) | Callback is API 26+; below that, guard and recreate on the next `open()` |
