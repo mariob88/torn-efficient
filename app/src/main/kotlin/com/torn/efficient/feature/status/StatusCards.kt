@@ -137,6 +137,7 @@ fun SecondaryCards(
     nowMs: Long,
     links: GameLinkHandler,
     scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit = { _, _, _ -> },
+    onOpenWarMenu: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
@@ -286,7 +287,7 @@ fun SecondaryCards(
                             }
                         },
                 ) {
-                    GlanceCard(index, status, nowMs, active = page == index, links, scheduleTimer)
+                    GlanceCard(index, status, nowMs, active = page == index, links, scheduleTimer, onOpenWarMenu)
                 }
             }
         }
@@ -301,11 +302,12 @@ private fun GlanceCard(
     active: Boolean,
     links: GameLinkHandler,
     scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit,
+    onOpenWarMenu: () -> Unit,
 ) {
     when (index) {
         0 -> TravelCard(status, nowMs, active, links, scheduleTimer)
         1 -> CooldownsCard(status, nowMs, active, links, scheduleTimer)
-        2 -> FactionCard(status, nowMs, active, links)
+        2 -> FactionCard(status, nowMs, active, links, onOpenWarMenu)
         3 -> BankCard(status, nowMs, active, links)
         else -> JobCard(status.job, active, links)
     }
@@ -374,7 +376,13 @@ private fun TravelCard(
         backdrop = {
             TravelFlightBackdrop(travelling = travelling, active = active)
         },
-        onClick = { links.open(GameTarget.Travel) },
+        // In Torn the card is the travel agency; abroad it opens the current
+        // location's home page, whose shop is shown first.
+        onClick = if (travelling) {
+            { links.open(GameTarget.Home) }
+        } else {
+            { links.open(GameTarget.Travel) }
+        },
         onDoubleTap = if (travelling) {
             {
                 arrival?.let {
@@ -504,9 +512,14 @@ private fun FactionCard(
     nowMs: Long,
     active: Boolean,
     links: GameLinkHandler,
+    onOpenWarMenu: () -> Unit,
 ) {
     val faction = status.faction
-    val factionClick: (() -> Unit)? = if (faction != null) { { links.open(GameTarget.FactionProfile(faction.id.toInt())) } } else null
+    // Single tap opens the in-app war window; double tap goes to the faction's
+    // profile page in the browser.
+    val factionClick: (() -> Unit)? = if (faction != null) { onOpenWarMenu } else null
+    val factionDoubleTap: (() -> Unit)? =
+        if (faction != null) { { links.open(GameTarget.FactionProfile(faction.id.toInt())) } } else null
     StatusCard(
         title = "Faction",
         icon = Icons.Filled.Person,
@@ -514,6 +527,7 @@ private fun FactionCard(
         backdrop = { FactionFistBackdrop(active = active) },
         backdropFillsCard = true,
         onClick = factionClick,
+        onDoubleTap = factionDoubleTap,
         trailing = if (faction != null) {
             {
                 Icon(
@@ -639,17 +653,15 @@ private fun StatusCard(
         .heightIn(min = GlanceCardMinHeight)
         .let { base ->
             var m = base
-            if (onClick != null || onLongPress != null) {
+            if (onClick != null || onLongPress != null || onDoubleTap != null) {
+                // One pointerInput for all gestures: a second stacked block would
+                // sit on top and swallow the taps meant for the other.
                 m = m.pointerInput(Unit) {
                     detectTapGestures(
                         onTap = { onClickState.value?.invoke() },
                         onLongPress = { onLongPressState.value?.invoke() },
+                        onDoubleTap = { onDoubleTapState.value?.invoke() },
                     )
-                }
-            }
-            if (onDoubleTap != null) {
-                m = m.pointerInput(Unit) {
-                    detectTapGestures(onDoubleTap = { _ -> onDoubleTapState.value?.invoke() })
                 }
             }
             m
@@ -1800,12 +1812,9 @@ private fun TimerLine(
     Row(
         modifier = rowModifier
             .sizeIn(minHeight = 48.dp)
-            .padding(horizontal = 12.dp)
-            .background(
-                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
-                shape = RoundedCornerShape(12.dp)
-            )
-            .clickable(onClickLabel = "Open ${row.title}", onClick = { links.open(row.target) }),
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClickLabel = "Open ${row.title}", onClick = { links.open(row.target) })
+            .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
