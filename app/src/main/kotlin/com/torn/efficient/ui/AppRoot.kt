@@ -96,7 +96,7 @@ fun AppRoot(
     val links = remember(host) { GameLinkHandler { host.open(it) } }
     CompositionLocalProvider(LocalGameLinks provides links) {
         Box(modifier.fillMaxSize()) {
-            MainShell(container = container)
+            MainShell(container = container, links = links)
             AnimatedVisibility(visible = host.isOpen, enter = fadeIn(), exit = fadeOut()) {
                 GameBrowserScreen(
                     host = host,
@@ -116,7 +116,7 @@ fun AppRoot(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MainShell(container: ServiceContainer) {
+private fun MainShell(container: ServiceContainer, links: GameLinkHandler) {
     val tabs = Tab.values()
     var index by rememberSaveable { mutableIntStateOf(0) }
     val selectedTab = tabs[index.coerceIn(0, tabs.size - 1)]
@@ -145,7 +145,7 @@ private fun MainShell(container: ServiceContainer) {
                     onGoToAccount = { index = tabs.indexOf(Tab.ACCOUNT) },
                 )
                 Tab.SOCIAL -> EventsScreen(container = container, modifier = Modifier.fillMaxSize())
-                Tab.CHAIN -> ChainScreen(container = container, modifier = Modifier.fillMaxSize())
+                Tab.CHAIN -> ChainScreen(container = container, modifier = Modifier.fillMaxSize(), links = links)
                 Tab.ACCOUNT -> SessionScreen(container = container, modifier = Modifier.fillMaxSize())
             }
         }

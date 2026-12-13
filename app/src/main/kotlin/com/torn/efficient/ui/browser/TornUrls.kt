@@ -22,9 +22,10 @@ object TornUrls {
     fun of(target: GameTarget): String = when (target) {
         GameTarget.Gym -> BASE + "gym.php"
         GameTarget.Crimes -> BASE + "crimes.php"
-        GameTarget.Hospital -> BASE + "hospital.php"
+        GameTarget.Hospital -> BASE + "hospitalview.php"
         GameTarget.Items -> BASE + "item.php"
         GameTarget.Travel -> BASE + "travel.php"
+        GameTarget.Home -> HOME
         GameTarget.Bank -> BASE + "bank.php"
         GameTarget.Education -> BASE + "education.php"
         GameTarget.JobList -> BASE + "joblist.php"

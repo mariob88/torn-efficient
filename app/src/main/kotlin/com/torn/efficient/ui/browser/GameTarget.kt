@@ -62,6 +62,15 @@ sealed interface GameTarget {
         override val refresh get() = setOf(RefreshScope.STATUS)
     }
 
+    /**
+     * The player's current location home page. In Torn City this is the city;
+     * while abroad it opens the destination, whose shop is shown first.
+     */
+    data object Home : GameTarget {
+        override val key = "home"
+        override val title = "Home"
+    }
+
     data object Bank : GameTarget {
         override val key = "bank"
         override val title = "Bank"
@@ -208,7 +217,7 @@ sealed interface GameTarget {
     companion object {
         /** Every [GameTarget] that carries no argument (used by tests and the preview). */
         val fixedTargets: List<GameTarget> = listOf(
-            Gym, Crimes, Hospital, Items, Travel, Bank, Education, JobList,
+            Gym, Crimes, Hospital, Items, Travel, Home, Bank, Education, JobList,
             Faction, FactionChain, FactionCrimes, Forums, Messages, Events, City,
             Casino, Properties, StockMarket, Racing, Awards, HallOfFame, Missions,
             HospitalView, JailView, ApiKeyPage,
@@ -231,7 +240,7 @@ sealed interface GameTarget {
                 "bazaar" -> Bazaar(id)
                 "faction" -> FactionProfile(id)
                 "company" -> CompanyProfile(id)
-                "market" -> ItemMarket(id.takeIf { it > 0 })
+                "market" -> if (id > 0) ItemMarket(id) else ItemMarket()
                 "thread" -> ForumThread(id)
                 else -> null
             }

@@ -981,23 +981,24 @@ The banner link works regardless; fixing the countdown is **not** part of this P
 | Cooldowns · drug | `StatusCards.kt:444-446` | `Items` |
 | Cooldowns · education | `StatusCards.kt:447-451` | `Education` |
 | Cooldowns · OC | `StatusCards.kt:452-457` | `FactionCrimes` |
-| Faction card | `StatusCards.kt:493-567` | `Faction` |
+| Faction card | `StatusCards.kt:493-567` | **Implemented (deviation, owner-approved):** single tap = in-app war window; double tap = `FactionProfile(id)` browser link. No plain `Faction` link — the war window is the primary action and the profile page covers "open on Torn". |
 | Bank card | `StatusCards.kt:570-602` | `Bank` |
 | Job card | `StatusCards.kt:311-351` | `JobList` |
 | Battle stats card | `BattleStatsCard.kt:43-115` | `Gym` |
 | HOF row | `BattleStatsCard.kt:81-112` | `HallOfFame` |
 | Chain position | `ChainScreen.kt:55-68` | `FactionChain` |
-| Chain target row | `ChainScreen.kt:119-152` | `Attack(userId)` — lazy `GET /user/search` on tap, see note below |
+| Chain target row | `ChainScreen.kt:119-152` | **Deferred (owner decision 2026-12-13):** postponed to the future chain-tab redesign. The row keeps a tap placeholder that shows a "not yet implemented" toast; no `GET /user/search` call is added now. See note below. |
 | Forum thread card | `ForumThreadCard.kt:52-140` | tap = native reader (unchanged); **long-press** → `ForumThread(threadId)` browser link |
 | API key box | `SessionScreen.kt:265-279` | `ApiKeyPage` |
 
-**Chain target row — resolved by owner decision: lazy lookup on tap.** `ChainTargetEntity`
-(`core/data/db/ChainEntities.kt:8-14`) has no user id (fields: `id`, `name`, `notes`,
-`position`, `active`). The Torn OpenAPI exposes `GET /user/search`; the plan adopts a **lazy
-resolution on tap**: one read-only call (`USER` priority, through the existing `RateGovernor`)
-resolves name → user id, then opens `Attack(userId)`. No schema change, no background cost.
-Fallback if search proves ambiguous (no result, or multiple): keep the row unwired and do
-**not** guess an id from the name — show a short "no match" toast instead.
+**Chain target row — deferred by owner decision (2026-12-13): postponed to the future chain-tab
+redesign.** The originally ratified approach was a **lazy resolution on tap**: one read-only call
+(`GET /user/search`, `USER` priority, through the existing `RateGovernor`) resolving name → user
+id, then opening `Attack(userId)`, with a "no match" toast instead of guessing when ambiguous.
+That work is **not** being done now: the chain tab will be redesigned and the row's wiring lands
+with that redesign. Until then the row stays a placeholder — tapping it shows a short
+"not yet implemented" toast (main-thread safe, `ChainScreen.kt` `TargetRow`). No API endpoint is
+added in this PR.
 
 **Forum thread card — resolved by owner decision: keep native reader + long-press browser link.**
 Tapping it today opens the in-app floating reader (`EventsViewModel.openForumThread`,
@@ -1286,6 +1287,13 @@ and after closing the browser the status screen shows fresh data (no manual refr
 At-a-glance cards, battle stats, chain screen, forum thread card, account "Manage on Torn".
 **Accept:** every row of §9 Phase 3 wired or deferred with a reason.
 
+**Implemented 2026-12-13.** Every row of §9 Phase 3 is wired except the **chain target row**,
+which is deferred by owner decision to the future chain-tab redesign (placeholder toast for now).
+The **faction card** ships as an approved deviation: single tap opens the in-app war window,
+double tap opens `FactionProfile(id)` in the browser. The Phase 1 temporary `BrowserPreview`
+harness on the Account tab is removed with this phase. On device: all links verified by tap;
+`testDebugUnitTest` + `lintDebug` green.
+
 ### Phase 4 — polish
 
 Long-press menu (Open in browser / Copy link), `androidx.browser` fallback,
@@ -1337,6 +1345,8 @@ Docs updates (§16.4), full manual matrix, PR against `develop`, no merge withou
 5. **No link on event cards** in v1 (no reliable entity id). *(Recommend: yes.)*
 6. **Chain-target attack link = lazy `GET /user/search` on tap** (`USER` priority through the
    governor; unwired + toast fallback if ambiguous). **✅ RATIFIED by owner (2026-12-12).**
+   **⏸ DEFERRED by owner (2026-12-13):** postponed to the future chain-tab redesign; the row is a
+   placeholder ("not yet implemented" toast) until then. See §9 Phase 3 note.
 7. **Forum thread card: keep native reader as tap action; long-press → "Open on Torn"** browser
    link as secondary affordance. **✅ RATIFIED by owner (2026-12-12).**
 8. **Return-refresh (RefreshBus) promoted from Phase 4 to Phase 2.** **✅ RATIFIED by owner
