@@ -17,6 +17,7 @@ class TornUrlsTest {
         GameTarget.Hospital to "https://www.torn.com/hospitalview.php",
         GameTarget.Items to "https://www.torn.com/item.php",
         GameTarget.Travel to "https://www.torn.com/travel.php",
+        GameTarget.Home to "https://www.torn.com/index.php",
         GameTarget.Bank to "https://www.torn.com/bank.php",
         GameTarget.Education to "https://www.torn.com/education.php",
         GameTarget.JobList to "https://www.torn.com/joblist.php",

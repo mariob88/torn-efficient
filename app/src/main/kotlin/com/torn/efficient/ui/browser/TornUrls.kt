@@ -25,6 +25,7 @@ object TornUrls {
         GameTarget.Hospital -> BASE + "hospitalview.php"
         GameTarget.Items -> BASE + "item.php"
         GameTarget.Travel -> BASE + "travel.php"
+        GameTarget.Home -> HOME
         GameTarget.Bank -> BASE + "bank.php"
         GameTarget.Education -> BASE + "education.php"
         GameTarget.JobList -> BASE + "joblist.php"
