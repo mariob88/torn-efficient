@@ -1,7 +1,9 @@
 # Actions — in-app game links + on-demand browser (implementation plan)
 
-**Status:** Phase 1 (foundations) implemented on `feature/actions-foundations`; Phases 2–5
-pending. Phase 0 routing verified on device (2026-12-13) — see §5.
+**Status:** Phases 1–3 implemented and merged (`develop`, 2026-12-13). **Phase 4 skipped by
+owner decision (2026-12-13)** — see §18 Phase 4. **Next step: Phase 5** (notification deep
+links; only the `PendingIntent` sending side remains — see §18 Phase 5). Phase 0 routing
+verified on device (2026-12-13) — see §5.
 **Branching:** each phase is its own PR from `develop` (Phase 1 on `feature/actions-foundations`).
 This document is kept next to `docs/performance-pitfalls.md`.
 **Scope:** make the game data the app already shows **tappable**, so a tap lands on the exact
@@ -1300,9 +1302,25 @@ Long-press menu (Open in browser / Copy link), `androidx.browser` fallback,
 error card, coach mark for the first login, touch-down warm-up (only if measured necessary).
 (The return-refresh bus moved to Phase 2 — see above.)
 
+**SKIPPED by owner decision (2026-12-13).** The error card already shipped with the browser
+itself (`BrowserErrorCard` in `GameBrowserScreen.kt`: offline / HTTP / generic + Retry). The rest
+is low-gain polish whose costs outweigh the benefits under the "fluid and light" constraint:
+`androidx.browser` would be a new dependency (zero-dep rule for Phases 1–3), touch-down warm-up
+rewires the fragile `StatBar` gesture handling for a one-time ~100–150 ms gain on an already
+~390 ms warm load, and predictive pre-warm spends renderer memory against the §8.2 budget.
+Individual items may still be picked up ad hoc if a specific pain appears (e.g. coach mark if
+first-login confusion is reported; copy-link if sharing a Torn URL becomes a need).
+
 ### Phase 5 — notification deep links
 
 Manifest `singleTop`, extra in `PendingIntent`, `onNewIntent`, three mappings (§11).
+
+**NEXT STEP.** Receiving side already landed: manifest is `singleTop` and `MainActivity`
+handles `GAME_TARGET_EXTRA` in `onCreate`/`onNewIntent` (opens the target in the browser).
+Remaining work is only §11 item 2 — the sending side: add a `targetKey` parameter to
+`Notifier.openApp` (passed through `NotificationScheduler.notify`: energy → `gym`, nerve →
+`crimes`, travel → `travel`) and the same extra in `TimerService.buildShowIntent`. Keep
+`FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT` and the existing request codes.
 
 ### Phase 6 — docs, tests, PR
 
