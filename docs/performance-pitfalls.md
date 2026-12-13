@@ -108,7 +108,7 @@ calls/min it adds, how much UI surface, how much it adds to startup.
 | 2 | One API client: priority queue + in-flight coalescing + batching. No shared FIFO for everything. |
 | 3 | No fixed 1-second polling loops. Event-driven refresh + adaptive intervals for known countdowns only. |
 | 4 | Respect the Torn rate limit: client-side governor (~15 calls/min, configurable), exponential backoff on error, never retry-loop. |
-| 5 | No WebView in the core loop; native rendering for the core. The v1 on-demand browser follows a strictly scoped design (single instance, scoped userscript runtime) — its full design ships with the actions feature. |
+| 5 | No WebView in the core loop; native rendering for the core. The v1 on-demand browser is a *door*, never a *room*: one WebView instance, opened only by a user tap, warm only while the app is in the foreground, destroyed on `onStop` / idle / memory pressure, never read back, never scripted. The userscript runtime is a separate, unapproved design. See [`actions-implementation.md`](actions-implementation.md). |
 | 6 | Model only the endpoints we use. No mega-generated models. |
 | 7 | Short dependency list; every new dependency needs a written justification. |
 | 8 | No backend of our own; the app is a thin, fast client for Torn. |
