@@ -341,7 +341,11 @@ private fun StatusHeader(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    status.faction?.tag?.let { Pill(it, FactionColor, { links.open(GameTarget.Faction) }, "Open faction") }
+                    status.faction?.let { faction ->
+                        faction.tag?.let { tag ->
+                            Pill(tag, FactionColor, { links.open(GameTarget.FactionProfile(faction.id.toInt())) }, "Open faction")
+                        }
+                    }
                     if (status.chain > 0) Pill("Chain ×${status.chain}", EnergyColor, { links.open(GameTarget.FactionChain) }, "Open faction chain")
                     status.status?.let { Pill(it, MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.HospitalView) }, "Open hospital") }
                 }
@@ -351,7 +355,8 @@ private fun StatusHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gameLink({ links.open(GameTarget.Bank) }, "Open bank", minTouchTarget = 0.dp),
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                        .gameLink({ links.open(GameTarget.Bank) }, "Open bank", minTouchTarget = 0.dp, shape = RoundedCornerShape(12.dp)),
                 ) {
                     Text(
                         Formatting.money(status.money),
@@ -377,16 +382,21 @@ private fun Pill(
     onClickLabel: String = "",
 ) {
     val pillShape = RoundedCornerShape(50)
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = color,
-        maxLines = 1,
+    val backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+    Box(
         modifier = Modifier
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f), pillShape)
             .padding(horizontal = 10.dp, vertical = 4.dp)
+            .background(backgroundColor, pillShape)
             .gameLink(onClick, onClickLabel, minTouchTarget = 0.dp, shape = pillShape),
-    )
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+        )
+    }
 }
 
 // --- vitals ---------------------------------------------------------------
