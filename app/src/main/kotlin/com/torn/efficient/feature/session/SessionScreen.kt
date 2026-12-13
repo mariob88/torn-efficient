@@ -7,6 +7,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -24,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -51,6 +54,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.ui.browser.GameTarget
+import com.torn.efficient.ui.browser.LocalGameLinks
 
 @Composable
 fun SessionScreen(
@@ -143,6 +148,10 @@ fun SessionScreen(
                     textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth(),
                 )
+
+                // Phase 1 temporary entry point (plan §18). Phase 2 replaces it
+                // with the real game links; it is removed then.
+                BrowserPreview()
             }
         }
     }
@@ -177,9 +186,54 @@ fun SessionScreen(
     }
 }
 
+/**
+ * Phase 1 temporary harness (plan §18): lets every target be opened from the
+ * app while the URL table is verified on device. Phase 2 wires the real links
+ * and deletes this function.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Header(hasKey: Boolean) {
-    Row(
+private fun BrowserPreview() {
+    val links = LocalGameLinks.current
+    val targets = remember {
+        GameTarget.fixedTargets + listOf(
+            GameTarget.Profile(1),
+            GameTarget.Attack(1),
+            GameTarget.Bazaar(1),
+            GameTarget.FactionProfile(1),
+            GameTarget.CompanyProfile(1),
+            GameTarget.ItemMarket(),
+            GameTarget.ForumThread(1),
+        )
+    }
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            "Browser preview (temporary)",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.fillMaxWidth(),
+            textAlign = TextAlign.Center,
+        )
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            targets.forEach { target ->
+                AssistChip(
+                    onClick = { links.open(target) },
+                    label = { Text(target.title, maxLines = 1) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(hasKey: Boolean) {    Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
