@@ -483,7 +483,7 @@ Full-screen destination: top bar + progress + `AndroidView`. No tabs, no address
 
 ```
 ┌──────────────────────────────────────────────┐
-│ ←  Gym                                   ⋮   │  ← BrowserTopBar
+│ ×  Gym                              ←  ↻  ⋮ │  ← BrowserTopBar
 │ ──────────────────────────────────────────── │  ← 2dp LinearProgressIndicator (only while loading)
 │                                              │
 │              (Torn page)                     │
@@ -491,7 +491,12 @@ Full-screen destination: top bar + progress + `AndroidView`. No tabs, no address
 └──────────────────────────────────────────────┘
 ```
 
-- `←` — `goBack()` if `canGoBack`, else `close()`.
+- `×` (top-left, always) — `close()`. Leaving the browser is always one tap; it never becomes a
+  back arrow. This matters because several targets redirect (`halloffame.php → page.php?sid=hof`),
+  and a contextual arrow made users tap back and *then* close.
+- `←` (actions, only when `canGoBack`) — `goBack()`. History back is secondary and never replaces
+  the close button.
+- `↻` — reload.
 - `⋮` — overflow: *Reload*, *Open in browser* (only if a provider exists), *Log out of Torn*,
   *Copy link*.
 - Title = `session.title` (from `onReceivedTitle`), falling back to `target.title` until the page
@@ -843,11 +848,16 @@ Why `Box` and not "replace the content":
 
 ### 7.2 Back behaviour (single source of truth)
 
-| State | System back | Top-bar ← |
-|---|---|---|
-| Browser open, `canGoBack` | `webView.goBack()` | `webView.goBack()` |
-| Browser open, `!canGoBack` | `close()` | `close()` |
-| Browser closed | default (tab history / exit) | — |
+| State | System back | Top-bar × (always) | Top-bar ← (only if `canGoBack`) |
+|---|---|---|---|
+| Browser open, `canGoBack` | `webView.goBack()` | `close()` | `webView.goBack()` |
+| Browser open, `!canGoBack` | `close()` | `close()` | — |
+| Browser closed | default (tab history / exit) | — | — |
+
+On a fresh open (`resetHistory = true`), `onPageFinished` clears the WebView history once, so the
+initial redirect hop (`halloffame.php → page.php?sid=hof`, `education.php → page.php?sid=education`,
+…) does not create a phantom "back" step that re-triggers the redirect. History back appears only
+for real navigation the player performs after the page loads.
 
 Implement with `BackHandler(enabled = host.isOpen) { … }` inside `GameBrowserScreen`. Do **not**
 also handle back in `MainActivity.onBackPressed` — one handler only.
@@ -1186,7 +1196,7 @@ Golden-string tests are intentional: a URL typo should fail CI, not ship.
 
 ### 16.3 Manual acceptance (Waydroid, mandatory)
 
-- [ ] Tap energy → gym loads; tap ← → back on Status with the same scroll position.
+- [ ] Tap energy → gym loads; tap × → back on Status with the same scroll position.
 - [ ] Tap nerve → crimes; back; tap health → hospital (warm: < 1.5 s).
 - [ ] Tap chain pill → faction chain tab.
 - [ ] Tap a chain target → attack page for the right user id.

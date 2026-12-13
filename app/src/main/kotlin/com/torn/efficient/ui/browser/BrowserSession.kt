@@ -76,6 +76,7 @@ class BrowserSession(private val context: Context) {
     private var webView: WebView? = null
     private var parent: ViewGroup? = null
     private var lastUrl: String? = null
+    private var clearHistoryOnFinish = false
 
     private var fileChooserHandler: ((Intent) -> Unit)? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
@@ -117,6 +118,10 @@ class BrowserSession(private val context: Context) {
         error = null
         loading = true
         progress = 0f
+        // A fresh open must not remember Torn's redirect hop (e.g.
+        // halloffame.php -> page.php?sid=hof), otherwise the first back tap
+        // lands on the redirect source and immediately bounces again.
+        clearHistoryOnFinish = resetHistory
         view.loadUrl(url)
     }
 
@@ -217,6 +222,7 @@ class BrowserSession(private val context: Context) {
         releaseWebView()
         parent = null
         lastUrl = null
+        clearHistoryOnFinish = false
         loading = false
         progress = 0f
         canGoBack = false
@@ -365,6 +371,12 @@ class BrowserSession(private val context: Context) {
         if (url != null) lastUrl = url
         loading = false
         if (error == null) progress = 1f
+        if (clearHistoryOnFinish) {
+            // Drop the initial redirect hop so "Back" starts at the page the
+            // player actually sees (halloffame.php -> page.php?sid=hof, …).
+            clearHistoryOnFinish = false
+            webView?.clearHistory()
+        }
         syncHistory()
         if (BuildConfig.DEBUG) Log.d(TAG, "finished $url (title=$title)")
     }

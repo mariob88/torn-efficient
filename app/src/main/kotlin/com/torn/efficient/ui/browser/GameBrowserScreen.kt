@@ -73,6 +73,7 @@ fun GameBrowserScreen(
                 title = title,
                 canGoBack = session.canGoBack,
                 onBack = { if (session.canGoBack) session.goBack() else onClose() },
+                onClose = onClose,
                 onReload = session::reload,
                 onLogOut = { confirmLogOut = true },
             )
@@ -133,6 +134,7 @@ private fun BrowserTopBar(
     title: String,
     canGoBack: Boolean,
     onBack: () -> Unit,
+    onClose: () -> Unit,
     onReload: () -> Unit,
     onLogOut: () -> Unit,
 ) {
@@ -147,18 +149,22 @@ private fun BrowserTopBar(
             )
         },
         navigationIcon = {
-            IconButton(onClick = onBack) {
-                Icon(
-                    imageVector = if (canGoBack) {
-                        Icons.AutoMirrored.Filled.ArrowBack
-                    } else {
-                        Icons.Filled.Close
-                    },
-                    contentDescription = if (canGoBack) "Back" else "Close",
-                )
+            // The door's primary action: leave the browser, always one tap.
+            IconButton(onClick = onClose) {
+                Icon(Icons.Filled.Close, contentDescription = "Close")
             }
         },
         actions = {
+            // History back is secondary; it only appears when there is a page
+            // to go back to, and never replaces the close button.
+            if (canGoBack) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                    )
+                }
+            }
             IconButton(onClick = onReload) {
                 Icon(Icons.Filled.Refresh, contentDescription = "Reload")
             }
