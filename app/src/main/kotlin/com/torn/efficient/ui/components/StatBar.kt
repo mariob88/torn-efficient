@@ -89,7 +89,6 @@ fun StatBar(
             m = m
                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 .background(Color.Transparent)
-                .clip(RoundedCornerShape(12.dp))
                 .pointerInput(Unit) {
                     detectTapGestures(
                         onTap = { onClickState.value?.invoke() },
