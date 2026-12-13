@@ -231,7 +231,7 @@ sealed interface GameTarget {
                 "bazaar" -> Bazaar(id)
                 "faction" -> FactionProfile(id)
                 "company" -> CompanyProfile(id)
-                "market" -> ItemMarket(id.takeIf { it > 0 })
+                "market" -> if (id > 0) ItemMarket(id) else ItemMarket()
                 "thread" -> ForumThread(id)
                 else -> null
             }

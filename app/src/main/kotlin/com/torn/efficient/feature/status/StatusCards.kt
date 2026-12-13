@@ -624,6 +624,7 @@ private fun StatusCard(
     /** Let the backdrop span the whole card instead of only the text block. */
     backdropFillsCard: Boolean = false,
     onClick: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
     onDoubleTap: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -631,20 +632,27 @@ private fun StatusCard(
     // pointerInput(Unit) captures the lambda on first composition, so read the
     // latest handler through a remembered state to survive recompositions.
     val onDoubleTapState = rememberUpdatedState(onDoubleTap)
+    val onClickState = rememberUpdatedState(onClick)
+    val onLongPressState = rememberUpdatedState(onLongPress)
     val cardModifier = modifier
         .width(GlanceCardWidth)
         .heightIn(min = GlanceCardMinHeight)
         .let { base ->
+            var m = base
+            if (onClick != null || onLongPress != null) {
+                m = m.pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { onClickState.value?.invoke() },
+                        onLongPress = { onLongPressState.value?.invoke() },
+                    )
+                }
+            }
             if (onDoubleTap != null) {
-                // detectTapGestures does not consume the down event, so it
-                // coexists with the deck's horizontal drag and the LazyColumn's
-                // vertical scroll; only a clean double tap fires the handler.
-                base.pointerInput(Unit) {
+                m = m.pointerInput(Unit) {
                     detectTapGestures(onDoubleTap = { _ -> onDoubleTapState.value?.invoke() })
                 }
-            } else {
-                base
             }
+            m
         }
     val colors = CardDefaults.cardColors(
         // Solid equivalent of surfaceVariant at 30% over the background, so
@@ -657,31 +665,15 @@ private fun StatusCard(
 )
     val elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
 
-    if (onClick != null) {
-        // Material3's clickable Card clips the ripple to the card shape, so the
-        // press highlight follows the rounded corners instead of a square rect.
-        Card(
-            onClick = onClick,
-            modifier = cardModifier,
-            shape = GlanceCardShape,
-            colors = colors,
-            elevation = elevation,
-        ) {
-            StatusCardBody(
-                title, icon, tint, trailing, content, backdrop, backdropFillsCard,
-            )
-        }
-    } else {
-        Card(
-            modifier = cardModifier,
-            shape = GlanceCardShape,
-            colors = colors,
-            elevation = elevation,
-        ) {
-            StatusCardBody(
-                title, icon, tint, trailing, content, backdrop, backdropFillsCard,
-            )
-        }
+    Card(
+        modifier = cardModifier,
+        shape = GlanceCardShape,
+        colors = colors,
+        elevation = elevation,
+    ) {
+        StatusCardBody(
+            title, icon, tint, trailing, content, backdrop, backdropFillsCard,
+        )
     }
 }
 
@@ -1808,6 +1800,11 @@ private fun TimerLine(
     Row(
         modifier = rowModifier
             .sizeIn(minHeight = 48.dp)
+            .padding(horizontal = 12.dp)
+            .background(
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                shape = RoundedCornerShape(12.dp)
+            )
             .clickable(onClickLabel = "Open ${row.title}", onClick = { links.open(row.target) }),
         verticalAlignment = Alignment.CenterVertically,
     ) {
