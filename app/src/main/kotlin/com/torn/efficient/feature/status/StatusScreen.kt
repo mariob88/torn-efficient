@@ -351,7 +351,7 @@ private fun StatusHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gameLink({ links.open(GameTarget.Bank) }, "Open bank"),
+                        .gameLink({ links.open(GameTarget.Bank) }, "Open bank", minTouchTarget = 0.dp),
                 ) {
                     Text(
                         Formatting.money(status.money),
@@ -376,16 +376,16 @@ private fun Pill(
     onClick: (() -> Unit)? = null,
     onClickLabel: String = "",
 ) {
+    val pillShape = RoundedCornerShape(50)
     Text(
         text = text,
         style = MaterialTheme.typography.labelSmall,
         color = color,
         maxLines = 1,
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f), pillShape)
             .padding(horizontal = 10.dp, vertical = 4.dp)
-            .gameLink(onClick, onClickLabel),
+            .gameLink(onClick, onClickLabel, minTouchTarget = 0.dp, shape = pillShape),
     )
 }
 
