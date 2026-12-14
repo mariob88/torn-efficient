@@ -4,12 +4,7 @@ description: 'Visión general de la arquitectura: capas, flujo de datos e invari
 sidebar:
   label: 'Visión general'
   order: 0
-enUpdated: '2026-12-14'
 ---
-
-import TranslationNotice from '../../../../components/TranslationNotice.astro';
-
-<TranslationNotice enUpdated="2026-12-14" />
 
 torn-efficient es una app Android de módulo único construida sobre un modelo por capas **offline-first**: la UI lee desde una caché local de Room y renderiza al instante, mientras que la red solo rellena esa caché en segundo plano. No hay ningún WebView en el bucle central — cada pantalla es Compose nativo.
 
@@ -52,7 +47,7 @@ flowchart TD
 | **Core — di** | `core/di` | Cableado manual de todos los servicios en un solo lugar (`ServiceContainer`). |
 | **Plataforma** | Room, Ktor, WorkManager, AlarmManager, app de reloj del sistema | Persistencia, red, refresco en segundo plano, temporizadores (temporizadores de la app de reloj, respaldo de alarma exacta). |
 
-La dirección de dependencias estrictamente descendente: `ui` → `feature` → `core` → librerías de plataforma. Nada por debajo de la capa feature importa Compose ni tipos de UI de Android, y eso es lo que mantiene las reglas de juego y la capa API testeables en JVM.
+La dirección de dependencias estrictamente descendente: `ui` → `feature` → `core` → librerías de plataforma. Nada por debajo de la capa feature importa Compose ni tipos de UI de Android, y eso es lo que mantiene las reglas de juego y la capa API testeables en JVM. Una excepción deliberada: los emisores de notificaciones (`core/notif`, `core/timer`) importan la constante de texto `GAME_TARGET_EXTRA` desde `ui/browser/GameTarget.kt` para que los enlaces profundos de notificación y el navegador interno compartan una única fuente de claves — es un `const val`, no un tipo de UI, así que el invariante de testabilidad en JVM no se ve afectado. Ver [Referencia → Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/).
 
 ## Invariantes clave
 
