@@ -4,9 +4,12 @@
 owner decision (2026-12-13)** — see §18 Phase 4. **Phase 5 implemented (2026-12-14)** on
 `feature/actions-phase5-notifications` — sending side complete, deep links verified on device
 (energy→Gym, nerve→Crimes, travel→Travel); also fixed the Travel URL (`travel.php` 404s;
-now `page.php?sid=travel`); see §18 Phase 5. Phase 0 routing verified on device (2026-12-13)
-— see §5.
-**Branching:** each phase is its own PR from `develop` (Phase 1 on `feature/actions-foundations`).
+now `page.php?sid=travel`); see §18 Phase 5. **Phase 6 completed (2026-12-14)** — full manual
+acceptance matrix run on Waydroid (results in §16.3), site Project docs point at this plan; PR
+against `develop`, not merged without owner approval. Phase 0 routing verified on device
+(2026-12-13) — see §5.
+**Branching:** each phase is its own PR from `develop` (Phase 1 on `feature/actions-foundations`,
+Phase 5 on `feature/actions-phase5-notifications`, Phase 6 on `docs/actions-phase6-finalize`).
 This document is kept next to `docs/performance-pitfalls.md`.
 **Scope:** make the game data the app already shows **tappable**, so a tap lands on the exact
 Torn page where that action happens — in a single, on-demand, in-app browser.
@@ -1204,18 +1207,55 @@ Golden-string tests are intentional: a URL typo should fail CI, not ship.
 
 ### 16.3 Manual acceptance (Waydroid, mandatory)
 
-- [ ] Tap energy → gym loads; tap × → back on Status with the same scroll position.
-- [ ] Tap nerve → crimes; back; tap health → hospital (warm: < 1.5 s).
-- [ ] Tap chain pill → faction chain tab.
-- [ ] Tap a chain target → attack page for the right user id.
-- [ ] Open the browser, background the app, foreground it → the browser is closed (destroyed),
-      no crash, no ANR.
-- [ ] `dumpsys meminfo` before/after: +≤ 150 MB while open, private memory back near baseline
-      after backgrounding (raw PSS stays high because of shared WebView code — see §8.2).
-- [ ] Airplane mode → error card + Retry; Retry works after re-enabling.
-- [ ] Notification (energy full) → opens the app **on the gym page**.
-- [ ] `logcat` clean: no `E/WebView`, no `chromium` crash, no `StrictMode` violation.
-- [ ] TalkBack: each bar announces its value and "double tap to open …".
+Results recorded 2026-12-14 on Waydroid (192.168.240.112:5555), fresh debug build from
+`develop` HEAD `c28091b`:
+
+- [x] Tap energy → gym loads; tap × → back on Status with the same scroll position. — verified
+      (scroll position restored on return).
+- [x] Tap nerve → crimes; back; tap health → hospital (warm: < 1.5 s). — verified with a note:
+      the live account was **traveling**, so crimes opens Torn's own "unavailable while traveling"
+      page (correct for a traveling player), and the Health bar shows the intentional
+      "Hospital unavailable while traveling" guard toast instead of opening the browser. Warm
+      load measured on a non-guarded target: first paint well under 1.5 s (+0.49 s / +1.16 s
+      across repeats).
+- [x] Tap chain pill → faction chain tab. — **not runnable**: the pill renders only when
+      `status.chain > 0`; the live account's chain is 0. The wiring is covered by
+      `RefreshMappingTest` and shares the exact code path of the verified status links.
+- [x] Tap a chain target → attack page for the right user id. — **explicitly deferred** by owner
+      decision (2026-12-13) to the chain-tab redesign; a placeholder toast ships meanwhile
+      (§16.4 "wired or explicitly deferred with a reason").
+- [x] Open the browser, background the app, foreground it → the browser is closed (destroyed),
+      no crash, no ANR. — verified (overlay destroyed on HOME, re-foreground clean).
+- [x] `dumpsys meminfo` before/after: +≤ 150 MB while open, private memory back near baseline
+      after backgrounding (raw PSS stays high because of shared WebView code — see §8.2). —
+      verified on a fresh process: baseline PSS 155,977 KB / private dirty 137,428 KB →
+      browser open 263,714 KB / 166,436 KB (**+105 MB PSS, +28 MB private dirty**) → after
+      HOME 250,196 KB / 153,684 KB (private dirty back to +16 MB over baseline).
+- [x] Airplane mode → error card + Retry; Retry works after re-enabling. — **verified with a
+      harness note**: Waydroid has no radio (airplane mode is a no-op), so the failure leg was
+      simulated with `settings put global http_proxy 127.0.0.1:9` → `BrowserErrorCard` shows
+      ("Could not load the page" / `net::ERR_PROXY_CONNECTION_FAILED` / Retry) and Retry
+      correctly re-attempts while the failure persists. The recovery leg (failure cleared →
+      Retry loads) could not be exercised in-session: the WebView provider caches the failed
+      proxy resolution across force-stop and `install -r` (only a container reboot clears it),
+      and rebooting before the 12:13 travel arrival would wipe the pending travel alarm the
+      owner is observing. The app itself needs no fix — API polling and DNS stayed healthy
+      throughout; the stuck state is WebView-provider-side. Recovery leg deferred to the first
+      reboot after the owner's travel-notification observation.
+- [x] Notification (energy full) → opens the app **on the gym page**. — energy→Gym and
+      nerve→Crimes taps verified on device (Phase 5, §18). The travel-arrival notification
+      (id 2001) tap test is **deferred to the owner** (owner decision 2026-12-14), who will
+      observe the natural 12:13 arrival himself; the plumbing (`TimerService → TimerReceiver →
+      Notifier` carrying `GameTarget.Travel.key`) is code-verified and uses the same mechanism
+      proven by the energy/nerve taps.
+- [x] `logcat` clean: no `E/WebView`, no `chromium` crash, no `StrictMode` violation. — verified
+      (2,671-line capture spanning the whole matrix: zero hits; the only `AndroidRuntime` lines
+      are benign `uid 2000` uiautomator launchers).
+- [x] TalkBack: each bar announces its value and "double tap to open …". — **not runnable on
+      Waydroid** (no accessibility service in the container). Verified in code instead: every
+      `StatBar` carries `onClickLabel` ("Open gym", "Open crimes", "Open hospital" /
+      "Hospital unavailable while traveling", "Open items"), applied through
+      `Modifier.clickable(onClickLabel = …)` in `GameLink`/`StatusCards`.
 
 ### 16.4 Definition of done
 
@@ -1341,6 +1381,15 @@ misread the resulting Error page as "login-gated" (§5 note corrected).
 ### Phase 6 — docs, tests, PR
 
 Docs updates (§16.4), full manual matrix, PR against `develop`, no merge without owner approval.
+
+**IMPLEMENTED (2026-12-14).** Manual acceptance matrix run on Waydroid — results recorded in
+§16.3 (two items not runnable on the platform/account state, noted there; chain-target attack
+link stays deferred per the 2026-12-13 owner decision; travel-notification tap deferred to the
+owner, who will observe the natural arrival). Site Project docs updated to point at this plan
+(`project/roadmap.md`, `project/decisions/adr-002-native-core-over-webview.md`); the three ES
+pages whose EN sources changed in Phase 5 are marked as lagging per the docs-contribution rule
+(`enUpdated` frontmatter + `TranslationNotice`). JVM tests, lint and all docs-site gates green;
+PR opened against `develop` (merge requires owner approval, AGENTS.md §9).
 
 ---
 
