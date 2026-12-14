@@ -10,17 +10,23 @@ run arbitrary code or change the repository unnoticed.
 SHA-256:
 
 ```properties
-distributionUrl=https\://services.gradle.org/distributions/gradle-9.8.1-bin.zip
-distributionSha256Sum=dce76f55f8e251a3a1f130eb120f30b3d271de2b76c9b0729d316b5a1b6dc01f
+distributionUrl=https\://services.gradle.org/distributions/gradle-9.9.4-bin.zip
+distributionSha256Sum=b2e9488498a2495d12f499d55c9a16fc48b1961ef051d384e13276e333de9f9b
 ```
 
 The checksum comes from the official
-`https://services.gradle.org/distributions/gradle-9.8.1-bin.zip.sha256`.
+`https://services.gradle.org/distributions/gradle-9.9.4-bin.zip.sha256`.
 CI runs `gradle/actions/wrapper-validation` before any Gradle command, which
 verifies the committed `gradle-wrapper.jar` against the published checksums.
 
 When upgrading Gradle, update both the `distributionUrl` and the checksum, and
-run `./gradlew wrapper --gradle-version <version>` so the jar matches.
+run `./gradlew wrapper --gradle-version <version>` so the jar matches. A version
+bump can also pull new **build-classpath** artifacts (Gradle embeds its own
+Kotlin for the Kotlin DSL), which `gradle/verification-metadata.xml` must know
+about: if the build fails with `Dependency verification failed for configuration
+'classpath'`, regenerate the metadata with
+`./gradlew --write-verification-metadata sha256 help`, sanity-check the added
+SHA-256 values, and commit the new entries with the upgrade.
 
 ## GitHub Actions are pinned to commit SHAs
 
