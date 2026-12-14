@@ -47,7 +47,7 @@ flowchart TD
 | **Core — di** | `core/di` | Manual wiring of every service in one place (`ServiceContainer`). |
 | **Platform** | Room, Ktor, WorkManager, AlarmManager, system clock app | Persistence, networking, background refresh, timers (clock-app timers, exact-alarm fallback). |
 
-The dependency direction is strictly downward: `ui` → `feature` → `core` → platform libraries. Nothing below the feature layer imports Compose or Android UI types, which is what keeps the game rules and API layer testable on the JVM.
+The dependency direction is strictly downward: `ui` → `feature` → `core` → platform libraries. Nothing below the feature layer imports Compose or Android UI types, which is what keeps the game rules and API layer testable on the JVM. One deliberate exception: the notification senders (`core/notif`, `core/timer`) import the `GAME_TARGET_EXTRA` string constant from `ui/browser/GameTarget.kt` so notification deep links and the in-app browser share a single key source — it is a `const val`, not a UI type, so the JVM-testability invariant is unaffected. See [Reference → Notifications & background work](/torn-efficient/reference/notifications-background-work/).
 
 ## Key invariants
 

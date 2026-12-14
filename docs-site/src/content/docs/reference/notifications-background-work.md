@@ -1,6 +1,6 @@
 ---
 title: 'Notifications & background work'
-description: 'The WorkManager refresh cadence, the two notification channels, transition-only alerts, and how double-tap timers become system clock timers (with exact alarms as the fallback).'
+description: 'The WorkManager refresh cadence, the two notification channels, transition-only alerts, the notification deep-link contract, and how double-tap timers become system clock timers (with exact alarms as the fallback).'
 sidebar:
   label: 'Notifications & background work'
   order: 3
@@ -23,17 +23,31 @@ This cadence is a ratified decision: see [ADR-004 · Fixed refresh cadence](/tor
 
 Notifications fire on **transitions**, not on every refresh — the last-seen state is kept in the `torn_notif` prefs file:
 
-| Alert | Prefs key | Notification id | Fires when |
-|-------|-----------|-----------------|------------|
-| Energy full | `energy_full` | 1001 | The energy bar goes from not-full to full. |
-| Nerve full | `nerve_full` | 1002 | The nerve bar goes from not-full to full. |
-| Travel started/arrived | `travel_last` | 2001 | The travel state changes (last timestamp recorded). |
+| Alert | Prefs key | Notification id | Fires when | Tap opens |
+|-------|-----------|-----------------|------------|-----------|
+| Energy full | `energy_full` | 1001 | The energy bar goes from not-full to full. | Gym |
+| Nerve full | `nerve_full` | 1002 | The nerve bar goes from not-full to full. | Crimes |
+| Travel started/arrived | `travel_last` | 2001 | The travel state changes (last timestamp recorded). | Travel |
 
 Two channels only, created once at startup (`NotificationChannels.kt`): `status` (amber, `IMPORTANCE_DEFAULT`) and `travel` (crimson, `IMPORTANCE_HIGH`). Colors match the app palette so the two are distinguishable at a glance.
 
 ### Lock-screen privacy (SEC-08)
 
 Every notification is built by the shared `Notifier.builder()` with **private visibility** plus a generic public version: on a non-secure lock screen the user sees only "Torn alert — Unlock to view", never energy values or travel destinations. Both versions open `MainActivity`.
+
+## Notification deep links (target-key contract)
+
+The three game-state alerts are deep links: tapping one opens `MainActivity` directly on the matching Torn page in the [in-app browser](/torn-efficient/user-guide/at-a-glance-cards/). The contract has one source of truth on each side:
+
+| Side | Owner | Contract |
+|------|-------|----------|
+| Sending | `core/notif/Notifier.kt`, `core/timer/TimerReceiver.kt` | The notification's `PendingIntent` carries the target as the `GAME_TARGET_EXTRA` string extra (`com.torn.efficient.extra.GAME_TARGET`). |
+| Receiving | `MainActivity` (`launchMode="singleTop"`) | `handleIntent`/`onNewIntent` read the extra, `GameTarget.fromKey` maps it, and the browser host opens the target. |
+
+- **Keys are single-sourced.** The senders import `GAME_TARGET_EXTRA` and the `GameTarget.key` values (`gym`, `crimes`, `travel`) directly from `ui/browser/GameTarget.kt` — a deliberate, string-only exception to the downward dependency rule (see [Architecture → Overview](/torn-efficient/architecture/overview/)), so key drift between sender and receiver is impossible.
+- **`fromKey` is total.** A missing, unknown, or stale key (e.g. a notification posted by an older app version whose extra outlives the upgrade) maps to no target: the app opens on its normal screen. A stale extra can never crash the app.
+- **Request codes stay the notification id** (1001/1002/2001) with `FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT`, so re-posting the same alert replaces it instead of stacking.
+- **Timer reminders pass no key yet** — they are not in the link inventory, so they open the app on its normal screen. The plumbing (`TimerReceiver.EXTRA_TARGET` → `Notifier.builder`) already accepts a key for when one is wanted.
 
 ## Timers (`core/timer/TimerService.kt`)
 
@@ -58,4 +72,5 @@ For time-critical countdowns the user has explicitly armed (double-tapping a bar
 **Related**
 - [Architecture → Threading](/torn-efficient/architecture/threading/)
 - [Reference → Data & storage](/torn-efficient/reference/data-storage/)
+- [User guide → Notifications](/torn-efficient/user-guide/notifications/)
 - [ADR-004 · Fixed refresh cadence](/torn-efficient/project/decisions/adr-004-fixed-refresh-cadence/)

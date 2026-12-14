@@ -29,6 +29,7 @@ class TimerReceiver : BroadcastReceiver() {
         if (!Notifier.hasPermission(context)) return
 
         val channel = intent.getStringExtra(EXTRA_CHANNEL) ?: NotificationChannels.STATUS
+        val targetKey = intent.getStringExtra(EXTRA_TARGET)
 
         val builder = Notifier.builder(
             context = context,
@@ -36,6 +37,7 @@ class TimerReceiver : BroadcastReceiver() {
             id = id,
             title = label,
             text = "Tap to open torn-efficient.",
+            targetKey = targetKey,
         ).setPriority(NotificationCompat.PRIORITY_HIGH)
 
         try {
@@ -50,5 +52,6 @@ class TimerReceiver : BroadcastReceiver() {
         const val EXTRA_LABEL = "com.torn.efficient.timer.label"
         const val EXTRA_AT = "com.torn.efficient.timer.at"
         const val EXTRA_CHANNEL = "com.torn.efficient.timer.channel"
+        const val EXTRA_TARGET = "com.torn.efficient.timer.target"
     }
 }
