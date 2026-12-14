@@ -11,7 +11,7 @@ A release is a PR from `develop` to `main`, followed by an annotated tag on `mai
 ## Steps
 
 1. **Open the release PR** — `develop` → `main`. It must be reviewed and green; merge with **squash**.
-2. **Bump the version** if needed — `versionCode` / `versionName` in `app/build.gradle.kts` (currently `4` / `"0.2.2"`). The bump belongs in this PR, not after the tag.
+2. **Bump the version** if needed — `versionCode` / `versionName` in `app/build.gradle.kts` (currently `5` / `"0.3.0"`). The bump belongs in this PR, not after the tag.
 3. **Tag the release commit on `main`:**
    ```bash
    git checkout main && git pull origin main
@@ -29,6 +29,8 @@ A release is a PR from `develop` to `main`, followed by an annotated tag on `mai
 ## What the Release workflow does
 
 On any `v*` tag (or manual dispatch), the `signed-release` job:
+
+0. Waits for the `release` environment's required reviewers, if that environment is configured with them (Settings → Environments → `release`). Without the environment gate, a tag-triggered run builds immediately; the workflow alone does not enforce approval.
 
 1. Decodes the release keystore from the `RELEASE_KEYSTORE_BASE64` secret — **fails if the secret is unset** (a release can never be silently unsigned).
 2. Builds with `./gradlew assembleRelease`, signing env vars from secrets (`TORN_RELEASE_STORE_FILE`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`).

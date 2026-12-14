@@ -51,6 +51,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.ui.browser.GameTarget
+import com.torn.efficient.ui.browser.LocalGameLinks
 
 @Composable
 fun SessionScreen(
@@ -178,8 +180,7 @@ fun SessionScreen(
 }
 
 @Composable
-private fun Header(hasKey: Boolean) {
-    Row(
+private fun Header(hasKey: Boolean) {    Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -254,6 +255,7 @@ private fun KeyContent(
     onValidate: () -> Unit,
     onRemove: () -> Unit,
 ) {
+    val links = LocalGameLinks.current
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         // Masked key in a subtle inset surface, fixed-length bullet mask.
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -288,6 +290,13 @@ private fun KeyContent(
             onClick = onValidate,
             modifier = Modifier.fillMaxWidth(),
         )
+
+        TextButton(
+            onClick = { links.open(GameTarget.ApiKeyPage) },
+            modifier = Modifier.align(Alignment.CenterHorizontally),
+        ) {
+            Text("Manage on Torn")
+        }
 
         TextButton(
             onClick = onRemove,

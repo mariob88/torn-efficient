@@ -23,3 +23,5 @@ v0 is approach **A**: a native Kotlin client that talks only to `api.torn.com` a
 ## References
 
 `core/api/TornApiV2.kt`, `feature/status/StatusScreen.kt`, Performance rules, Roadmap & scope.
+
+The phase-by-phase implementation plan for the v1 on-demand browser (including the verified URL registry and the acceptance matrix) is kept in the repo at [`docs/actions-implementation.md`](https://github.com/mariob88/torn-efficient/blob/develop/docs/actions-implementation.md).

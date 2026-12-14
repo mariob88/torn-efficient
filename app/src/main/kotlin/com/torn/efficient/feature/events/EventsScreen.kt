@@ -60,6 +60,7 @@ import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.ForumCategory
 import com.torn.efficient.core.model.ForumThread
 import com.torn.efficient.core.model.TornEvent
+import com.torn.efficient.ui.browser.LocalGameLinks
 import com.torn.efficient.ui.components.EmptyState
 import com.torn.efficient.ui.rememberMinuteClock
 import kotlinx.coroutines.launch
@@ -731,6 +732,7 @@ private fun ForumSection(
                         thread = thread,
                         nowMs = nowMs,
                         onClick = { onThreadClick(thread.id) },
+                        links = LocalGameLinks.current,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

@@ -13,6 +13,13 @@ build/
 *.aab
 *.keystore
 *.jks
+# Credential formats matched by the CI secret scan (.github/workflows/ci.yml)
+*.p12
+*.pfx
+*.pem
+*.key
+*.p8
+*.mobileprovision
 
 # SEC-05: release signing credentials (keystore path + passwords)
 keystore.properties

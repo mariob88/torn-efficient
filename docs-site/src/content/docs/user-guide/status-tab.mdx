@@ -11,7 +11,7 @@ import Screenshot from '../../../components/Screenshot.astro';
 import statusVitals from '../../../assets/screenshots/status-vitals.webp';
 import statusBattleStats from '../../../assets/screenshots/status-battle-stats.webp';
 
-The **Status** tab is the home screen (bottom-left icon). It shows your character at a glance and is where you pull to refresh. Everything on this page is read-only — the only interactive controls are the refresh button, the at-a-glance card deck, and (once game links ship) tapping vitals.
+The **Status** tab is the home screen (bottom-left icon). It shows your character at a glance and is where you pull to refresh. Everything on this page is read-only — the only interactive controls are the refresh button, the at-a-glance card deck, and tapping the vitals bars (each opens its matching Torn page).
 
 <Screenshot src={statusVitals} alt="Status tab showing the character header, faction tag, TC balance, and Energy / Nerve / Health / Happy vitals bars" caption="The Status tab: character header on top, vitals below." />
 
@@ -38,7 +38,7 @@ Four bars show your primary resources, each with its current value over max and 
 | **Health** | green | Current / max life. Drops when you are in hospital or bleeding out. |
 | **Happy** | pink | Your happiness level (0–10,000). |
 
-> Once the game-links feature ships, tapping a vitals bar opens the matching Torn page (energy → gym, nerve → crimes, health → hospital, and so on). Until then the bars are display-only.
+> Tapping a vitals bar opens the matching Torn page: energy → gym, nerve → crimes, health → hospital, happy → items. The health bar is the one exception while you are travelling — the hospital page is not reachable from Torn while you are abroad, so tapping it shows a toast instead.
 
 Double-tapping a bar arms a timer for the moment it becomes full. On phones with a Clock app the timer lives there (Clock → Timer) and rings on its own; on devices without one the app notifies you at the deadline — see [Notifications](/torn-efficient/user-guide/notifications/).
 

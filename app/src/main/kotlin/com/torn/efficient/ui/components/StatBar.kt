@@ -14,10 +14,21 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowRight
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -27,12 +38,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.torn.efficient.ui.Formatting
 import kotlin.math.PI
 import kotlin.math.sin
@@ -47,6 +58,10 @@ import kotlin.math.sin
  *
  * [onDoubleTap], when set, fires on a double tap anywhere on the bar (used to
  * arm a phone timer for the fill moment); a single tap is ignored.
+ *
+ * [onClick], when set, makes the whole bar a link to the in-app browser and
+ * adds a chevron at the end of the label row (plan §4.7). It coexists with
+ * [onDoubleTap] — they are on separate pointer inputs so neither blocks the other.
  */
 @Composable
 fun StatBar(
@@ -57,6 +72,8 @@ fun StatBar(
     modifier: Modifier = Modifier,
     fillAt: Long? = null,
     nowMs: Long = 0L,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String = "",
     onDoubleTap: (() -> Unit)? = null,
 ) {
     val ratio = if (max <= 0) 0f else (value.toFloat() / max).coerceIn(0f, 1f)
@@ -65,17 +82,35 @@ fun StatBar(
     // pointerInput(Unit) captures the lambda on first composition, so read the
     // latest handler through a remembered state to survive recompositions.
     val onDoubleTapState = rememberUpdatedState(onDoubleTap)
+    val onClickState = rememberUpdatedState(onClick)
     val barModifier = modifier.fillMaxWidth().let { base ->
-        if (onDoubleTap != null) {
-            base.pointerInput(Unit) { detectTapGestures(onDoubleTap = { _ -> onDoubleTapState.value?.invoke() }) }
-        } else {
-            base
+        var m = base
+        if (onClick != null || onDoubleTap != null) {
+            m = m
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+                .background(Color.Transparent)
+                .pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { onClickState.value?.invoke() },
+                        onDoubleTap = { onDoubleTapState.value?.invoke() },
+                    )
+                }
         }
+        m
     }
 
     Column(modifier = barModifier) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(label, style = MaterialTheme.typography.titleMedium)
+            if (onClick != null) {
+                Spacer(Modifier.width(8.dp))
+                Icon(
+                    imageVector = Icons.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.60f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
             Spacer(Modifier.weight(1f))
             Text(
                 "${Formatting.number(value)} / ${Formatting.number(max)}",

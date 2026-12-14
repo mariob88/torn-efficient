@@ -1,10 +1,10 @@
 ---
 title: 'Notifications'
-description: 'Local notifications for energy/nerve full and travel arrival — what fires, how it is gated, and lock-screen privacy.'
+description: 'Local notifications for energy/nerve full and travel arrival — what fires, where a tap takes you, how it is gated, and lock-screen privacy.'
 sidebar:
   label: 'Notifications'
   order: 5
-enUpdated: '2026-12-12'
+enUpdated: '2026-12-14'
 ---
 
 import Screenshot from '../../../components/Screenshot.astro';
@@ -29,6 +29,18 @@ Two notification channels are created at app start, each with its own colour so 
 - **Nerve full** (Status) — *"Your nerve is full (N/M)."*
 - **Arrived in `destination`** (Travel) — *"You have landed."* with a big-text body. Tapping any alert opens the app.
 
+## Where a tap takes you
+
+The three game-state alerts are **deep links**: each notification carries a stable target key, and tapping it opens the app straight on the matching Torn page in the in-app browser.
+
+| Alert | Opens |
+|-------|-------|
+| Energy full | Gym |
+| Nerve full | Crimes |
+| Arrived in `destination` | Travel |
+
+The key travels inside the notification's `PendingIntent`, so it survives process death and app restarts. An unknown or stale key (for example a notification posted by an older app version) is ignored and the app opens on its normal screen — a stale extra can never crash the app. Timer reminders armed in the system clock are not part of this inventory yet: they open the app on its normal screen.
+
 ## How it is gated
 
 Alerts fire only on a **transition**, not on each refresh, so you are not spammed:
@@ -51,3 +63,4 @@ On Android 13+ the app asks for the **Notifications** permission; until you gran
 **Related**
 - [Status tab](/torn-efficient/user-guide/status-tab/)
 - [At-a-glance cards](/torn-efficient/user-guide/at-a-glance-cards/#travel)
+- [Notifications & background work](/torn-efficient/reference/notifications-background-work/)

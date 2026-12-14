@@ -8,6 +8,7 @@ import android.os.Build
 import android.provider.AlarmClock
 import android.provider.Settings
 import com.torn.efficient.core.notif.NotificationChannels
+import com.torn.efficient.ui.browser.GAME_TARGET_EXTRA
 
 /**
  * One-shot phone timers for game-state deadlines: double-tapping a bar, the
@@ -37,13 +38,17 @@ class TimerService(private val context: Context) {
      * (deadline already in the past, or exact alarms not allowed).
      *
      * [channel] is the notification channel the alarm posts to (travel
-     * arrivals use the TRAVEL channel, everything else STATUS).
+     * arrivals use the TRAVEL channel, everything else STATUS). [targetKey],
+     * when supplied, deep-links the fired notification to the matching game
+     * page (plan §11); no caller supplies one yet — the §9 link inventory
+     * covers only the three automatic transition alerts.
      */
     fun schedule(
         label: String,
         atEpochSeconds: Long,
         channel: String = NotificationChannels.STATUS,
         nowMs: Long = System.currentTimeMillis(),
+        targetKey: String? = null,
     ): String? {
         val atMs = atEpochSeconds * 1000L
         if (atMs <= nowMs) return null
@@ -62,6 +67,7 @@ class TimerService(private val context: Context) {
             putExtra(TimerReceiver.EXTRA_LABEL, label)
             putExtra(TimerReceiver.EXTRA_AT, atMs)
             putExtra(TimerReceiver.EXTRA_CHANNEL, channel)
+            if (targetKey != null) putExtra(TimerReceiver.EXTRA_TARGET, targetKey)
         }
         val pending = PendingIntent.getBroadcast(
             context,
@@ -75,7 +81,7 @@ class TimerService(private val context: Context) {
         // on Android 12+ (checked above via exactAlarmsAllowed()); doze-friendly
         // — no polling, no background loops (docs/performance-pitfalls.md #2).
         alarmManager.setAlarmClock(
-            AlarmManager.AlarmClockInfo(atMs, buildShowIntent(id)),
+            AlarmManager.AlarmClockInfo(atMs, buildShowIntent(id, targetKey)),
             pending,
         )
         prefs.edit().putStringSet(KEY_LABELS, armedLabels() + label).apply()
@@ -193,9 +199,10 @@ class TimerService(private val context: Context) {
         }
     }
 
-    private fun buildShowIntent(id: Int): PendingIntent {
+    private fun buildShowIntent(id: Int, targetKey: String? = null): PendingIntent {
         val openApp = Intent(context, com.torn.efficient.MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            if (targetKey != null) putExtra(GAME_TARGET_EXTRA, targetKey)
         }
         return PendingIntent.getActivity(
             context,

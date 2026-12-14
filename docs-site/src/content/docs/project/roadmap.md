@@ -26,6 +26,8 @@ sidebar:
 
 *Design draft: the Actions & on-demand browser page ships together with the actions feature (v1) — see [Decisions (ADR)](/torn-efficient/project/decisions/) for what is already ratified.*
 
+*Implementation plan: the phase-by-phase plan (and live status of what is implemented) is kept in the repo at [`docs/actions-implementation.md`](https://github.com/mariob88/torn-efficient/blob/develop/docs/actions-implementation.md) — §5 holds the verified `GameTarget` → Torn URL table.*
+
 ### 🔮 Later — Userscript runtime
 - Sandboxed JS execution for user scripts
 - Triggered by Torn page events

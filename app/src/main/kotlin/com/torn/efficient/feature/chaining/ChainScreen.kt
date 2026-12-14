@@ -1,5 +1,7 @@
 package com.torn.efficient.feature.chaining
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -28,18 +30,25 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.data.db.ChainTargetEntity
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.ui.browser.GameLinkHandler
+import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.components.EmptyState
 import com.torn.efficient.ui.components.SectionCard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun ChainScreen(
     container: ServiceContainer,
     modifier: Modifier = Modifier,
+    links: GameLinkHandler,
 ) {
     val vm: ChainViewModel = viewModel { ChainViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -52,19 +61,25 @@ fun ChainScreen(
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        SectionCard(title = "Current position") {
-            Text("x${state.currentPosition}", style = MaterialTheme.typography.headlineSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Button(onClick = { vm.advance() }, enabled = state.targets.isNotEmpty()) {
-                    Text("Advance")
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = "Open faction chain", onClick = { links.open(GameTarget.FactionChain) }),
+        ) {
+            SectionCard(title = "Current position") {
+                Text("x${state.currentPosition}", style = MaterialTheme.typography.headlineSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(onClick = { vm.advance() }, enabled = state.targets.isNotEmpty()) {
+                        Text("Advance")
+                    }
+                    OutlinedButton(onClick = { vm.reset() }) { Text("Reset") }
                 }
-                OutlinedButton(onClick = { vm.reset() }) { Text("Reset") }
+                Text(
+                    "Advance when you finish a target; the counter tracks how far along you are.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Text(
-                "Advance when you finish a target; the counter tracks how far along you are.",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         }
 
         if (state.targets.isEmpty()) {
@@ -84,6 +99,8 @@ fun ChainScreen(
                         active = target.id == state.activeId,
                         onActivate = { vm.setActive(target.id) },
                         onDelete = { vm.deleteTarget(target.id) },
+                        links = links,
+                        container = container,
                     )
                 }
             }
@@ -121,10 +138,41 @@ private fun TargetRow(
     active: Boolean,
     onActivate: () -> Unit,
     onDelete: () -> Unit,
+    links: GameLinkHandler,
+    container: ServiceContainer,
 ) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    var searching by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Row(
-            Modifier.padding(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+                .clickable(
+                    onClickLabel = "Search and attack ${target.name}",
+                    onClick = {
+                        if (searching) return@clickable
+                        searching = true
+                        container.scope().launch {
+                            try {
+                                // TODO: Implement user search via API
+                                // For now, just show a toast that this requires API integration.
+                                // The scope runs off the main thread, so hop back before toasting.
+                                withContext(Dispatchers.Main) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "Search for '${target.name}' not yet implemented",
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            } finally {
+                                searching = false
+                            }
+                        }
+                    }
+                ),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {

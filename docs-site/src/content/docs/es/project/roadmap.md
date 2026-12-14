@@ -26,6 +26,8 @@ sidebar:
 
 *Borrador de diseño: la página de Acciones y navegador bajo demanda se publica junto con la funcionalidad de acciones (v1) — ver [Decisiones (ADR)](/torn-efficient/es/project/decisions/) para lo que ya está ratificado.*
 
+*Plan de implementación: el plan por fases (y el estado en vivo de lo que está implementado) se mantiene en el repo en [`docs/actions-implementation.md`](https://github.com/mariob88/torn-efficient/blob/develop/docs/actions-implementation.md) — §5 contiene la tabla verificada `GameTarget` → URL de Torn.*
+
 ### 🔮 Después — Runtime de userscripts
 - Ejecución JS sandboxed para scripts de usuario
 - Disparado por eventos de páginas de Torn

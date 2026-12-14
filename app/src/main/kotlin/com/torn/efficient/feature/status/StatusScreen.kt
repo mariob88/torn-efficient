@@ -16,9 +16,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Refresh
@@ -58,9 +60,13 @@ import com.torn.efficient.feature.status.StatusUiState.Loading
 import com.torn.efficient.feature.status.StatusUiState.NotSignedIn
 import com.torn.efficient.feature.status.StatusUiState.Ready
 import com.torn.efficient.ui.Formatting
+import com.torn.efficient.ui.browser.GameLinkHandler
+import com.torn.efficient.ui.browser.GameTarget
+import com.torn.efficient.ui.browser.LocalGameLinks
 import com.torn.efficient.ui.components.EmptyState
 import com.torn.efficient.ui.components.SectionHeader
 import com.torn.efficient.ui.components.StatBar
+import com.torn.efficient.ui.components.gameLink
 import com.torn.efficient.ui.rememberClock
 import com.torn.efficient.ui.theme.EnergyColor
 import com.torn.efficient.ui.theme.FactionColor
@@ -148,6 +154,9 @@ private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Un
     )
     val elapsedSeconds = ((now - status.lastUpdated) / 1000L).coerceAtLeast(0L)
 
+    // In-app browser link handler (CompositionLocal, plan §4.8).
+    val links = LocalGameLinks.current
+
     // Double-tap timers: schedule an exact alarm at a game-state deadline and
     // confirm with a toast. Centralised so the bars, travel card and cooldown
     // lines all share the same permission fallback and feedback.
@@ -180,6 +189,7 @@ private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Un
                     nowMs = now,
                     onRefresh = onRetry,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    links = links,
                 )
             }
 
@@ -188,6 +198,8 @@ private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Un
                     DetentionBanner(
                         detention = detention,
                         nowMs = now,
+                        scheduleTimer = scheduleTimer,
+                        links = links,
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }
@@ -202,6 +214,7 @@ private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Un
                     elapsedSeconds = elapsedSeconds,
                     nowMs = now,
                     scheduleTimer = scheduleTimer,
+                    links = links,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
             }
@@ -210,10 +223,9 @@ private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Un
                 SecondaryCards(
                     status = status,
                     nowMs = now,
-                    onFactionClick = {
-                        if (status.faction != null) factionWindowOpen = true
-                    },
+                    links = links,
                     scheduleTimer = scheduleTimer,
+                    onOpenWarMenu = { factionWindowOpen = true },
                 )
             }
 
@@ -223,6 +235,7 @@ private fun StatusBody(st: Ready, container: ServiceContainer, onRetry: () -> Un
                         stats = stats,
                         hof = status.hof,
                         modifier = Modifier.padding(horizontal = 16.dp),
+                        links = links,
                     )
                 }
             }
@@ -259,6 +272,7 @@ private fun StatusHeader(
     nowMs: Long,
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
+    links: GameLinkHandler,
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -324,16 +338,26 @@ private fun StatusHeader(
 
                 Spacer(Modifier.height(16.dp))
                 FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
-                    status.faction?.tag?.let { Pill(it, FactionColor) }
-                    if (status.chain > 0) Pill("Chain ×${status.chain}", EnergyColor)
-                    status.status?.let { Pill(it) }
+                    status.faction?.let { faction ->
+                        faction.tag?.let { tag ->
+                            Pill(tag, FactionColor, { links.open(GameTarget.FactionProfile(faction.id.toInt())) }, "Open faction")
+                        }
+                    }
+                    if (status.chain > 0) Pill("Chain ×${status.chain}", EnergyColor, { links.open(GameTarget.FactionChain) }, "Open faction chain")
+                    status.status?.let { Pill(it, MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.HospitalView) }, "Open hospital") }
                 }
 
                 Spacer(Modifier.height(14.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .gameLink({ links.open(GameTarget.Bank) }, "Open bank", minTouchTarget = 0.dp, shape = RoundedCornerShape(12.dp))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                ) {
                     Text(
                         Formatting.money(status.money),
                         style = MaterialTheme.typography.titleLarge,
@@ -351,17 +375,27 @@ private fun StatusHeader(
 }
 
 @Composable
-private fun Pill(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = color,
-        maxLines = 1,
+private fun Pill(
+    text: String,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    onClick: (() -> Unit)? = null,
+    onClickLabel: String = "",
+) {
+    val pillShape = RoundedCornerShape(50)
+    val backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+    Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.55f))
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-    )
+            .background(backgroundColor, pillShape)
+            .gameLink(onClick, onClickLabel, minTouchTarget = 0.dp, shape = pillShape),
+    ) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelSmall,
+            color = color,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
+        )
+    }
 }
 
 // --- vitals ---------------------------------------------------------------
@@ -372,6 +406,7 @@ private fun VitalsCard(
     elapsedSeconds: Long,
     nowMs: Long,
     scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit,
+    links: GameLinkHandler,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -419,6 +454,8 @@ private fun VitalsCard(
                 color = EnergyColor,
                 fillAt = energyFill,
                 nowMs = nowMs,
+                onClick = { links.open(GameTarget.Gym) },
+                onClickLabel = "Open gym",
                 onDoubleTap = {
                     armFillTimer(
                         "Energy",
@@ -436,6 +473,8 @@ private fun VitalsCard(
                 color = NerveColor,
                 fillAt = nerveFill,
                 nowMs = nowMs,
+                onClick = { links.open(GameTarget.Crimes) },
+                onClickLabel = "Open crimes",
                 onDoubleTap = {
                     armFillTimer(
                         "Nerve",
@@ -446,17 +485,27 @@ private fun VitalsCard(
                     )
                 },
             )
+            val isTraveling = status.travel?.arrived?.let { it * 1000L > nowMs } == true
+            val healthClick: (() -> Unit)? = if (isTraveling) {
+                { Toast.makeText(context, "Hospital unavailable while traveling", Toast.LENGTH_SHORT).show() }
+            } else {
+                { links.open(GameTarget.Hospital) }
+            }
             StatBar(
                 label = "Health",
                 value = status.health,
                 max = status.maxHealth,
                 color = HealthColor,
+                onClick = healthClick,
+                onClickLabel = if (isTraveling) "Hospital unavailable while traveling" else "Open hospital",
             )
             StatBar(
                 label = "Happy",
                 value = status.happy,
                 max = status.maxHappy,
                 color = HappyColor,
+                onClick = { links.open(GameTarget.Items) },
+                onClickLabel = "Open items",
             )
         }
     }
@@ -468,17 +517,55 @@ private fun VitalsCard(
 private fun DetentionBanner(
     detention: DetentionInfo,
     nowMs: Long,
+    scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit = { _, _, _ -> },
+    links: GameLinkHandler,
     modifier: Modifier = Modifier,
 ) {
+    val onDoubleTap = detention.releaseAt?.let { releaseAt ->
+        if (releaseAt * 1000L > nowMs) {
+            val label = if (detention.kind == DetentionKind.HOSPITAL) "Hospital release" else "Jail release"
+            {
+                scheduleTimer(label, releaseAt, TimerService.STATUS_CHANNEL)
+            }
+        } else {
+            null
+        }
+    }
+    val onSingleTap: (() -> Unit)? = when (detention.kind) {
+        DetentionKind.HOSPITAL -> { links.open(GameTarget.HospitalView) }
+        DetentionKind.JAIL -> { links.open(GameTarget.JailView) }
+        else -> null
+    } as (() -> Unit)?
+    val onSingleTapLabel = when (detention.kind) {
+        DetentionKind.HOSPITAL -> "Open hospital"
+        DetentionKind.JAIL -> "Open jail"
+        else -> ""
+    }
+
     Card(
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier
+            .fillMaxWidth()
+            .let { base ->
+                if (onSingleTap != null || onDoubleTap != null) {
+                    base.pointerInput(Unit) {
+                        detectTapGestures(
+                            onTap = { onSingleTap?.invoke() },
+                            onDoubleTap = { onDoubleTap?.invoke() },
+                        )
+                    }
+                } else {
+                    base
+                }
+            },
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f),
         ),
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .padding(16.dp)
+                .gameLink(onSingleTap, onSingleTapLabel),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(

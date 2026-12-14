@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.torn.efficient.core.model.UserStatus
+import com.torn.efficient.ui.browser.GameTarget
 
 /**
  * Computes local notifications from cached status — no extra API spend
@@ -37,7 +38,10 @@ class NotificationScheduler(private val context: Context) {
     private fun maybeEnergyFull(s: UserStatus) {
         val full = s.energy >= s.maxEnergy && s.maxEnergy > 0
         if (full && !prefs.getBoolean(KEY_ENERGY_FULL, false)) {
-            notify(NotificationChannels.STATUS, ID_ENERGY, "Energy full", "Your energy is full (${s.energy}/${s.maxEnergy}).")
+            notify(
+                NotificationChannels.STATUS, ID_ENERGY, "Energy full", "Your energy is full (${s.energy}/${s.maxEnergy}).",
+                targetKey = GameTarget.Gym.key,
+            )
         }
         prefs.edit().putBoolean(KEY_ENERGY_FULL, full).apply()
     }
@@ -45,7 +49,10 @@ class NotificationScheduler(private val context: Context) {
     private fun maybeNerveFull(s: UserStatus) {
         val full = s.nerve >= s.maxNerve && s.maxNerve > 0
         if (full && !prefs.getBoolean(KEY_NERVE_FULL, false)) {
-            notify(NotificationChannels.STATUS, ID_NERVE, "Nerve full", "Your nerve is full (${s.nerve}/${s.maxNerve}).")
+            notify(
+                NotificationChannels.STATUS, ID_NERVE, "Nerve full", "Your nerve is full (${s.nerve}/${s.maxNerve}).",
+                targetKey = GameTarget.Crimes.key,
+            )
         }
         prefs.edit().putBoolean(KEY_NERVE_FULL, full).apply()
     }
@@ -64,6 +71,7 @@ class NotificationScheduler(private val context: Context) {
                 title = "Arrived in $where",
                 text = "You have landed.",
                 bigText = "You have arrived in $where. Tap to open torn-efficient.",
+                targetKey = GameTarget.Travel.key,
             )
             prefs.edit().putLong(KEY_TRAVEL_LAST, arrived).apply()
         }
@@ -75,9 +83,10 @@ class NotificationScheduler(private val context: Context) {
         title: String,
         text: String,
         bigText: String? = null,
+        targetKey: String? = null,
     ) {
         if (!Notifier.hasPermission(context)) return
-        val builder = Notifier.builder(context, channel, id, title, text)
+        val builder = Notifier.builder(context, channel, id, title, text, targetKey)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
         if (bigText != null) {
             builder.setStyle(NotificationCompat.BigTextStyle().bigText(bigText))

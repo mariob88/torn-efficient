@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,6 +79,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -90,6 +92,8 @@ import com.torn.efficient.core.model.TravelInfo
 import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.core.timer.TimerService
 import androidx.compose.ui.tooling.preview.Preview
+import com.torn.efficient.ui.browser.GameLinkHandler
+import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.theme.TornEfficientTheme
 import com.torn.efficient.ui.rememberAnimationsEnabled
 import com.torn.efficient.ui.Formatting
@@ -131,8 +135,9 @@ private const val GlanceCardCount = 5
 fun SecondaryCards(
     status: UserStatus,
     nowMs: Long,
-    onFactionClick: () -> Unit,
+    links: GameLinkHandler,
     scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit = { _, _, _ -> },
+    onOpenWarMenu: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
@@ -282,7 +287,7 @@ fun SecondaryCards(
                             }
                         },
                 ) {
-                    GlanceCard(index, status, nowMs, active = page == index, onFactionClick, scheduleTimer)
+                    GlanceCard(index, status, nowMs, active = page == index, links, scheduleTimer, onOpenWarMenu)
                 }
             }
         }
@@ -295,25 +300,27 @@ private fun GlanceCard(
     status: UserStatus,
     nowMs: Long,
     active: Boolean,
-    onFactionClick: () -> Unit,
+    links: GameLinkHandler,
     scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit,
+    onOpenWarMenu: () -> Unit,
 ) {
     when (index) {
-        0 -> TravelCard(status, nowMs, active, scheduleTimer)
-        1 -> CooldownsCard(status, nowMs, active, scheduleTimer)
-        2 -> FactionCard(status, nowMs, active, onFactionClick)
-        3 -> BankCard(status, nowMs, active)
-        else -> JobCard(status.job, active)
+        0 -> TravelCard(status, nowMs, active, links, scheduleTimer)
+        1 -> CooldownsCard(status, nowMs, active, links, scheduleTimer)
+        2 -> FactionCard(status, nowMs, active, links, onOpenWarMenu)
+        3 -> BankCard(status, nowMs, active, links)
+        else -> JobCard(status.job, active, links)
     }
 }
 
 @Composable
-private fun JobCard(job: JobInfo?, active: Boolean) {
+private fun JobCard(job: JobInfo?, active: Boolean, links: GameLinkHandler) {
     StatusCard(
         title = "Job",
         icon = Icons.Filled.Build,
         tint = JobColor,
         backdrop = { JobBriefcaseBackdrop(active = active) },
+        onClick = { links.open(GameTarget.JobList) },
     ) {
         if (job?.name == null) {
             Text("No job", style = MaterialTheme.typography.headlineSmall)
@@ -355,6 +362,7 @@ private fun TravelCard(
     status: UserStatus,
     nowMs: Long,
     active: Boolean,
+    links: GameLinkHandler,
     scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit,
 ) {
     val travel = status.travel
@@ -367,6 +375,13 @@ private fun TravelCard(
         tint = TravelColor,
         backdrop = {
             TravelFlightBackdrop(travelling = travelling, active = active)
+        },
+        // In Torn the card is the travel agency; abroad it opens the current
+        // location's home page, whose shop is shown first.
+        onClick = if (travelling) {
+            { links.open(GameTarget.Home) }
+        } else {
+            { links.open(GameTarget.Travel) }
         },
         onDoubleTap = if (travelling) {
             {
@@ -438,22 +453,23 @@ private fun CooldownsCard(
     status: UserStatus,
     nowMs: Long,
     active: Boolean,
+    links: GameLinkHandler,
     scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit,
 ) {
     val rows = buildList {
         status.cooldowns?.drugUntil?.takeIf { it * 1000L > nowMs }?.let {
-            add(TimerRow("Drug", "Cooldown", it))
+            add(TimerRow("Drug", "Cooldown", it, GameTarget.Items))
         }
         status.education?.let { education ->
             val until = education.until?.takeIf { it * 1000L > nowMs } ?: return@let
             val name = education.courseName ?: education.courseId?.let { "Course #$it" } ?: "In progress"
-            add(TimerRow("Education", name, until))
+            add(TimerRow("Education", name, until, GameTarget.Education))
         }
         status.organizedCrime?.let { crime ->
             val until = crime.readyAt?.takeIf { it * 1000L > nowMs }
                 ?: crime.expiresAt?.takeIf { it * 1000L > nowMs }
                 ?: return@let
-            add(TimerRow("Organized crime", "${crime.name} · ${crime.status}", until))
+            add(TimerRow("Organized crime", "${crime.name} · ${crime.status}", until, GameTarget.FactionCrimes))
         }
     }
 
@@ -477,6 +493,7 @@ private fun CooldownsCard(
             TimerLine(
                 row = row,
                 nowMs = nowMs,
+                links = links,
                 onDoubleTap = {
                     scheduleTimer(
                         row.subtitle?.let { "${row.title} · $it" } ?: row.title,
@@ -494,16 +511,23 @@ private fun FactionCard(
     status: UserStatus,
     nowMs: Long,
     active: Boolean,
-    onClick: () -> Unit,
+    links: GameLinkHandler,
+    onOpenWarMenu: () -> Unit,
 ) {
     val faction = status.faction
+    // Single tap opens the in-app war window; double tap goes to the faction's
+    // profile page in the browser.
+    val factionClick: (() -> Unit)? = if (faction != null) { onOpenWarMenu } else null
+    val factionDoubleTap: (() -> Unit)? =
+        if (faction != null) { { links.open(GameTarget.FactionProfile(faction.id.toInt())) } } else null
     StatusCard(
         title = "Faction",
         icon = Icons.Filled.Person,
         tint = FactionColor,
         backdrop = { FactionFistBackdrop(active = active) },
         backdropFillsCard = true,
-        onClick = if (faction != null) onClick else null,
+        onClick = factionClick,
+        onDoubleTap = factionDoubleTap,
         trailing = if (faction != null) {
             {
                 Icon(
@@ -567,12 +591,13 @@ private fun FactionCard(
 }
 
 @Composable
-private fun BankCard(status: UserStatus, nowMs: Long, active: Boolean) {
+private fun BankCard(status: UserStatus, nowMs: Long, active: Boolean, links: GameLinkHandler) {
     StatusCard(
         title = "City bank",
         icon = Icons.Filled.Lock,
         tint = BankColor,
         backdrop = { BankGraphBackdrop(active = active) },
+        onClick = { links.open(GameTarget.Bank) },
     ) {
         val bank = status.bank
         if (bank == null) {
@@ -613,6 +638,7 @@ private fun StatusCard(
     /** Let the backdrop span the whole card instead of only the text block. */
     backdropFillsCard: Boolean = false,
     onClick: (() -> Unit)? = null,
+    onLongPress: (() -> Unit)? = null,
     onDoubleTap: (() -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
@@ -620,20 +646,25 @@ private fun StatusCard(
     // pointerInput(Unit) captures the lambda on first composition, so read the
     // latest handler through a remembered state to survive recompositions.
     val onDoubleTapState = rememberUpdatedState(onDoubleTap)
+    val onClickState = rememberUpdatedState(onClick)
+    val onLongPressState = rememberUpdatedState(onLongPress)
     val cardModifier = modifier
         .width(GlanceCardWidth)
         .heightIn(min = GlanceCardMinHeight)
         .let { base ->
-            if (onDoubleTap != null) {
-                // detectTapGestures does not consume the down event, so it
-                // coexists with the deck's horizontal drag and the LazyColumn's
-                // vertical scroll; only a clean double tap fires the handler.
-                base.pointerInput(Unit) {
-                    detectTapGestures(onDoubleTap = { _ -> onDoubleTapState.value?.invoke() })
+            var m = base
+            if (onClick != null || onLongPress != null || onDoubleTap != null) {
+                // One pointerInput for all gestures: a second stacked block would
+                // sit on top and swallow the taps meant for the other.
+                m = m.pointerInput(Unit) {
+                    detectTapGestures(
+                        onTap = { onClickState.value?.invoke() },
+                        onLongPress = { onLongPressState.value?.invoke() },
+                        onDoubleTap = { onDoubleTapState.value?.invoke() },
+                    )
                 }
-            } else {
-                base
             }
+            m
         }
     val colors = CardDefaults.cardColors(
         // Solid equivalent of surfaceVariant at 30% over the background, so
@@ -646,31 +677,15 @@ private fun StatusCard(
 )
     val elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
 
-    if (onClick != null) {
-        // Material3's clickable Card clips the ripple to the card shape, so the
-        // press highlight follows the rounded corners instead of a square rect.
-        Card(
-            onClick = onClick,
-            modifier = cardModifier,
-            shape = GlanceCardShape,
-            colors = colors,
-            elevation = elevation,
-        ) {
-            StatusCardBody(
-                title, icon, tint, trailing, content, backdrop, backdropFillsCard,
-            )
-        }
-    } else {
-        Card(
-            modifier = cardModifier,
-            shape = GlanceCardShape,
-            colors = colors,
-            elevation = elevation,
-        ) {
-            StatusCardBody(
-                title, icon, tint, trailing, content, backdrop, backdropFillsCard,
-            )
-        }
+    Card(
+        modifier = cardModifier,
+        shape = GlanceCardShape,
+        colors = colors,
+        elevation = elevation,
+    ) {
+        StatusCardBody(
+            title, icon, tint, trailing, content, backdrop, backdropFillsCard,
+        )
     }
 }
 
@@ -1772,27 +1787,36 @@ private data class TimerRow(
     val title: String,
     val subtitle: String?,
     val until: Long,
+    val target: GameTarget,
 )
 
 @Composable
 private fun TimerLine(
     row: TimerRow,
     nowMs: Long,
+    links: GameLinkHandler,
     onDoubleTap: (() -> Unit)? = null,
 ) {
     // pointerInput(Unit) captures the lambda on first composition, so read the
     // latest handler through a remembered state to survive recompositions.
     val onDoubleTapState = rememberUpdatedState(onDoubleTap)
     val rowModifier = Modifier.fillMaxWidth().let { base ->
+        var m = base
         if (onDoubleTap != null) {
-            base.pointerInput(Unit) {
+            m = m.pointerInput(Unit) {
                 detectTapGestures(onDoubleTap = { _ -> onDoubleTapState.value?.invoke() })
             }
-        } else {
-            base
         }
+        m
     }
-    Row(modifier = rowModifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = rowModifier
+            .sizeIn(minHeight = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClickLabel = "Open ${row.title}", onClick = { links.open(row.target) })
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Column(Modifier.weight(1f)) {
             Text(row.title, style = MaterialTheme.typography.bodyMedium)
             row.subtitle?.let {
@@ -1860,7 +1884,7 @@ private fun TravelCardPreview() {
                 lastUpdated = nowMs,
             ),
             nowMs = nowMs,
-            onFactionClick = {},
+            links = GameLinkHandler { },
         )
     }
 }

@@ -2,6 +2,7 @@ package com.torn.efficient.feature.events
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -26,10 +27,36 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.torn.efficient.core.model.ForumThread
+import com.torn.efficient.ui.browser.GameLinkHandler
+import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.Formatting
+
+/** Format large numbers with k/m suffix. */
+private fun formatLong(n: Long): String = when {
+    n >= 1_000_000 -> "${n / 1_000_000}.${n / 100_000 % 10}M"
+    n >= 1_000 -> "${n / 1_000}.${n / 1_000 % 10}k"
+    else -> n.toString()
+}
+
+/** Tiny pill badge for sticky/locked tags. */
+@Composable
+private fun BadgeChip(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .background(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                shape = RoundedCornerShape(8.dp),
+            )
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
+}
 
 /** Icon + accent color for a forum thread type. */
 private data class ForumThreadStyle(
@@ -47,12 +74,14 @@ private fun ForumThread.style(): ForumThreadStyle = ForumThreadStyle(
 /**
  * One forum thread card: title, author, stats row (replies, views, rating).
  * Mirrors the EventCard styling for visual consistency in the Events tab.
+ * Tap = native reader (unchanged); long-press = open in Torn browser.
  */
 @Composable
 internal fun ForumThreadCard(
     thread: ForumThread,
     nowMs: Long,
     onClick: () -> Unit,
+    links: GameLinkHandler,
     contentAlpha: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
@@ -61,7 +90,12 @@ internal fun ForumThreadCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick),
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { onClick() },
+                    onLongPress = { links.open(GameTarget.ForumThread(thread.id.toInt())) },
+                )
+            },
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.30f),
@@ -138,27 +172,4 @@ internal fun ForumThreadCard(
             }
         }
     }
-}
-
-/** Tiny pill badge for sticky/locked tags. */
-@Composable
-private fun BadgeChip(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .background(
-                color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(8.dp),
-            )
-            .padding(horizontal = 6.dp, vertical = 2.dp),
-    )
-}
-
-/** Format large numbers with k/m suffix. */
-private fun formatLong(n: Long): String = when {
-    n >= 1_000_000 -> "${n / 1_000_000}.${n / 100_000 % 10}M"
-    n >= 1_000 -> "${n / 1_000}.${n / 1_000 % 10}k"
-    else -> n.toString()
 }

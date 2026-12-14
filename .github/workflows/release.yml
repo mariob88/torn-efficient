@@ -19,6 +19,10 @@ jobs:
   signed-release:
     name: Build, verify and publish signed release
     runs-on: ubuntu-latest
+    # Approval gate: with the `release` environment configured with required
+    # reviewers, a tag-triggered run waits for a human approval before any
+    # build step (and therefore any secret access) runs.
+    environment: release
     # The publish step needs to create the GitHub Release; every other step
     # only reads the repository (least privilege, see docs/supply-chain.md).
     permissions:

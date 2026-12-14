@@ -23,3 +23,5 @@ v0 es el enfoque **A**: un cliente Kotlin nativo que solo habla con `api.torn.co
 ## Referencias
 
 `core/api/TornApiV2.kt`, `feature/status/StatusScreen.kt`, Reglas de rendimiento, Hoja de ruta y alcance.
+
+El plan de implementación por fases para el navegador bajo demanda de v1 (incluida la tabla verificada de URLs y la matriz de aceptación) se mantiene en el repo en [`docs/actions-implementation.md`](https://github.com/mariob88/torn-efficient/blob/develop/docs/actions-implementation.md).

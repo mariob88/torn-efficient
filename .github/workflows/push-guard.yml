@@ -21,11 +21,15 @@ jobs:
           fetch-depth: 0
 
       - name: Check that the push came from a merge (PR)
+        # Untrusted event context is passed through env, never interpolated
+        # into the script body (script-injection hardening).
+        env:
+          BEFORE: ${{ github.event.before }}
+          AFTER: ${{ github.event.after }}
+          REF_NAME: ${{ github.ref_name }}
         run: |
-          before="${{ github.event.before }}"
-          after="${{ github.event.after }}"
           zero=0000000000000000000000000000000000000000
-          if [ "$before" = "$zero" ]; then
+          if [ "$BEFORE" = "$zero" ]; then
             echo "Branch bootstrap — nothing to check."
             exit 0
           fi
@@ -35,10 +39,10 @@ jobs:
           # be flagged. A squash merge is a single commit whose subject ends
           # with the PR number. A direct push adds plain commits to this
           # chain and is still flagged.
-          suspicious=$(git log --first-parent --format='%P|%s' "$before..$after" | \
+          suspicious=$(git log --first-parent --format='%P|%s' "$BEFORE..$AFTER" | \
             awk -F'|' '{ n = split($1, a, " "); if (n < 2 && $2 !~ /\(#[0-9]+\)$/) print "SUSPECT: " $0 }')
           if [ -n "$suspicious" ]; then
-            echo "::error::Direct push detected on ${{ github.ref_name }}:
+            echo "::error::Direct push detected on $REF_NAME:
             $suspicious
 
             Direct pushes to main/develop are not allowed. Open a pull request instead (docs/gitflow.md)."
