@@ -20,6 +20,7 @@ torn-efficient/
 │   └── supply-chain.md
 ├── hooks/                  # Git hooks (pre-push guard)
 ├── gradle/                 # Gradle wrapper + catálogo de versiones (libs.versions.toml)
+├── tools/                  # Generadores de assets (app-icon: set de iconos del launcher)
 ├── .github/workflows/      # ci.yml, docs.yml, push-guard.yml, release.yml
 ├── security.md             # Evaluación de seguridad (raíz)
 ├── AGENTS.md               # Reglas para agentes (canónico)
