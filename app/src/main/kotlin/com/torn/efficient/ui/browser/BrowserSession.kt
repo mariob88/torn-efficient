@@ -48,9 +48,10 @@ sealed interface BrowserError {
  * app touches a `WebView`.
  *
  * Lifecycle (plan §4.5): created on the first tap, kept warm while the app is
- * in the foreground, destroyed on `Activity.onStop`, after five minutes
- * without use, on memory pressure, or when the renderer dies. It is never
- * used to read the page — all game data still comes from the API.
+ * in the foreground (and across a sign-in hand-off, see [isAuthInProgress]),
+ * destroyed on `Activity.onStop`, after five minutes without use, on memory
+ * pressure, or when the renderer dies. It is never used to read the page — all
+ * game data still comes from the API.
  */
 class BrowserSession(private val context: Context) {
 
@@ -72,6 +73,17 @@ class BrowserSession(private val context: Context) {
     /** True while the system file picker is on top (see [onAppStopped]). */
     var fileChooserActive: Boolean = false
         private set
+
+    /**
+     * True while a sign-in hand-off is in progress: the OAuth popup is open
+     * or the visible page is a provider/login page. Following Google's "tap
+     * yes" 2FA prompt opens the Google app and stops this activity; destroying
+     * the WebView then would drop the half-finished login (see [onAppStopped]).
+     */
+    val isAuthInProgress: Boolean
+        get() = popupView != null ||
+            AuthFlow.isAuthUrl(webView?.url) ||
+            AuthFlow.isAuthUrl(lastUrl)
 
     private var webView: WebView? = null
     private var parent: ViewGroup? = null
@@ -193,13 +205,18 @@ class BrowserSession(private val context: Context) {
     }
 
     /**
-     * Flushes the Torn login to disk and frees the WebView. Skipped while the
-     * system file picker is on top, because that also stops the activity but
-     * must not lose the page the callback belongs to.
+     * Flushes the Torn login to disk and frees the WebView. Kept alive while
+     * the system file picker is on top or a sign-in hand-off is in progress
+     * (e.g. the Google 2FA "tap yes" prompt): both stop the activity but must
+     * not lose the page the flow lives in. The caller bounds how long an auth
+     * hand-off may stay warm.
      */
     fun onAppStopped() {
         CookieManager.getInstance().flush()
-        if (fileChooserActive) return
+        if (fileChooserActive || isAuthInProgress) {
+            if (BuildConfig.DEBUG) Log.d(TAG, "app stopped: keeping the WebView")
+            return
+        }
         if (BuildConfig.DEBUG) Log.d(TAG, "app stopped: destroying the WebView")
         destroy()
     }

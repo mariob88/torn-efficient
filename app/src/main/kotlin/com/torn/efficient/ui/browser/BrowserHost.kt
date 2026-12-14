@@ -1,10 +1,14 @@
 package com.torn.efficient.ui.browser
 
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import com.torn.efficient.BuildConfig
 import com.torn.efficient.core.data.RefreshScope
 
 /**
@@ -29,6 +33,15 @@ class BrowserHost(activity: ComponentActivity) {
 
     private var openedAt = 0L
     private val touched = mutableSetOf<RefreshScope>()
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    /** Closes a sign-in hand-off the player never came back to finish. */
+    private val authTeardown = Runnable {
+        if (BuildConfig.DEBUG) Log.d(TAG, "auth hand-off abandoned; closing the browser")
+        closeBrowser()
+        session.destroy()
+    }
 
     /** Opens [target], or navigates the already-open browser. */
     fun open(target: GameTarget) {
@@ -59,18 +72,38 @@ class BrowserHost(activity: ComponentActivity) {
     }
 
     /**
-     * The app went to the background: the browser is closed and its WebView
-     * destroyed, so returning shows the tab the player left (plan §8.2).
+     * The app went to the background. Normally the browser is closed and its
+     * WebView destroyed, so returning shows the tab the player left (plan
+     * §8.2). A sign-in hand-off is the exception: Google's "tap yes" 2FA
+     * prompt opens the Google app, and tearing the browser down there drops
+     * the half-finished login. It stays warm for at most [AUTH_GRACE_MS] and
+     * is then closed like any other background visit.
      */
     fun onAppStopped() {
         if (session.fileChooserActive) {
             session.onAppStopped()
             return
         }
+        if (_isOpen.value && session.isAuthInProgress) {
+            session.onAppStopped()
+            mainHandler.removeCallbacks(authTeardown)
+            mainHandler.postDelayed(authTeardown, AUTH_GRACE_MS)
+            return
+        }
+        closeBrowser()
+        session.onAppStopped()
+    }
+
+    /** The app is visible again: cancel the abandoned-auth teardown. */
+    fun onAppStarted() {
+        mainHandler.removeCallbacks(authTeardown)
+    }
+
+    private fun closeBrowser() {
+        mainHandler.removeCallbacks(authTeardown)
         _isOpen.value = false
         target = null
         touched.clear()
-        session.onAppStopped()
     }
 
     fun onTrimMemory(level: Int) {
@@ -78,7 +111,15 @@ class BrowserHost(activity: ComponentActivity) {
     }
 
     private companion object {
+        const val TAG = "GameBrowser"
+
         /** A visit shorter than this is a peek: no API refresh on close. */
         const val MIN_SESSION_MS = 1_500L
+
+        /**
+         * How long an interrupted sign-in may stay warm in the background.
+         * Matches the browser's five-minute idle kill switch (plan §8.2).
+         */
+        const val AUTH_GRACE_MS = 5 * 60 * 1000L
     }
 }

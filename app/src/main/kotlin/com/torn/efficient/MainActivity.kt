@@ -62,10 +62,19 @@ class MainActivity : ComponentActivity() {
         handleIntent(intent)
     }
 
-    /** Backgrounded: the browser is closed and its WebView destroyed (plan §8.2). */
+    /**
+     * Backgrounded: the browser is closed and its WebView destroyed, except
+     * while a sign-in hand-off is in progress (plan §8.2).
+     */
     override fun onStop() {
         super.onStop()
         host.onAppStopped()
+    }
+
+    /** Back in the foreground: cancel an abandoned sign-in teardown. */
+    override fun onStart() {
+        super.onStart()
+        host.onAppStarted()
     }
 
     override fun onTrimMemory(level: Int) {

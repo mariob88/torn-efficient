@@ -881,7 +881,8 @@ also handle back in `MainActivity.onBackPressed` — one handler only.
 |---|---|
 | `MainActivity.onCreate` | `host = BrowserHost(this)`; `host.open(GameTarget.fromKey(intent?.getStringExtra(EXTRA_TARGET)))` if present |
 | `onNewIntent(intent)` | `setIntent(intent)`; open the extra target if present |
-| `onStop` | `host.session.onAppStopped()` (flush cookies, destroy if policy says so) |
+| `onStart` | `host.onAppStarted()` (cancel an abandoned sign-in teardown) |
+| `onStop` | `host.onAppStopped()` (flush cookies; destroy unless the file picker or a sign-in hand-off is active — see §8.2) |
 | `onTrimMemory(level)` | `host.session.onTrimMemory(level)` |
 | `onDestroy` | `host.session.destroy()` (only if `isFinishing`) |
 
@@ -916,13 +917,20 @@ from Compose state before the WebView has painted anything.
 | First tap of the app run | create + load | unavoidable |
 | Second tap, same foreground session | reuse the instance, `loadUrl` only | 300–900 ms instead of 1–3 s |
 | App backgrounded (`onStop`) | flush cookies, **destroy** | the user isn't looking; RAM back |
+| App backgrounded during sign-in (`onStop` while the OAuth popup is open or the page is a provider/Torn login page) | flush cookies, **keep warm** up to 5 min | Google's "tap yes" 2FA opens the Google app; destroying the popup there drops the half-finished login |
 | 5 min without browser use | destroy | same |
 | `onTrimMemory(RUNNING_LOW\|RUNNING_CRITICAL)` | destroy | system is asking |
 | Renderer crash | recreate + reload | never crash the app |
 
+The sign-in exception is bounded: `BrowserHost` starts a 5-minute grace timer on
+`onStop` (cancelled by `onStart`) and falls back to the normal destroy if the player never
+returns to finish the flow. `AuthFlow.isAuthUrl` (pure Kotlin, unit-tested) recognises the
+provider and Torn login URLs; an open OAuth popup is an auth flow regardless of URL.
+
 Budget check: the app's working target is **< 150 MB steady state** (the original design doc that
 stated this budget was folded into the site docs, which do not carry a hard number). A warm WebView
-adds 60–150 MB, which would blow it — that is exactly why "warm" is **foreground-only**. Measure
+adds 60–150 MB, which would blow it — that is exactly why "warm" is **foreground-only**, with
+the single bounded sign-in exception above. Measure
 with `dumpsys meminfo com.torn.efficient` before/after (§17).
 
 **Phase 1 measurement (2026-12-13, Waydroid, debug build, software rendering):**
