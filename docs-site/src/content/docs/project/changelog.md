@@ -8,6 +8,25 @@ sidebar:
 
 Human-curated, newest first. App releases are cut from `main` (tagged `vX.Y.Z`); every entry links the PR(s) that delivered it. Documentation and CI-only changes are listed briefly — see the [release flow](/torn-efficient/development/release-flow/) for how versions are cut.
 
+## v0.3.1 — 2026-12-14
+
+In-app browser fix, project footer and synthwave launcher icon.
+
+- **In-app browser fix** — the browser now survives an OAuth/2FA app switch: the Google "tap yes" 2FA prompt no longer destroys the WebViews, so sign-in completes when you return to the app ([#72](https://github.com/mariob88/torn-efficient/pull/72))
+- **Project footer** — the Account tab gains a footer with a GitHub icon (opens the repo) and a documentation button ([#73](https://github.com/mariob88/torn-efficient/pull/73))
+- **Synthwave launcher icon** — the placeholder icon is replaced by a hand-crafted synthwave adaptive icon set derived from the brand palette ([#74](https://github.com/mariob88/torn-efficient/pull/74))
+- **Branding** — README banner and docs-site header logo ([#75](https://github.com/mariob88/torn-efficient/pull/75))
+
+## v0.3.0 — 2026-12-14
+
+The actions foundations: in-app browser, notification deep links and a security pass.
+
+- **In-app browser** — scoped, on-demand in-app browser for game links: foundations ([#62](https://github.com/mariob88/torn-efficient/pull/62)), Status screen links + return-refresh ([#63](https://github.com/mariob88/torn-efficient/pull/63)), remaining game links wired ([#64](https://github.com/mariob88/torn-efficient/pull/64))
+- **Notification deep links** — tapping a game-state notification opens the app on the matching Torn page ([#67](https://github.com/mariob88/torn-efficient/pull/67))
+- **Double-tap detention timer** — double-tapping the hospital/jail banner arms a system-clock timer for your release ([#61](https://github.com/mariob88/torn-efficient/pull/61))
+- **Security hardening** — 8 audit findings resolved ([#70](https://github.com/mariob88/torn-efficient/pull/70))
+- **Toolchain & docs** — Gradle wrapper 9.9.4 ([#66](https://github.com/mariob88/torn-efficient/pull/66)); docs-only: Phase 4 marked skipped and acceptance matrix published ([#65](https://github.com/mariob88/torn-efficient/pull/65), [#68](https://github.com/mariob88/torn-efficient/pull/68)), Spanish pages synced ([#69](https://github.com/mariob88/torn-efficient/pull/69))
+
 ## v0.2.2 — 2026-12-12
 
 Clock-app timers and open-source licensing.
