@@ -8,6 +8,25 @@ sidebar:
 
 Curado a mano, del más reciente al más antiguo. Los releases de la app se cortan desde `main` (etiquetados `vX.Y.Z`); cada entrada enlaza los PRs que la entregaron. Los cambios solo de documentación y CI se listan brevemente — ver el [flujo de releases](/torn-efficient/es/development/release-flow/) para cómo se cortan las versiones.
 
+## v0.3.1 — 2026-12-14
+
+Corrección del navegador interno, pie de proyecto e icono de launcher synthwave.
+
+- **Corrección del navegador interno** — el navegador ahora sobrevive a un cambio de app de OAuth/2FA: el prompt de 2FA «tap yes» de Google ya no destruye los WebView, así que el inicio de sesión se completa al volver a la app ([#72](https://github.com/mariob88/torn-efficient/pull/72))
+- **Pie de proyecto** — la pestaña de cuenta añade un pie con el icono de GitHub (abre el repo) y un botón de documentación ([#73](https://github.com/mariob88/torn-efficient/pull/73))
+- **Icono de launcher synthwave** — el icono provisional se sustituye por un set de iconos adaptativos synthwave hecho a mano derivado de la paleta de marca ([#74](https://github.com/mariob88/torn-efficient/pull/74))
+- **Branding** — banner del README y logo en la cabecera del sitio ([#75](https://github.com/mariob88/torn-efficient/pull/75))
+
+## v0.3.0 — 2026-12-14
+
+Las bases de las acciones: navegador interno, deep links de notificaciones y una pasada de seguridad.
+
+- **Navegador interno** — navegador interno acotado y bajo demanda para los enlaces del juego: bases ([#62](https://github.com/mariob88/torn-efficient/pull/62)), enlaces de la pantalla de estado + actualización al volver ([#63](https://github.com/mariob88/torn-efficient/pull/63)), resto de enlaces del juego ([#64](https://github.com/mariob88/torn-efficient/pull/64))
+- **Deep links de notificaciones** — tocar una notificación de estado del juego abre la app en la página de Torn correspondiente ([#67](https://github.com/mariob88/torn-efficient/pull/67))
+- **Temporizador de doble toque para detención** — el doble toque en el banner de hospital/carcel arma un temporizador del reloj del sistema para tu salida ([#61](https://github.com/mariob88/torn-efficient/pull/61))
+- **Endurecimiento de seguridad** — 8 hallazgos de auditoría resueltos ([#70](https://github.com/mariob88/torn-efficient/pull/70))
+- **Toolchain y docs** — Gradle wrapper 9.9.4 ([#66](https://github.com/mariob88/torn-efficient/pull/66)); solo docs: Fase 4 marcada como saltada y matriz de aceptación publicada ([#65](https://github.com/mariob88/torn-efficient/pull/65), [#68](https://github.com/mariob88/torn-efficient/pull/68)), páginas en español sincronizadas ([#69](https://github.com/mariob88/torn-efficient/pull/69))
+
 ## v0.2.2 — 2026-12-12
 
 Temporizadores en la app de reloj y licencia open source.

@@ -1,5 +1,7 @@
 # torn-efficient
 
+![torn-efficient](docs-site/public/og.svg)
+
 Open-source Android application (Kotlin) — an unofficial, offline-first companion app for the Torn browser game.
 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL%20v3+-blue.svg)](LICENSE)
@@ -65,6 +67,7 @@ Full contributing rules: [AGENTS.md](AGENTS.md) (read this first — it is share
 │   └── scripts/            #   code-map generator, path/link checks
 ├── docs/                   # repo-ops Markdown (git flow, signing, supply chain…)
 ├── hooks/                  # pre-push guard (no direct push to main/develop)
+├── tools/                  # asset generators (app-icon: launcher icon set)
 ├── .github/workflows/      # ci.yml, docs.yml, release.yml, push-guard.yml
 ├── AGENTS.md               # contributor & agent rules (this repo's constitution)
 └── README.md               # this file — pointer + quick links
