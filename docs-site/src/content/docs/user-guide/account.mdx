@@ -4,7 +4,7 @@ description: 'The Account tab: connecting your Torn API key, validating it, and 
 sidebar:
   label: 'Account'
   order: 7
-enUpdated: '2026-12-10'
+enUpdated: '2026-12-14'
 ---
 
 The **Account** tab (bottom-right icon) is where you connect your Torn API key and manage it. It has two states: the **connect screen** (no key set) and the **connected view** (key present). There is no other settings in the app — everything else lives on the [Status](/torn-efficient/user-guide/status-tab/) tab and below.
@@ -26,6 +26,15 @@ With a valid key stored, the tab shows:
 - **Re-validate** button — re-checks the key against the API and updates the status badge and "last validated" time.
 - **Remove key & local data** button (destructive) — opens a confirmation dialog ("This will delete your API key and all locally stored Torn data on this device.") with **Cancel** / **Remove data**. Confirming deletes the encrypted key and purges every locally cached table (status, events, forum threads, chain targets), so the next launch starts from the connect screen.
 - **Key details card** — key status, when it was last validated, and whether local data has been cleared.
+
+## Project footer
+
+Below the key card, at the bottom of the tab, a small footer links the project itself (it is shown in both states, connected or not):
+
+- **GitHub icon** — opens the repository ([github.com/mariob88/torn-efficient](https://github.com/mariob88/torn-efficient)) in the system browser.
+- **Documentation button** — opens the live documentation site ([mariob88.github.io/torn-efficient](https://mariob88.github.io/torn-efficient/)) in the system browser.
+
+Both links hand off to the system browser rather than opening an in-app view, and on a device without a browser (e.g. Waydroid) the taps are silently ignored.
 
 ## How the key is stored
 

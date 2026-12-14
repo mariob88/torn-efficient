@@ -1,0 +1,36 @@
+package com.torn.efficient.ui.browser
+
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.util.Log
+import com.torn.efficient.BuildConfig
+
+private const val TAG = "ExternalLinks"
+
+/** Project pages linked from the app itself (Account footer). */
+object ProjectLinks {
+    const val REPOSITORY = "https://github.com/mariob88/torn-efficient"
+    const val DOCUMENTATION = "https://mariob88.github.io/torn-efficient/"
+}
+
+/**
+ * Hands a non-Torn URL to the system browser.
+ *
+ * A device without a browser (Waydroid) throws [ActivityNotFoundException]; it
+ * is swallowed on purpose, the same way the in-app browser handles links that
+ * leave torn.com — a missing browser must never crash the app.
+ */
+fun openExternalUrl(context: Context, url: String) {
+    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+    if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        if (BuildConfig.DEBUG) Log.d(TAG, "No browser installed for $url")
+    } catch (_: SecurityException) {
+        if (BuildConfig.DEBUG) Log.d(TAG, "Blocked while opening $url")
+    }
+}
