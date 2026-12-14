@@ -1,9 +1,11 @@
 # Actions — in-app game links + on-demand browser (implementation plan)
 
 **Status:** Phases 1–3 implemented and merged (`develop`, 2026-12-13). **Phase 4 skipped by
-owner decision (2026-12-13)** — see §18 Phase 4. **Next step: Phase 5** (notification deep
-links; only the `PendingIntent` sending side remains — see §18 Phase 5). Phase 0 routing
-verified on device (2026-12-13) — see §5.
+owner decision (2026-12-13)** — see §18 Phase 4. **Phase 5 implemented (2026-12-14)** on
+`feature/actions-phase5-notifications` — sending side complete, deep links verified on device
+(energy→Gym, nerve→Crimes, travel→Travel); also fixed the Travel URL (`travel.php` 404s;
+now `page.php?sid=travel`); see §18 Phase 5. Phase 0 routing verified on device (2026-12-13)
+— see §5.
 **Branching:** each phase is its own PR from `develop` (Phase 1 on `feature/actions-foundations`).
 This document is kept next to `docs/performance-pitfalls.md`.
 **Scope:** make the game data the app already shows **tappable**, so a tap lands on the exact
@@ -169,7 +171,7 @@ on device that a single tap still fires (not only double).
 | Status pill | `StatusScreen.kt:335` | hospital/jail view (when detained) |
 | Money row | `StatusScreen.kt:339-350` | bank |
 | Detention banner | `StatusScreen.kt:471-532` (call site at 190) | `hospitalview.php` / `jailview.php` |
-| Travel card | `StatusCards.kt:354-434` | `travel.php` |
+| Travel card | `StatusCards.kt:354-434` | `page.php?sid=travel` |
 | Cooldowns: drug | `StatusCards.kt:444-446` (`CooldownsCard` at 437) | `item.php` |
 | Cooldowns: education | `StatusCards.kt:447-451` | `education.php` |
 | Cooldowns: organized crime | `StatusCards.kt:452-457` | faction OC tab |
@@ -339,7 +341,7 @@ object TornUrls {
         GameTarget.Crimes       -> BASE + "crimes.php"
         GameTarget.Hospital     -> BASE + "hospital.php"
         GameTarget.Items        -> BASE + "item.php"
-        GameTarget.Travel       -> BASE + "travel.php"
+        GameTarget.Travel       -> BASE + "page.php?sid=travel"
         GameTarget.Bank         -> BASE + "bank.php"
         GameTarget.Education    -> BASE + "education.php"
         GameTarget.JobList      -> BASE + "joblist.php"
@@ -600,7 +602,7 @@ Confidence levels:
 | Hospital view | `hospitalview.php` | **B** | — |
 | Jail view | `jailview.php` | **B** | — |
 | Hospital (own) | `hospital.php` | **B** | — |
-| Travel | `travel.php` | **B** | — |
+| Travel | `page.php?sid=travel` | **A** | verified on device 2026-12-14; the legacy `travel.php` 404s (no 302 unlike education/events/awards) |
 | Items | `item.php` | **B** | — |
 | Bank | `bank.php` | **B** | — |
 | Education | `education.php` | **B** | — |
@@ -698,9 +700,12 @@ Torn's "Recover account" → set a password → email/password login.
   Torn 302s them to `page.php?sid=…` and the WebView follows, so the table needs no change.
 - `forums.php?p=threads&t=<id>` is normalized by Torn to `forums.php#/p=threads&t=<id>`; the thread
   id survives. Keep the row as-is (confidence B).
-- Login-gated rows while logged out: `hospital.php`, `travel.php`, `missions.php`,
-  `stockmarket.php` answer with Torn's Error page. That is not a URL defect; the owner's one-time
-  login is what closes those rows.
+- Login-gated rows while logged out: `hospital.php`, `missions.php`, `stockmarket.php` answer
+  with Torn's Error page; the owner's one-time login is what closes those rows. `travel.php`
+  looked login-gated here too, but it 404s even logged in (2026-12-14, Phase 5): Torn's new
+  engine has no `travel.php` route and does not 302 it the way it does
+  `education.php`/`events.php`/`awards.php`. Fixed to `page.php?sid=travel` in `TornUrls`
+  (golden test updated); verified on device.
 - Cloudflare Turnstile scripts load and the Torn login surface renders inside the WebView; nothing
   is bypassed or scripted (plan §13).
 - Not exercised: `ItemMarket(itemId)`'s hash route (needs a real item id) and the South-Africa
@@ -1315,12 +1320,23 @@ first-login confusion is reported; copy-link if sharing a Torn URL becomes a nee
 
 Manifest `singleTop`, extra in `PendingIntent`, `onNewIntent`, three mappings (§11).
 
-**NEXT STEP.** Receiving side already landed: manifest is `singleTop` and `MainActivity`
-handles `GAME_TARGET_EXTRA` in `onCreate`/`onNewIntent` (opens the target in the browser).
-Remaining work is only §11 item 2 — the sending side: add a `targetKey` parameter to
-`Notifier.openApp` (passed through `NotificationScheduler.notify`: energy → `gym`, nerve →
-`crimes`, travel → `travel`) and the same extra in `TimerService.buildShowIntent`. Keep
-`FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT` and the existing request codes.
+**IMPLEMENTED (2026-12-14).** Receiving side landed earlier: manifest is `singleTop` and
+`MainActivity` handles `GAME_TARGET_EXTRA` in `onCreate`/`onNewIntent` (opens the target in
+the browser). Sending side complete per §11 item 2: `Notifier.openApp`/`builder` and
+`NotificationScheduler.notify` gained a `targetKey` parameter (energy → `GameTarget.Gym.key`,
+nerve → `GameTarget.Crimes.key`, travel → `GameTarget.Travel.key`), and `TimerService`/
+`TimerReceiver` thread the same extra (`EXTRA_TARGET`) with a `null` default — timer reminders
+are not in the §9 link inventory, so they open the app on its normal screen. Request codes and
+`FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT` unchanged. Verified on device (Waydroid): tapping the
+energy-full notification opens the Gym page and the nerve-full notification opens the Crimes
+page; logcat clean (no `E/WebView`, no chromium crash, no StrictMode violation).
+
+**URL defect found while verifying the travel key (2026-12-14):** the travel-arrived deep link
+opened Torn's 404 page. `TornUrls` mapped `GameTarget.Travel` to the legacy `travel.php`, which
+Torn's new engine does not serve — and unlike `education.php`/`events.php`/`awards.php`, it does
+not 302 it to the new route. Fixed to `page.php?sid=travel` (the URL the owner uses in a regular
+browser); `TornUrlsTest` golden string updated, on-device check passed. The Phase 0 audit had
+misread the resulting Error page as "login-gated" (§5 note corrected).
 
 ### Phase 6 — docs, tests, PR
 

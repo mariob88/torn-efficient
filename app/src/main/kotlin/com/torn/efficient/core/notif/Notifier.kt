@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.torn.efficient.MainActivity
 import com.torn.efficient.R
+import com.torn.efficient.ui.browser.GAME_TARGET_EXTRA
 
 /**
  * SEC-08: the shared notification builder for every alert the app posts.
@@ -25,12 +26,19 @@ object Notifier {
     const val PUBLIC_TITLE = "Torn alert"
     const val PUBLIC_TEXT = "Unlock to view"
 
-    /** Content intent shared by the private and public notification. */
-    fun openApp(context: Context, id: Int): PendingIntent = PendingIntent.getActivity(
+    /**
+     * Content intent shared by the private and public notification. When
+     * [targetKey] is non-null the intent carries it as [GAME_TARGET_EXTRA],
+     * so tapping the notification opens [MainActivity] on the matching game
+     * page (plan §11). The request code stays the notification id, so
+     * re-posting replaces the previous notification instead of stacking.
+     */
+    fun openApp(context: Context, id: Int, targetKey: String? = null): PendingIntent = PendingIntent.getActivity(
         context,
         id,
         Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            if (targetKey != null) putExtra(GAME_TARGET_EXTRA, targetKey)
         },
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
@@ -43,6 +51,8 @@ object Notifier {
     /**
      * A lock-screen-safe notification. Callers add their priority/style and post
      * it; [id] keys the content intent and must match the `notify(id, …)` call.
+     * When [targetKey] is non-null the content intent deep-links the tapped
+     * notification to the matching game page (plan §11).
      */
     fun builder(
         context: Context,
@@ -50,8 +60,9 @@ object Notifier {
         id: Int,
         title: String,
         text: String,
+        targetKey: String? = null,
     ): NotificationCompat.Builder {
-        val openApp = openApp(context, id)
+        val openApp = openApp(context, id, targetKey)
         val publicVersion = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_torn)
             .setContentTitle(PUBLIC_TITLE)

@@ -24,7 +24,9 @@ object TornUrls {
         GameTarget.Crimes -> BASE + "crimes.php"
         GameTarget.Hospital -> BASE + "hospitalview.php"
         GameTarget.Items -> BASE + "item.php"
-        GameTarget.Travel -> BASE + "travel.php"
+        // Torn's new engine has no `travel.php` route (it 404s, unlike the
+        // legacy URLs it 302s); the canonical travel page is `page.php?sid=travel`.
+        GameTarget.Travel -> BASE + "page.php?sid=travel"
         GameTarget.Home -> HOME
         GameTarget.Bank -> BASE + "bank.php"
         GameTarget.Education -> BASE + "education.php"
