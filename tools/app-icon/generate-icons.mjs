@@ -6,6 +6,7 @@
 //
 // Outputs:
 //   - master.svg / round.svg: design sources (full-bleed square / circular clip)
+//   - docs-site/src/assets/logo.svg: docs-site header logo (copy of the master scene)
 //   - app/src/main/res/mipmap-<density>/ic_launcher{,_round}.png (48..192 px)
 //   - app/src/main/res/drawable/ic_launcher_{background,foreground}.xml
 //     (adaptive-icon layers: scene behind, sun in front)
@@ -212,6 +213,8 @@ const densities = [
 ];
 writeFileSync(join(here, "master.svg"), master);
 writeFileSync(join(here, "round.svg"), round);
+// Docs-site header logo (imported as a Vite asset via the Starlight `logo` config).
+writeFileSync(join(root, "docs-site", "src", "assets", "logo.svg"), master);
 writeFileSync(join(res, "drawable", "ic_launcher_background.xml"), background);
 writeFileSync(join(res, "drawable", "ic_launcher_foreground.xml"), foreground);
 for (const [name, size] of densities) {

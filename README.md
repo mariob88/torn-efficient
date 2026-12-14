@@ -1,5 +1,7 @@
 # torn-efficient
 
+![torn-efficient](docs-site/public/og.svg)
+
 Open-source Android application (Kotlin) — an unofficial, offline-first companion app for the Torn browser game.
 
 [![License: GPL-3.0-or-later](https://img.shields.io/badge/license-GPL%20v3+-blue.svg)](LICENSE)
