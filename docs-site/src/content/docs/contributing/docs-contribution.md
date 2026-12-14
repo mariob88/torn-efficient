@@ -49,7 +49,7 @@ When a doc cites a repo path in backticks (anything under `app/`, `docs/`, or `.
 
   ```mdx
   ---
-  enUpdated: 2026-12-11   # date of the latest EN change
+  enUpdated: "2026-12-11"   # date of the latest EN change — quote it, YAML would parse a bare date as an object
   ---
 
   <TranslationNotice enUpdated="2026-12-11" />

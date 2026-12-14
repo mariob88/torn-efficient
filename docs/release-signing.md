@@ -56,7 +56,11 @@ signed one.
 
 ## CI release job
 
-`.github/workflows/release.yml` runs on `v*` tags and on manual dispatch. It
+`.github/workflows/release.yml` runs on `v*` tags and on manual dispatch. The
+job is bound to the `release` environment: when that environment has required
+reviewers configured (Settings → Environments → `release`), a tag-triggered run
+waits for a human approval before any step — and therefore any secret access —
+runs. It
 requires these repository secrets:
 
 | Secret | Purpose |
