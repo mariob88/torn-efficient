@@ -366,16 +366,8 @@ class BrowserSession(private val context: Context) {
     // ---------------------------------------------------------------------
 
     internal fun openExternal(uri: Uri) {
-        val intent = Intent(Intent.ACTION_VIEW, uri)
-        if (context !is Activity) intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        try {
-            context.startActivity(intent)
-        } catch (_: ActivityNotFoundException) {
-            // Waydroid has no browser: ignore rather than crash (plan §13).
-            if (BuildConfig.DEBUG) Log.d(TAG, "No browser installed for $uri")
-        } catch (_: SecurityException) {
-            if (BuildConfig.DEBUG) Log.d(TAG, "Blocked while opening $uri")
-        }
+        // Waydroid has no browser: the helper ignores that rather than crash (plan §13).
+        openExternalUrl(context, uri.toString())
     }
 
     internal fun onPageStarted() {

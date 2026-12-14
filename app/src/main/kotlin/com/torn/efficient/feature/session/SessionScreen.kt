@@ -30,7 +30,9 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -43,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -53,6 +56,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.browser.LocalGameLinks
+import com.torn.efficient.ui.browser.ProjectLinks
+import com.torn.efficient.ui.browser.openExternalUrl
+import com.torn.efficient.ui.components.GithubIcon
 
 @Composable
 fun SessionScreen(
@@ -74,79 +80,89 @@ fun SessionScreen(
         }
     }
 
-    Box(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp, vertical = 32.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Card(
+    Column(modifier = modifier.fillMaxSize()) {
+        Box(
             modifier = Modifier
+                .weight(1f)
                 .fillMaxWidth()
-                .widthIn(max = 440.dp),
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-            ),
-            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp, vertical = 32.dp),
+            contentAlignment = Alignment.Center,
         ) {
-            Column(
-                modifier = Modifier.padding(24.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp),
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .widthIn(max = 440.dp),
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
+                elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
             ) {
-                Header(hasKey = state.hasKey)
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    Header(hasKey = state.hasKey)
 
-                if (!state.hasKey) {
-                    ConnectContent(
-                        input = input,
-                        onInputChange = { input = it },
-                        onSave = { vm.saveKey(input); input = "" },
-                    )
-                } else {
-                    KeyContent(
-                        state = state,
-                        onValidate = vm::validate,
-                        onRemove = { confirmRemove = true },
-                    )
-                }
+                    if (!state.hasKey) {
+                        ConnectContent(
+                            input = input,
+                            onInputChange = { input = it },
+                            onSave = { vm.saveKey(input); input = "" },
+                        )
+                    } else {
+                        KeyContent(
+                            state = state,
+                            onValidate = vm::validate,
+                            onRemove = { confirmRemove = true },
+                        )
+                    }
 
-                state.message?.let {
+                    state.message?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
+                    if (!state.secureStorageAvailable) {
+                        Text(
+                            "Secure storage is unavailable on this device. The API key will be kept " +
+                                "only until the app closes.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+
                     Text(
-                        text = it,
-                        style = MaterialTheme.typography.bodyMedium,
+                        if (state.secureStorageAvailable) {
+                            "Your key is stored encrypted with your device's Android Keystore — it is " +
+                                "never sent anywhere except api.torn.com and never written to plain storage."
+                        } else {
+                            "The API key is kept in memory only on this device and will be lost when " +
+                                "the app closes."
+                        },
+                        style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
-
-                if (!state.secureStorageAvailable) {
-                    Text(
-                        "Secure storage is unavailable on this device. The API key will be kept " +
-                            "only until the app closes.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
-
-                Text(
-                    if (state.secureStorageAvailable) {
-                        "Your key is stored encrypted with your device's Android Keystore — it is " +
-                            "never sent anywhere except api.torn.com and never written to plain storage."
-                    } else {
-                        "The API key is kept in memory only on this device and will be lost when " +
-                            "the app closes."
-                    },
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth(),
-                )
             }
         }
+
+        ProjectFooter(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp)
+                .padding(bottom = 16.dp),
+        )
     }
 
     if (confirmRemove) {
@@ -180,7 +196,33 @@ fun SessionScreen(
 }
 
 @Composable
-private fun Header(hasKey: Boolean) {    Row(
+private fun ProjectFooter(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = { openExternalUrl(context, ProjectLinks.REPOSITORY) }) {
+            Icon(
+                imageVector = GithubIcon,
+                contentDescription = "Open the GitHub repository",
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(24.dp),
+            )
+        }
+        OutlinedButton(
+            onClick = { openExternalUrl(context, ProjectLinks.DOCUMENTATION) },
+            shape = RoundedCornerShape(50),
+        ) {
+            Text("Documentation")
+        }
+    }
+}
+
+@Composable
+private fun Header(hasKey: Boolean) {
+    Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
