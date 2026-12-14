@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="void" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0b0820"/>
+      <stop offset="1" stop-color="#05030f"/>
+    </linearGradient>
+    <linearGradient id="sun" gradientUnits="userSpaceOnUse" x1="0" y1="172" x2="0" y2="852">
+      <stop offset="0" stop-color="#ffe29a"/><stop offset="0.55" stop-color="#ff9a62"/><stop offset="1" stop-color="#ff4d8d"/>
+    </linearGradient>
+    <linearGradient id="gridfade" gradientUnits="userSpaceOnUse" x1="0" y1="780" x2="0" y2="1024">
+      <stop offset="0" stop-color="#7a3cff" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#7a3cff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="circ"><circle cx="512" cy="512" r="512"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#void)"/>
+  <g fill="#f6f2ff">
+    <circle cx="80" cy="70" r="3" opacity="0.9"/><circle cx="200" cy="130" r="2" opacity="0.7"/><circle cx="320" cy="55" r="2.5" opacity="0.95"/><circle cx="460" cy="100" r="2" opacity="0.65"/><circle cx="580" cy="45" r="3" opacity="0.9"/><circle cx="700" cy="120" r="2" opacity="0.7"/><circle cx="820" cy="75" r="2.5" opacity="0.85"/><circle cx="930" cy="140" r="2" opacity="0.6"/><circle cx="955" cy="60" r="2.5" opacity="0.9"/><circle cx="140" cy="200" r="2" opacity="0.6"/><circle cx="640" cy="180" r="1.8" opacity="0.55"/><circle cx="980" cy="210" r="2" opacity="0.6"/><circle cx="400" cy="160" r="1.8" opacity="0.55"/><circle cx="760" cy="230" r="1.8" opacity="0.55"/><circle cx="60" cy="300" r="2" opacity="0.5"/><circle cx="964" cy="320" r="2" opacity="0.5"/>
+  </g>
+  <g fill="url(#sun)">
+    <path d="M512,172 L512,172 A340,340 0 0 1 800.23,692.34 L223.77,692.34 A340,340 0 0 1 512,172 Z"/>
+    <path d="M230.5,702.67 L793.5,702.67 A340,340 0 0 1 772.28,730.76 L251.72,730.76 A340,340 0 0 1 230.5,702.67 Z"/>
+    <path d="M263.53,744.08 L760.47,744.08 A340,340 0 0 1 730.89,772.17 L293.11,772.17 A340,340 0 0 1 263.53,744.08 Z"/>
+    <path d="M314.03,788.42 L709.97,788.42 A340,340 0 0 1 663.25,816.5 L360.75,816.5 A340,340 0 0 1 314.03,788.42 Z"/>
+    <path d="M408.14,835.75 L615.86,835.75 A340,340 0 0 1 512,852 L512,852 A340,340 0 0 1 408.14,835.75 Z"/>
+  </g>
+  <g stroke="url(#gridfade)" stroke-width="2.5">
+    <line x1="512" y1="780" x2="-448" y2="1024"/><line x1="512" y1="780" x2="-208" y2="1024"/><line x1="512" y1="780" x2="32" y2="1024"/><line x1="512" y1="780" x2="272" y2="1024"/><line x1="512" y1="780" x2="512" y2="1024"/><line x1="512" y1="780" x2="752" y2="1024"/><line x1="512" y1="780" x2="992" y2="1024"/><line x1="512" y1="780" x2="1232" y2="1024"/><line x1="512" y1="780" x2="1472" y2="1024"/>
+  </g>
+  <g stroke="#7a3cff" stroke-opacity=".35" stroke-width="2">
+    <line x1="0" y1="794" x2="1024" y2="794"/><line x1="0" y1="816" x2="1024" y2="816"/><line x1="0" y1="844" x2="1024" y2="844"/><line x1="0" y1="882" x2="1024" y2="882"/><line x1="0" y1="936" x2="1024" y2="936"/>
+  </g></svg>

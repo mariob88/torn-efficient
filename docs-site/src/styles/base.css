@@ -247,6 +247,12 @@ img {
   border-radius: var(--radius-md);
 }
 
+/* This rule is unlayered and therefore beats Starlight's layered component
+   CSS; restore the nav-height box for the header logo (docs-site brand icon). */
+header .site-title img {
+  height: calc(var(--sl-nav-height) - 2 * var(--sl-nav-pad-y));
+}
+
 /* Focus visible for all interactive elements */
 :focus-visible {
   outline: none;
