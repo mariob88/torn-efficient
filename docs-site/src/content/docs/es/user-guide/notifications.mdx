@@ -1,17 +1,13 @@
 ---
 title: 'Notificaciones'
-description: 'Notificaciones locales para energía/nervio llenos y llegada de viaje — qué se dispara, cómo está controlado y privacidad en la pantalla de bloqueo.'
+description: 'Notificaciones locales para energía/nervio llenos y llegada de viaje — qué se dispara, a dónde lleva un toque, cómo está controlado y privacidad en la pantalla de bloqueo.'
 sidebar:
   label: 'Notificaciones'
   order: 5
-enUpdated: '2026-12-14'
 ---
 
 import Screenshot from '../../../../components/Screenshot.astro';
-import TranslationNotice from '../../../../components/TranslationNotice.astro';
 import shadeShot from '../../../../assets/screenshots/notifications-shade.webp';
-
-<TranslationNotice enUpdated="2026-12-14" />
 
 torn-efficient publica notificaciones **locales** desde tu estado cacheado — no gasta llamadas a la API solo para notificarte, y nunca se disparan en cada actualización. Todas las alertas aparecen en el panel de notificaciones estándar de Android.
 
@@ -31,6 +27,18 @@ Dos canales de notificaciones se crean al arrancar la app, cada uno con su propi
 - **Energía llena** (Estado) — *"Tu energía está llena (N/M)."*
 - **Nervio lleno** (Estado) — *"Tu nervio está lleno (N/M)."*
 - **Llegada a `destination`** (Viaje) — *"Has aterrizado."* con un cuerpo de texto grande. Al pulsar cualquier alerta se abre la app.
+
+## A dónde lleva un toque
+
+Las tres alertas de estado de juego son **enlaces profundos**: cada notificación lleva una clave de destino estable, y al tocarla la app se abre directamente en la página de Torn correspondiente en el navegador interno.
+
+| Alerta | Abre |
+|--------|------|
+| Energía llena | Gimnasio |
+| Nervio lleno | Crímenes |
+| Llegada a `destination` | Viaje |
+
+La clave viaja dentro del `PendingIntent` de la notificación, así que sobrevive a la muerte del proceso y a los reinicios de la app. Una clave desconocida o caducada (por ejemplo, una notificación publicada por una versión anterior de la app) se ignora y la app se abre en su pantalla normal — un extra caducado nunca puede bloquear la app. Los recordatorios de temporizador armados en el reloj del sistema todavía no forman parte de este inventario: abren la app en su pantalla normal.
 
 ## Cómo está controlado
 
@@ -54,3 +62,4 @@ En Android 13+ la app pide el permiso de **Notificaciones**; hasta que lo conced
 **Relacionado**
 - [Pestaña Estado](/torn-efficient/es/user-guide/status-tab/)
 - [Tarjetas de un vistazo](/torn-efficient/es/user-guide/at-a-glance-cards/#travel)
+- [Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/)
