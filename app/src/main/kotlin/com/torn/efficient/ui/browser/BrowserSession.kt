@@ -255,7 +255,7 @@ class BrowserSession(private val context: Context) {
             handler(intent)
             true
         } catch (_: ActivityNotFoundException) {
-            Log.d(TAG, "No activity can handle the file chooser")
+            if (BuildConfig.DEBUG) Log.d(TAG, "No activity can handle the file chooser")
             filePathCallback = null
             fileChooserActive = false
             callback.onReceiveValue(null)
@@ -355,9 +355,9 @@ class BrowserSession(private val context: Context) {
             context.startActivity(intent)
         } catch (_: ActivityNotFoundException) {
             // Waydroid has no browser: ignore rather than crash (plan §13).
-            Log.d(TAG, "No browser installed for $uri")
+            if (BuildConfig.DEBUG) Log.d(TAG, "No browser installed for $uri")
         } catch (_: SecurityException) {
-            Log.d(TAG, "Blocked while opening $uri")
+            if (BuildConfig.DEBUG) Log.d(TAG, "Blocked while opening $uri")
         }
     }
 
