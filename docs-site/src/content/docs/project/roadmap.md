@@ -19,7 +19,7 @@ sidebar:
 
 ### 🎯 Next (v1) — Actions & on-demand browser
 - **Tappable data** — energy → gym, nerve → crimes, health → hospital, etc.
-- **Warmed WebView** — foreground-warm, <100ms tap response, <1.5s first paint
+- **Warmed WebView** — foreground-warm (kept across an in-app sign-in hand-off, e.g. Google's "tap yes" 2FA), <100ms tap response, <1.5s first paint
 - **Game links registry** — `GameTarget` → `TornUrls` verified table
 - **One-way navigation** — no DOM reading, no POST to torn.com
 - **Accessibility** — chevron, long-press, contrast affordances
