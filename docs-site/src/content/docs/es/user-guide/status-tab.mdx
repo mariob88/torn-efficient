@@ -4,14 +4,13 @@ description: 'La pantalla principal: cabecera de tu personaje, barras de vitales
 sidebar:
   label: 'Pestaña Estado'
   order: 0
-enUpdated: '2026-12-12'
 ---
 
 import Screenshot from '../../../../components/Screenshot.astro';
 import statusVitals from '../../../../assets/screenshots/status-vitals.webp';
 import statusBattleStats from '../../../../assets/screenshots/status-battle-stats.webp';
 
-La pestaña **Estado** es la pantalla principal (icono abajo a la izquierda). Muestra tu personaje de un vistazo y es donde se actualiza con pull-to-refresh. Todo en esta página es de solo lectura — los únicos controles interactivos son el botón de refresco, el mazo de tarjetas de un vistazo y (una vez que lleguen los enlaces al juego) pulsar los vitales.
+La pestaña **Estado** es la pantalla principal (icono abajo a la izquierda). Muestra tu personaje de un vistazo y es donde se actualiza con pull-to-refresh. Todo en esta página es de solo lectura — los únicos controles interactivos son el botón de refresco, el mazo de tarjetas de un vistazo y pulsar las barras de vitales (cada una abre su página correspondiente de Torn).
 
 <Screenshot src={statusVitals} alt="Pestaña Estado mostrando la cabecera del personaje, la etiqueta de facción, el saldo de TC y las barras de vitales Energía / Nervio / Vida / Felicidad" caption="La pestaña Estado: cabecera del personaje arriba, vitales abajo." />
 
@@ -38,7 +37,7 @@ Cuatro barras muestran tus recursos principales, cada una con su valor actual so
 | **Vida** | verde | Vida actual / máxima. Baja cuando estás en hospital o sangrando. |
 | **Felicidad** | rosa | Tu nivel de felicidad (0–10.000). |
 
-> Una vez que llegue la función de enlaces al juego, pulsar una barra de vitales abrirá la página correspondiente de Torn (energía → gimnasio, nervio → crímenes, vida → hospital, y así sucesivamente). Hasta entonces las barras son solo de visualización.
+> Pulsar una barra de vitales abre la página correspondiente de Torn: energía → gimnasio, nervio → crímenes, vida → hospital, felicidad → objetos. La barra de vida es la única excepción mientras viajas: la página del hospital no es alcanzable desde Torn mientras estás en el extranjero, así que pulsarla muestra un aviso en su lugar.
 
 Un doble toque en una barra arma un temporizador para el momento en que se llena. En teléfonos con app de Reloj el temporizador vive allí (Reloj → Temporizador) y suena por su cuenta; en dispositivos sin ella, la app te avisa en el plazo — ver [Notificaciones](/torn-efficient/es/user-guide/notifications/).
 
