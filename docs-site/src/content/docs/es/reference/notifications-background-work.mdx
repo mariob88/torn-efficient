@@ -4,7 +4,12 @@ description: 'El ritmo de refresco de WorkManager, los dos canales de notificaci
 sidebar:
   label: 'Notificaciones y trabajo en segundo plano'
   order: 3
+enUpdated: '2026-12-14'
 ---
+
+import TranslationNotice from '../../../../components/TranslationNotice.astro';
+
+<TranslationNotice enUpdated="2026-12-14" />
 
 La actividad en segundo plano es deliberadamente mínima: **una red de seguridad periódica de WorkManager, refrescos inmediatos de disparo único, notificaciones locales solo por transición, y temporizadores del reloj del sistema guiados por plazos** para las cuentas atrás (con una alarma exacta de disparo único como respaldo en dispositivos sin app de reloj). No hay bucles de sondeo (regla de rendimiento #3) — todo lo que sigue es o dirigido por eventos o una única activación programada.
 

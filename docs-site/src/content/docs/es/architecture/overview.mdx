@@ -4,7 +4,12 @@ description: 'Visión general de la arquitectura: capas, flujo de datos e invari
 sidebar:
   label: 'Visión general'
   order: 0
+enUpdated: '2026-12-14'
 ---
+
+import TranslationNotice from '../../../../components/TranslationNotice.astro';
+
+<TranslationNotice enUpdated="2026-12-14" />
 
 torn-efficient es una app Android de módulo único construida sobre un modelo por capas **offline-first**: la UI lee desde una caché local de Room y renderiza al instante, mientras que la red solo rellena esa caché en segundo plano. No hay ningún WebView en el bucle central — cada pantalla es Compose nativo.
 
