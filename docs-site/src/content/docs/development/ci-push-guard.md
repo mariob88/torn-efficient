@@ -43,7 +43,7 @@ The hook rejects any push whose remote ref is `refs/heads/main` or `refs/heads/d
 
 ## Docs site CI (`.github/workflows/docs.yml`)
 
-For changes under `docs-site/**`: on PRs it runs `npm ci && npm run check` (`astro check` + build); on pushes to `main` it builds and deploys the Astro site to GitHub Pages.
+For changes under `docs-site/**`: on PRs it runs `npm ci && npm run check` (`astro check` + build); on pushes to `main` it builds and deploys the Astro site to GitHub Pages. The deploy job is gated to `refs/heads/main`, so even a `workflow_dispatch` from another branch builds but never deploys.
 
 ---
 

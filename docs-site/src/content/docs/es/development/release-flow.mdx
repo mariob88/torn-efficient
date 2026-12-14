@@ -4,7 +4,12 @@ description: 'Cómo una release pasa de develop a un APK firmado con tag y a su 
 sidebar:
   label: 'Flujo de releases'
   order: 3
+enUpdated: "2026-12-14"
 ---
+
+import TranslationNotice from '../../../../components/TranslationNotice.astro';
+
+<TranslationNotice enUpdated="2026-12-14" />
 
 Una release es una PR desde `develop` hacia `main`, seguida de un tag anotado en `main`. El tag dispara el workflow `Release` (`.github/workflows/release.yml`), que construye y verifica un APK de release **firmado**, y después lo publica como GitHub Release.
 

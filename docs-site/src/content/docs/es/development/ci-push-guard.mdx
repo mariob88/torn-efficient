@@ -4,7 +4,12 @@ description: 'Lo que ejecuta la CI en cada cambio y cómo se bloquean los pushes
 sidebar:
   label: 'CI y protección de push'
   order: 2
+enUpdated: "2026-12-14"
 ---
+
+import TranslationNotice from '../../../../components/TranslationNotice.astro';
+
+<TranslationNotice enUpdated="2026-12-14" />
 
 Dos capas aplican la regla "todos los cambios pasan por pull requests": un hook de git local y la CI. GitHub Free no puede exigir PRs a nivel de servidor en repos privados, así que el cumplimiento es a mejor esfuerzo — pero falla con estrépito si se elude.
 
