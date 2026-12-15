@@ -1,13 +1,16 @@
 package com.torn.efficient.core.data.repo
 
 import com.torn.efficient.core.data.db.ChainDao
+import com.torn.efficient.core.data.db.ChainOrigin
 import com.torn.efficient.core.data.db.ChainStateEntity
 import com.torn.efficient.core.data.db.ChainTargetEntity
+import com.torn.efficient.core.model.ChainPlayer
 import kotlinx.coroutines.flow.Flow
 
 /**
- * Chaining targets + live chain position (P1). Purely local state — no API spend
- * while idle; the chain only updates when the user acts (pitfall rule #3).
+ * Chaining targets + live chain position (plan §5.1). Rows are keyed by
+ * Torn player id where known; import merges by [ChainPlayer.playerId] so
+ * re-importing a player updates the row instead of duplicating it.
  */
 class ChainRepository(private val dao: ChainDao) {
 
@@ -15,38 +18,107 @@ class ChainRepository(private val dao: ChainDao) {
 
     fun observeState(): Flow<ChainStateEntity?> = dao.observeState()
 
-    suspend fun addTarget(name: String, notes: String?): Long {
-        val position = dao.observeTargetsSnapshot().size
-        return dao.upsert(
-            ChainTargetEntity(name = name.trim(), notes = notes?.trim(), position = position),
-        )
+    /** Current targets, one-shot (the `until` scheduler reads this). */
+    suspend fun snapshot(): List<ChainTargetEntity> = dao.observeTargetsSnapshot()
+
+    /**
+     * Import/merge players (plan §5.7). Dedupe by player id: a row that
+     * already exists for [ChainPlayer.playerId] is updated in place (keeping
+     * its manual [ChainPlayer.position]); new rows append after the current
+     * highest position. Rows without a player id (legacy name-only) always
+     * insert.
+     */
+    suspend fun importPlayers(players: List<ChainPlayer>) {
+        if (players.isEmpty()) return
+        val existing = dao.observeTargetsSnapshot()
+        var nextPosition = existing.maxOfOrNull { it.position }?.plus(1) ?: 0
+        val toWrite = ArrayList<ChainTargetEntity>(players.size)
+        val seen = HashSet<Int>()
+        for (player in players) {
+            val pid = player.playerId
+            val current = pid?.let { p -> existing.firstOrNull { it.playerId == p } }
+            if (current != null) {
+                // Re-import: refresh status/provenance, keep the manual order.
+                toWrite += current.copy(
+                    name = player.name.ifBlank { current.name },
+                    level = player.level ?: current.level,
+                    factionId = player.factionId ?: current.factionId,
+                    state = player.state ?: current.state,
+                    statusDescription = player.lastActionStatus ?: current.statusDescription,
+                    statusUntil = player.until ?: current.statusUntil,
+                    lastActionStatus = player.lastActionStatus ?: current.lastActionStatus,
+                    lastActionAt = player.lastActionAt ?: current.lastActionAt,
+                    origin = player.origin.name,
+                    originRef = player.originRef ?: current.originRef,
+                    lastCheckedAt = System.currentTimeMillis(),
+                )
+                seen += pid!!
+                continue
+            }
+            if (pid != null && !seen.add(pid)) continue // duplicate within one batch
+            toWrite += ChainTargetEntity(
+                name = player.name,
+                position = nextPosition++,
+                playerId = pid,
+                level = player.level,
+                factionId = player.factionId,
+                state = player.state,
+                statusUntil = player.until,
+                lastActionStatus = player.lastActionStatus,
+                lastActionAt = player.lastActionAt,
+                origin = player.origin.name,
+                originRef = player.originRef,
+                lastCheckedAt = player.lastActionAt,
+            )
+        }
+        dao.upsertAll(toWrite)
     }
 
-    suspend fun renameTarget(id: Long, name: String, notes: String?) {
-        val existing = dao.getTarget(id) ?: return
-        dao.upsert(existing.copy(name = name.trim(), notes = notes?.trim()))
+    /**
+     * Status merge from a `user/list` / `faction/<id>/members` /
+     * `user/<id>/basic` sweep (plan §5.4): update the cached status fields
+     * and stamp [ChainTargetEntity.lastCheckedAt]; rows that no longer exist
+     * are left untouched (never silently deleted).
+     */
+    suspend fun mergeStatuses(players: List<ChainPlayer>) {
+        if (players.isEmpty()) return
+        val checkedAt = System.currentTimeMillis()
+        val toWrite = ArrayList<ChainTargetEntity>(players.size)
+        for (player in players) {
+            val pid = player.playerId ?: continue
+            val current = dao.getByPlayerId(pid) ?: continue
+            toWrite += current.copy(
+                name = player.name.ifBlank { current.name },
+                level = player.level ?: current.level,
+                factionId = player.factionId ?: current.factionId,
+                state = player.state,
+                statusUntil = player.until,
+                lastActionStatus = player.lastActionStatus,
+                lastActionAt = player.lastActionAt,
+                lastCheckedAt = checkedAt,
+            )
+        }
+        dao.upsertAll(toWrite)
+    }
+
+    /** Drag-to-reorder (plan §4): persist the new READY order as positions. */
+    suspend fun reorder(ids: List<Long>) {
+        if (ids.isEmpty()) return
+        val byId = dao.observeTargetsSnapshot().associateBy { it.id }
+        val toWrite = ids.mapIndexed { index, id -> byId[id]?.copy(position = index) }.filterNotNull()
+        dao.upsertAll(toWrite)
+    }
+
+    /**
+     * Legacy "link a player" (plan §4): attach a Torn player id to a
+     * name-only row so it gains status/attack actions.
+     */
+    suspend fun attachPlayer(targetId: Long, playerId: Int) {
+        val current = dao.getTarget(targetId) ?: return
+        dao.upsert(current.copy(playerId = playerId, origin = ChainOrigin.MANUAL.name))
     }
 
     suspend fun deleteTarget(id: Long) = dao.delete(id)
-
-    /** Make [id] the single active target. */
-    suspend fun setActive(id: Long) {
-        dao.clearActive()
-        val target = dao.getTarget(id) ?: return
-        dao.upsert(target.copy(active = true))
-    }
-
-    /** Advance the live chain counter by one (keeps the watcher snapshot intact). */
-    suspend fun increment() {
-        val existing = dao.getState() ?: ChainStateEntity()
-        dao.upsertState(existing.copy(currentPosition = existing.currentPosition + 1, lastUpdated = now()))
-    }
-
-    /** Reset the live chain counter to zero (keeps the watcher snapshot intact). */
-    suspend fun resetChain() {
-        val existing = dao.getState() ?: ChainStateEntity()
-        dao.upsertState(existing.copy(currentPosition = 0, lastUpdated = now()))
-    }
 
     /**
      * Watcher: persist the latest API chain snapshot (plan §5.1). The

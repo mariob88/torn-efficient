@@ -1,42 +1,37 @@
 package com.torn.efficient.feature.chaining
 
-import android.content.Intent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.torn.efficient.core.data.ChainSnapshot
 import com.torn.efficient.core.data.ChainWatcher
+import com.torn.efficient.core.data.RefreshScope
 import com.torn.efficient.core.data.db.ChainTargetEntity
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.core.model.ChainGroup
+import com.torn.efficient.core.model.ChainPlayer
+import com.torn.efficient.core.model.ChainSorter
+import com.torn.efficient.core.model.isChainReady
 import com.torn.efficient.core.notif.ChainWatchService
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** UI-facing state for the Chaining tab (plan §4). */
 data class ChainUiState(
     val targets: List<ChainTargetEntity> = emptyList(),
-    val currentPosition: Int = 0,
-    val activeId: Long? = null,
     /** Faction id being watched, 0 = not watching. */
     val watchFactionId: Long = 0,
-    /** The user's own faction id (0 = none / unknown), used to seed the watch. */
+    /** The user's own faction id (0 = none / unknown), seeds the watch. */
     val myFactionId: Long = 0,
     /** Watcher poll interval in ms. */
     val pollIntervalMs: Long = ChainWatcher.DEFAULT_INTERVAL_MS,
     /** Live chain snapshot from the API (null when not watching / never fetched). */
-    val chain: ChainSnapshotUi? = null,
+    val chain: ChainSnapshot? = null,
     /** True while the watcher is backing off from rate limits. */
     val rateLimited: Boolean = false,
-)
-
-/** UI-facing chain snapshot (plain fields, no Room dependency). */
-data class ChainSnapshotUi(
-    val factionId: Long,
-    val chainId: Long,
-    val current: Int,
-    val max: Int,
-    val timeoutSeconds: Long,
-    val cooldown: Long,
-    val fetchedAtElapsed: Long,
 )
 
 class ChainViewModel(
@@ -45,102 +40,126 @@ class ChainViewModel(
 
     private val repo = container.chainRepository()
     private val settings = container.settingsRepository()
+    private val watcher = container.chainWatcher
+
     private val _state = MutableStateFlow(ChainUiState())
-    val state: StateFlow<ChainUiState> = _state
+    val state: StateFlow<ChainUiState> = _state.asStateFlow()
+
+    private val _alertMessage = MutableStateFlow<String?>(null)
+    val alertMessage: StateFlow<String?> = _alertMessage.asStateFlow()
 
     init {
         viewModelScope.launch {
             repo.observeTargets().collect { targets ->
-                val active = targets.firstOrNull { it.active }?.id
-                _state.update { it.copy(targets = targets, activeId = active) }
+                _state.update { it.copy(targets = targets) }
             }
         }
+        viewModelScope.launch { watcher.snapshot.collect { snap -> _state.update { it.copy(chain = snap) } } }
         viewModelScope.launch {
-            repo.observeState().collect { st ->
-                _state.update { it.copy(currentPosition = st?.currentPosition ?: 0) }
-            }
-        }
-        viewModelScope.launch {
-            container.chainWatcher.snapshot.collect { snap ->
-                _state.update {
-                    it.copy(
-                        chain = snap?.let { s ->
-                            ChainSnapshotUi(
-                                factionId = s.factionId,
-                                chainId = s.chainId,
-                                current = s.current,
-                                max = s.max,
-                                timeoutSeconds = s.timeoutSeconds,
-                                cooldown = s.cooldown,
-                                fetchedAtElapsed = s.fetchedAtElapsed,
-                            )
-                        },
-                    )
-                }
-            }
-        }
-        viewModelScope.launch {
-            container.chainWatcher.rateLimited.collect { limited ->
-                _state.update { it.copy(rateLimited = limited) }
-            }
+            watcher.rateLimited.collect { limited -> _state.update { it.copy(rateLimited = limited) } }
         }
         viewModelScope.launch {
             container.statusRepository().observe().collect { status ->
                 _state.update { it.copy(myFactionId = status?.faction?.id ?: 0L) }
             }
         }
+        // Return-refresh from the in-app browser (same pattern as StatusViewModel).
+        viewModelScope.launch {
+            container.refreshBus.events
+                .filter { it == RefreshScope.CHAIN }
+                .collect { refresh() }
+        }
+        // Restore the watched faction from a previous session (service/START_STICKY).
+        viewModelScope.launch {
+            val watched = repo.watchFaction()
+            if (watched != null && watched != 0L) {
+                _state.update { it.copy(watchFactionId = watched, pollIntervalMs = settings.chainPollIntervalMs.takeIf { it > 0 } ?: ChainWatcher.DEFAULT_INTERVAL_MS) }
+            }
+        }
     }
 
-    fun addTarget(name: String, notes: String?) {
-        if (name.isBlank()) return
-        viewModelScope.launch { repo.addTarget(name, notes) }
+    /** Manual refresh: target statuses + immediate chain poll when watching. */
+    fun refresh() {
+        viewModelScope.launch {
+            watcher.sweepStatuses()
+            if (_state.value.watchFactionId > 0) watcher.pollOnce()
+        }
+    }
+
+    fun setAlertMessage(message: String?) {
+        _alertMessage.value = message
+    }
+
+    fun clearAlert() {
+        _alertMessage.value = null
+    }
+
+    // ---- Target list (plan §4) ----
+
+    /** READY targets in manual order; UNAVAILABLE soonest-to-free first. */
+    fun groupedTargets(): Map<ChainGroup, List<ChainPlayer>> =
+        ChainSorter.group(_state.value.targets.map(::entityToPlayer))
+
+    fun readyTargets(): List<ChainPlayer> = groupedTargets()[ChainGroup.READY].orEmpty()
+
+    fun unavailableTargets(): List<ChainPlayer> = groupedTargets()[ChainGroup.UNAVAILABLE].orEmpty()
+
+    /** Name-only legacy rows with no player id to link yet. */
+    fun unlinkedTargets(): List<ChainTargetEntity> =
+        _state.value.targets.filter { it.playerId == null }
+
+    private fun entityToPlayer(entity: ChainTargetEntity): ChainPlayer =
+        com.torn.efficient.core.data.ChainMapper.fromEntity(entity)
+
+    /** Drag-to-reorder within READY: persists the new positions. */
+    fun reorderReady(orderedIds: List<Long>) {
+        viewModelScope.launch { repo.reorder(orderedIds) }
+    }
+
+    /** Import/merge players (add-players sheet): dedupe by player id. */
+    fun importPlayers(players: List<ChainPlayer>) {
+        viewModelScope.launch { repo.importPlayers(players) }
+    }
+
+    /** Legacy "link a player": attach a Torn id to a name-only row. */
+    fun attachPlayer(targetId: Long, playerId: Int) {
+        viewModelScope.launch { repo.attachPlayer(targetId, playerId) }
     }
 
     fun deleteTarget(id: Long) {
         viewModelScope.launch { repo.deleteTarget(id) }
     }
 
-    fun setActive(id: Long) {
-        viewModelScope.launch { repo.setActive(id) }
-    }
+    // ---- Watch controls ----
 
-    /** Advance the chain: mark current target done, move to next, bump counter. */
-    fun advance() {
-        viewModelScope.launch {
-            val targets = _state.value.targets
-            val activeId = _state.value.activeId ?: targets.firstOrNull()?.id ?: return@launch
-            val index = targets.indexOfFirst { it.id == activeId }
-            if (index >= 0 && index + 1 < targets.size) {
-                repo.setActive(targets[index + 1].id)
-            }
-            repo.increment()
-        }
-    }
-
-    fun reset() {
-        viewModelScope.launch { repo.resetChain() }
-    }
-
-    /** Start (or restart) watching the user's own faction at [intervalMs]. */
+    /** Start (or restart) watching [factionId] at [intervalMs]; 0 = my faction. */
     fun startWatch(factionId: Long, intervalMs: Long) {
         settings.chainPollIntervalMs = intervalMs
-        _state.update { it.copy(pollIntervalMs = intervalMs, watchFactionId = factionId) }
-        container.chainWatcher.start(factionId, intervalMs)
-        ChainWatchService.start(context = container.appContext(), factionId = factionId, intervalMs = intervalMs)
+        _state.update { it.copy(pollIntervalMs = intervalMs) }
+        val resolved = if (factionId == 0L) _state.value.myFactionId else factionId
+        if (resolved <= 0L) {
+            _alertMessage.value = "Could not resolve your faction id — open your profile first."
+            return
+        }
+        watcher.start(resolved, intervalMs)
+        ChainWatchService.start(context = container.appContext(), factionId = resolved, intervalMs = intervalMs)
+        _state.update { it.copy(watchFactionId = resolved) }
     }
 
-    /** Stop watching. */
+    /** Stop watching; keeps the persisted watch faction so restore works. */
     fun stopWatch() {
         _state.update { it.copy(watchFactionId = 0, rateLimited = false) }
-        container.chainWatcher.stop()
+        watcher.stop()
         ChainWatchService.stop(context = container.appContext())
     }
 
+    /** Change the poll cadence while watching (10s/15s/30s chips). */
     fun setInterval(intervalMs: Long) {
+        settings.chainPollIntervalMs = intervalMs
         _state.update { it.copy(pollIntervalMs = intervalMs) }
         val faction = _state.value.watchFactionId
         if (faction > 0) {
-            container.chainWatcher.start(faction, intervalMs)
+            watcher.start(faction, intervalMs)
             ChainWatchService.start(context = container.appContext(), factionId = faction, intervalMs = intervalMs)
         }
     }

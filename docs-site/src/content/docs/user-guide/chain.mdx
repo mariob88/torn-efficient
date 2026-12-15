@@ -1,6 +1,6 @@
 ---
 title: 'Chain'
-description: 'The chaining tracker: a local target list and position counter, plus the chain watcher that monitors your faction chain through the API with threshold alerts.'
+description: 'The chaining tracker: a Ready/Unavailable target list fed by your Torn lists, factions and player ids, plus the chain watcher that monitors your faction chain with threshold alerts.'
 sidebar:
   label: 'Chain'
   order: 4
@@ -10,24 +10,19 @@ enUpdated: '2026-12-15'
 import Screenshot from '../../../components/Screenshot.astro';
 import chainShot from '../../../assets/screenshots/chain.webp';
 
-The **Chain** tab (third bottom icon) tracks "chaining" — keeping a sequence of actions going without breaking it. The target list and position counter are fully local (stored in the app's database, no API calls), while the new **Chain watcher** card monitors your faction's chain through the Torn API and alerts you as it runs.
+The **Chain** tab (third bottom icon) tracks "chaining" — keeping a sequence of actions going without breaking it. Two parts live here: the **chain watcher** card, which monitors your faction's chain through the Torn API with threshold alerts, and your **target list**, split into players who are ready to attack right now and players who are temporarily unavailable.
 
-<Screenshot src={chainShot} alt="Chain tab showing Current position x1 with Advance and Reset buttons, two targets (Target alpha with a chain note and Target beta marked active), and a New target form with a name field, an optional notes field and an Add target button" caption="The Chain tab: the current position counter, your target list, and the add-target form." />
-
-## Current position
-
-- **Counter** — how many actions you have chained in this run (e.g. `x1`, `x2`, …).
-- **Advance** — increments the counter by one and moves the active target to the next one in the list. Disabled until you have at least one target.
-- **Reset** — sets the counter back to zero when you break the chain or start over.
+<Screenshot src={chainShot} alt="Chain tab with the chain watcher card and the player's target list" caption="The Chain tab: the chain watcher card and your target list." />
 
 ## Chain watcher
 
-The **Chain watcher** card monitors your faction's chain through the Torn API — the live position, the countdown, and threshold alerts as the chain runs. It is the one place in the Chain tab that calls the API, and only while you are watching.
+The **Chain watcher** card monitors your faction's chain through the Torn API — the live position, the countdown, and threshold alerts as the chain runs.
 
 - **Start / Stop** — begins or ends watching. Start needs you to be in a faction (the watcher monitors your own faction's chain).
 - **Interval chips (10s / 15s / 30s)** — how often the watcher polls the chain. The default is **15s**; the choice is remembered between sessions.
-- **Live countdown** — while watching, the card shows the chain's remaining time (e.g. "Chain running — 1:23 left") and the current position (`x current/max`). The countdown is interpolated locally once per second from the last poll — it never polls per second.
-- **Idle cadence** — when the faction has no chain, polling drops to a calmer 30s cadence and the card says "Chain idle — watching for the next one".
+- **Live countdown** — while watching, the card shows the chain's remaining time (e.g. "Chain running — 1:23 left") and the current position (`x current/max`). The countdown is interpolated locally once per second from the last poll — it never polls per second. Tapping the chain status line opens the faction chain page in the in-app browser.
+- **Idle cadence** — when the faction has no chain, polling drops to a calmer 30s cadence and the card says the chain is idle while watching for the next one.
+- **Refresh** (circular-arrow icon) — fetches fresh target statuses now, and polls the chain immediately while watching.
 
 ### Threshold alerts
 
@@ -35,24 +30,35 @@ While watching, the app posts a notification each time the chain crosses **1:30*
 
 Watching runs in a **foreground service** with a persistent notification (with a **Stop** action), so it keeps working when the app is in the background. If Torn rate-limits the watcher, it backs off (15s → 30s → 60s) and the card shows a rate-limit note.
 
-## Targets
+## Your targets
 
-Your ordered list of chain targets. Each entry has:
+Below the watcher card, your tracked players are split into two sections:
 
-- **Name** (required) and an optional **notes** line shown underneath.
-- **Active marker** — the current target is highlighted (e.g. "Target beta" with "active"). Only one target is active at a time; tapping **Set active** on another target switches it.
-- **Delete** (trash icon) — removes the target.
+- **Ready** — players whose cached Torn status is `Okay` (or unknown, before the first fetch). Ready rows keep the manual order you set: drag the handle on a row to reorder the list, and the order is remembered.
+- **Unavailable** — players in Hospital, Jail, Traveling, Abroad, Federal, Fallen, Dormant or Awoken. This section starts **collapsed**; tap its header to expand it. Rows float soonest-to-free to the top and show a live "free in …" countdown.
 
-The order of the list is the order you add targets, and **Advance** walks down that order.
+A row only moves between sections when its status really changes — the list never shuffles on every poll.
 
-## Adding a target
+Each row shows the player's name, level, faction and current status, plus their last-action status (Online/Idle/Offline and how long ago). Statuses refresh in the background while watching: bulk list/members sweeps cover players imported from your Torn lists or a faction, and manually added players are re-checked exactly when their status is due to expire (with a periodic safety sweep as a fallback). Nothing is polled per second.
 
-The **New target** form at the bottom takes a **Target name** (required) and optional **Notes**. The **Add target** button stays disabled until the name field has text. New targets are appended to the end of the list.
+- **Tap a row** — attack that player (opens the attack page in the in-app browser).
+- **Person icon** — open the player's profile.
+- **Trash icon** — remove the player from the list.
 
-> The target list and counter stay on your device only — there is no sync or sharing. The watcher polls the public faction-chain endpoint while you watch, and nothing about your watching is stored remotely.
+### Adding players
 
----
+Tap **Add players** (the floating button, or the button in the empty state) to open the import sheet. It has three sources:
 
-**Related**
-- [Status tab](/torn-efficient/user-guide/status-tab/)
-- [Events & forums](/torn-efficient/user-guide/events-forums/)
+- **My lists** — your Torn **Targets** and **Enemies** lists. Pick one or more players and import them. Re-importing a player you already track updates their row instead of duplicating it.
+- **Faction** — enter a faction id to pick from its member roster, or a faction name to search factions first and then pick members.
+- **By id / URL** — paste a player id or a copied profile/attack link (`profiles.php?XID=…` or `loader.php?user2ID=…`) and the player is added directly.
+
+:::note
+An advanced Torn player search (name, level, last action, gender, faction filters) is planned as a follow-up; until then use the sources above.
+:::
+
+### Legacy targets
+
+Targets added by name only (from older versions of the tab, with no Torn player id) are kept and shown with a "Link player" action — they are never silently deleted. Tap **Link player** (or the banner at the top of the list) and search by player name, id or URL to attach the matching Torn player; the row then gains live status, attack and profile actions.
+
+> Your target list stays on your device only — there is no sync or sharing. While watching, the app polls the public faction-chain endpoint and refreshes target statuses through the API; nothing about your watching is stored remotely.

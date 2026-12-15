@@ -13,9 +13,9 @@ class RefreshMappingTest {
     }
 
     @Test
-    fun `attack refreshes status and events`() {
+    fun `attack refreshes status events and chain`() {
         assertEquals(
-            setOf(RefreshScope.STATUS, RefreshScope.EVENTS),
+            setOf(RefreshScope.STATUS, RefreshScope.EVENTS, RefreshScope.CHAIN),
             GameTarget.Attack(1).refresh,
         )
     }
