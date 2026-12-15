@@ -288,6 +288,17 @@ class ChainApiTest {
     }
 
     @Test
+    fun `searchUsers forwards offset for name searches and cursor for nameless ones`() = withApi(userSearchJson) { api, urls ->
+        api.searchUsers(SearchFilters.Query(name = "Test", offset = 25L))
+        api.searchUsers(SearchFilters.Query(cursor = "abc123"))
+        val (byOffset, byCursor) = urls
+        assertTrue(byOffset, byOffset.contains("offset=25"))
+        assertTrue(byOffset, !byOffset.contains("cursor="))
+        assertTrue(byCursor, byCursor.contains("cursor=abc123"))
+        assertTrue(byCursor, !byCursor.contains("offset="))
+    }
+
+    @Test
     fun `getUserBasic decodes the single-player status block`() = withApi(userBasicJson) { api, urls ->
         val profile = api.getUserBasic(1111116)
         assertNotNull(profile)

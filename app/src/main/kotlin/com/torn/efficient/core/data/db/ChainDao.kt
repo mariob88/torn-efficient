@@ -30,6 +30,9 @@ interface ChainDao {
     @Query("DELETE FROM chain_targets WHERE id = :id")
     suspend fun delete(id: Long)
 
+    @Query("DELETE FROM chain_targets WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
+
     /** SEC-11: wipe every chaining target when the API key is removed. */
     @Query("DELETE FROM chain_targets")
     suspend fun clearAll()

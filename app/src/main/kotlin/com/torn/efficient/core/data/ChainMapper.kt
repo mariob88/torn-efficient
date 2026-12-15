@@ -3,6 +3,7 @@ package com.torn.efficient.core.data
 import com.torn.efficient.core.api.model.FactionMemberDto
 import com.torn.efficient.core.api.model.UserBasicProfileDto
 import com.torn.efficient.core.api.model.UserListRowDto
+import com.torn.efficient.core.api.model.UserSearchRowDto
 import com.torn.efficient.core.data.db.ChainOrigin
 import com.torn.efficient.core.data.db.ChainTargetEntity
 import com.torn.efficient.core.model.ChainPlayer
@@ -66,6 +67,27 @@ object ChainMapper {
         lastActionAt = row.last_action?.timestamp,
         origin = ChainOrigin.FACTION,
         originRef = factionId.toInt(),
+        position = position,
+    )
+
+    /**
+     * `v2/user/search` row → domain (advanced search, plan §5.8). Search rows
+     * carry no status block — state stays unknown (`null` = Ready) until the
+     * importer enriches the row via [fromBasic] or the status sweep runs.
+     * The `online` string shares the `last_action.status` value set.
+     */
+    fun fromSearchRow(row: UserSearchRowDto, position: Int): ChainPlayer = ChainPlayer(
+        targetId = 0L,
+        playerId = row.id?.toInt(),
+        name = row.name.orEmpty(),
+        level = row.level,
+        factionId = row.faction_id?.toInt(),
+        state = null,
+        until = null,
+        lastActionStatus = row.online,
+        lastActionAt = null,
+        origin = ChainOrigin.MANUAL,
+        originRef = null,
         position = position,
     )
 

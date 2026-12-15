@@ -160,6 +160,42 @@ class SearchFiltersTest {
         assertEquals(genders.size, genders.distinct().size)
     }
 
+    @Test
+    fun `query persistence round-trips the filter fields`() {
+        val query = SearchFilters.Query(
+            name = "berlih",
+            relationship = SearchFilters.Relationship.NOT_IN_HOSPITAL,
+            lastAction = SearchFilters.LastAction.WEEK_AGO,
+            gender = SearchFilters.Gender.ENBY,
+            dynamic = listOf(
+                SearchFilters.Dynamic(SearchFilters.DynamicField.LEVEL, SearchFilters.DynamicOp.GE, 50),
+                SearchFilters.Dynamic(SearchFilters.DynamicField.DAYS_OLD, SearchFilters.DynamicOp.LE, 3000),
+                SearchFilters.Dynamic(SearchFilters.DynamicField.OFFENCES, SearchFilters.DynamicOp.GT, 2),
+            ),
+            factionIds = listOf(49319L, 123L),
+        )
+        assertEquals(query, SearchFilters.decodeQuery(SearchFilters.encodeQuery(query)))
+    }
+
+    @Test
+    fun `paging state is not persisted`() {
+        val decoded = SearchFilters.decodeQuery(
+            SearchFilters.encodeQuery(
+                SearchFilters.Query(name = "x", offset = 50L, cursor = "abc")
+            )
+        )
+        assertEquals(0L, decoded?.offset)
+        assertNull(decoded?.cursor)
+    }
+
+    @Test
+    fun `decode rejects malformed json and unknown enum names`() {
+        assertNull(SearchFilters.decodeQuery(""))
+        assertNull(SearchFilters.decodeQuery("not json"))
+        assertNull(SearchFilters.decodeQuery("""{"relationship":"BOGUS"}"""))
+        assertNull(SearchFilters.decodeQuery("""{"dynamic":[{"field":"level","op":"??","value":1}]}"""))
+    }
+
     private fun assertNotNullParts(token: String, parsed: SearchFilters.Dynamic? = null) {
         val value = parsed ?: SearchFilters.parseDynamic(token)
         assertTrue(token, value != null)

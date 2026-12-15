@@ -77,6 +77,14 @@ class SettingsRepository(
         set(value) = plain.edit().putLong(KEY_WATCH_LAST_CHAIN_ID, value).apply()
 
     /**
+     * Last advanced-search filter set (JSON, see `SearchFilters.encodeQuery`),
+     * restored when the add-players search sheet opens (plan §5.8).
+     */
+    var chainLastSearchFilters: String
+        get() = plain.getString(KEY_LAST_SEARCH_FILTERS, "") ?: ""
+        set(value) = plain.edit().putString(KEY_LAST_SEARCH_FILTERS, value).apply()
+
+    /**
      * Validate the stored key against the API, cache the result.
      * Returns true when valid. Cheap: one `basic` call through the governor.
      */
@@ -94,5 +102,6 @@ class SettingsRepository(
         private const val KEY_WATCH_INTERVAL_MS = "chain_watch_interval_ms"
         private const val KEY_WATCH_ALERT_FIRED = "chain_watch_alert_fired"
         private const val KEY_WATCH_LAST_CHAIN_ID = "chain_watch_last_chain_id"
+        private const val KEY_LAST_SEARCH_FILTERS = "chain_last_search_filters"
     }
 }
