@@ -34,7 +34,7 @@ The full evidence — what Torn PDA does and why each choice is slow — is in `
 
 ## The chain watcher's polling budget (rule #3/#4 in practice)
 
-The chain watcher is the app's only user-facing poll loop, so it gets an explicit budget (15 s default cadence): chain poll **4 req/min** (idle: 2), threshold confirm polls ~0.1, plus the list/member refreshes from the chain-list feature (later PRs). Steady state ≈ 10–12 req/min against the 30/min governor cap — a third of the budget, leaving the rest for everything else.
+The chain watcher is the app's only user-facing poll loop, so it gets an explicit budget (15 s default cadence): chain poll **4 req/min** (idle: 2), threshold confirm polls ~0.1, plus the list/member refreshes from the chain-list feature. Steady state ≈ 10–12 req/min against the 30/min governor cap — a third of the budget, leaving the rest for everything else.
 
 Two rules the watcher follows that are worth calling out:
 
