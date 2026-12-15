@@ -11,7 +11,7 @@ torn-efficient es una **aplicación Android no oficial** para el RPG de navegado
 ## Características clave
 
 - **Offline-first**: Todos los datos se guardan localmente en una base de datos Room. La app funciona sin conexión tras la sincronización inicial.
-- **Cache-friendly**: Planificación inteligente de actualizaciones que respeta los límites de tasa de Torn (15 llamadas/min) y prioriza datos frescos.
+- **Cache-friendly**: Planificación inteligente de actualizaciones que respeta los límites de tasa de Torn (30 llamadas/min) y prioriza datos frescos.
 - **100% Kotlin + Compose**: Construida con Material 3 y Jetpack Compose, sin layouts XML.
 - **Sin backend**: Tu clave API nunca sale de tu dispositivo. Almacenada de forma segura usando `EncryptedSharedPreferences` respaldado por Android Keystore.
 - **Ligera**: 74 archivos Kotlin, módulo Gradle único, minSdk 24.
@@ -34,7 +34,7 @@ torn-efficient es una **aplicación Android no oficial** para el RPG de navegado
 
 ## Estado
 
-**v0 — núcleo estable**. Las cuatro pestañas principales (Estado, Social, Cadena, Cuenta) son funcionales para uso de solo lectura. **Cadena se está rediseñando** — la implementación actual es un trabajo en progreso. La función de **acciones / navegador bajo demanda** (enlaces pulsables que abren un WebView precalentado) está en fase de diseño — ver [Proyecto → Hoja de ruta](/torn-efficient/es/project/roadmap/).
+**v0 — núcleo estable**. Las cuatro pestañas principales (Estado, Social, Cadena, Cuenta) son funcionales para uso de solo lectura. **La Cadena ha sido rediseñada** — el watcher, la lista de objetivos y la búsqueda avanzada están completos. La función de **acciones / navegador bajo demanda** (enlaces pulsables que abren un WebView precalentado) está en fase de diseño — ver [Proyecto → Hoja de ruta](/torn-efficient/es/project/roadmap/).
 
 ---
 

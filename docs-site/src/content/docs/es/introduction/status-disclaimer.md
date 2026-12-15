@@ -17,7 +17,7 @@ sidebar:
 | Pestaña Estado | ✅ Completa |
 | Guerra de facción | ✅ Completa |
 | Eventos y foros | ✅ Completa |
-| Cadena | 🔄 Rediseño en curso |
+| Cadena | ✅ Completa |
 | Cuenta y seguridad | ✅ Completa |
 | Notificaciones | ✅ Completa |
 | Apariencia | ✅ Sigue el tema del sistema (aún sin interruptor en la app) |
@@ -38,7 +38,7 @@ sidebar:
 ## Cumplimiento de la API
 
 - Consumidor de solo lectura (0 endpoints de escritura en OpenAPI 6.23.0)
-- Límite de tasa respetado: ≤ 15 llamadas/minuto via `RateGovernor`
+- Límite de tasa respetado: ≤ 30 llamadas/minuto via `RateGovernor`
 - User-Agent identifica la app: `torn-efficient/<version>`
 - Sin conexiones concurrentes más allá del pool gobernado
 
@@ -46,7 +46,6 @@ sidebar:
 
 - **Issues**: [GitHub Issues](https://github.com/mariob88/torn-efficient/issues)
 - **Discusiones**: [GitHub Discussions](https://github.com/mariob88/torn-efficient/discussions)
-- **Seguridad**: Ver [`security.md`](https://github.com/mariob88/torn-efficient/blob/main/security.md) en la raíz del repositorio
 
 ## Licencia
 

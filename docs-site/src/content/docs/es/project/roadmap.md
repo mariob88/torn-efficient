@@ -12,7 +12,7 @@ sidebar:
 - Pestaña Estado: vitales, stats de batalla, hospital/cárcel, cooldowns
 - Guerra de facción: barras de puntuación, cadenas, columnas de miembros, explorador
 - Eventos y foros: pestañas de categoría, feed, lector de hilos
-- Cadena: objetivos, posición, avance/reinicio, persistencia *(rediseño en curso)*
+- Cadena: lista de objetivos Listos/No disponibles importada desde tus listas de Torn, facciones, búsqueda avanzada de jugadores o ids (tocar para atacar, arrastrar para reordenar), más el chain watcher vía API con alertas de umbral
 - Cuenta: entrada/validación clave API, Keystore, cerrar sesión
 - Notificaciones: energía, nervio, viaje; canales, gating
 - Apariencia: oscuro/claro, toggle de animaciones

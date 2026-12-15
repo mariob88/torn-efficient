@@ -8,6 +8,16 @@ sidebar:
 
 Human-curated, newest first. App releases are cut from `main` (tagged `vX.Y.Z`); every entry links the PR(s) that delivered it. Documentation and CI-only changes are listed briefly — see the [release flow](/torn-efficient/development/release-flow/) for how versions are cut.
 
+## v0.4.0 — 2026-12-15
+
+The Chain tab redesign: API-backed watcher, target lists and advanced search.
+
+- **Chain watcher** — a foreground-service watcher monitors your faction's chain (15s default cadence, 30s idle) with confirmed alerts at 1:30 / 1:00 / 0:30 remaining and on chain end; exact-alarm wakes keep alerts on time in Doze ([#80](https://github.com/mariob88/torn-efficient/pull/80), [#87](https://github.com/mariob88/torn-efficient/pull/87))
+- **Target list** — Ready/Unavailable sections fed by your Torn Targets/Enemies lists, a faction roster (the war enemy auto-loads), player ids/URLs or advanced search; drag to reorder, tap to attack, background status sweeps, delete-all actions and a 50-player cap shown in the header ([#85](https://github.com/mariob88/torn-efficient/pull/85), [#86](https://github.com/mariob88/torn-efficient/pull/86))
+- **Advanced search** — Torn's full filter grammar (status, last action, gender, level/days ranges, factions) with quota-aware paging, Shuffle results, select-all and persisted filters; imported statuses refresh in the background instead of blocking the sheet ([#86](https://github.com/mariob88/torn-efficient/pull/86))
+- **Fixes** — merged double-tap gestures so the status timer arms reliably ([#81](https://github.com/mariob88/torn-efficient/pull/81)); the in-app browser no longer cards 5xx pages that rendered ([#82](https://github.com/mariob88/torn-efficient/pull/82)); removing the API key now also stops the chain watcher ([#87](https://github.com/mariob88/torn-efficient/pull/87))
+- **Docs & tooling** — git worktree workflow documented ([#78](https://github.com/mariob88/torn-efficient/pull/78)); Spanish pages synced, including the full chain guide translation and refreshed screenshot ([#84](https://github.com/mariob88/torn-efficient/pull/84), [#88](https://github.com/mariob88/torn-efficient/pull/88))
+
 ## v0.3.1 — 2026-12-14
 
 In-app browser fix, project footer and synthwave launcher icon.

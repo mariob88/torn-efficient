@@ -21,6 +21,12 @@ La app modela solo el puñado de endpoints que realmente usa (regla de rendimien
 | `user/newevents?selections=events&striptags=true` | Recuento de eventos no vistos para la insignia. | `USER` | `newevents` | No se cachea — transitorio |
 | `user?selections=events&limit=&from=&striptags=true` | Feed de eventos con deltas basadas en cursor (`from` = última marca de tiempo vista) y deduplicación por upsert. | `USER` | `events:<from>:<limit>` | Tabla `events` de Room |
 | `user?selections=basic` | Validación de clave — una llamada mínima que tiene éxito si y solo si la clave es válida. | `USER` | `validate` | Bandera de validez en prefs planos (`key_valid`) |
+| `faction/{id}/chain` | Instantánea actual de la cadena para el vigilante de cadenas. Cuando no hay ninguna cadena activa, Torn sigue respondiendo con un marcador en reposo (`max:10`, `timeout:0`, `end:<request time>`) — `end` **no** es señal de fin. | `COOLDOWN` | `chain:<id>` | No se cachea — transitorio |
+| `user/list?cat=Targets\|Enemies` | Las listas de objetivos/enemigos de Torn del jugador — origen de importación para la lista de cadenas. Requiere una clave **Limited**. | `USER` | `userlist:<cat>` | No se cachea — transitorio |
+| `faction/{id}/members` | Todos los miembros de la facción con sus estados — origen de importación para la lista de cadenas. | `USER` | `factionmembers:<id>` | No se cachea — transitorio |
+| `faction/search?name=` | Búsqueda de facciones por nombre (ayudante de importación). | `USER` | `factionsearch:<name>` | No se cachea — transitorio |
+| `user/search?name=&filters=` | Búsqueda avanzada de jugadores. Tope duro de 25 filas por llamada y límite de 20 búsquedas/min por jugador; las filas de búsqueda no llevan objeto de estado — enrquézcalas con `user/{id}/basic`. | `USER` | `usersearch:<filters>:<name>` | No se cachea — transitorio |
+| `user/{id}/basic` | Bloque de estado de un solo jugador (enum `status.state`) — la única forma de obtener el estado de un jugador cualquiera. | `USER` | `userbasic:<id>` | No se cachea — transitorio |
 
 ## Endpoints del foro (`ForumApiV2.kt`)
 

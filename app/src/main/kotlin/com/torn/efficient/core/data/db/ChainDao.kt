@@ -17,11 +17,21 @@ interface ChainDao {
     @Query("SELECT * FROM chain_targets WHERE id = :id LIMIT 1")
     suspend fun getTarget(id: Long): ChainTargetEntity?
 
+    @Query("SELECT * FROM chain_targets WHERE playerId = :playerId LIMIT 1")
+    suspend fun getByPlayerId(playerId: Int): ChainTargetEntity?
+
     @Upsert
     suspend fun upsert(target: ChainTargetEntity): Long
 
+    /** Bulk status merge from a `user/list` / `faction/{id}/members` sweep. */
+    @Upsert
+    suspend fun upsertAll(targets: List<ChainTargetEntity>)
+
     @Query("DELETE FROM chain_targets WHERE id = :id")
     suspend fun delete(id: Long)
+
+    @Query("DELETE FROM chain_targets WHERE id IN (:ids)")
+    suspend fun deleteByIds(ids: List<Long>)
 
     /** SEC-11: wipe every chaining target when the API key is removed. */
     @Query("DELETE FROM chain_targets")
@@ -42,4 +52,8 @@ interface ChainDao {
     /** SEC-11: wipe the live chain counter when the API key is removed. */
     @Query("DELETE FROM chain_state")
     suspend fun clearState()
+
+    /** Watcher: persist the latest API chain snapshot (plan §5.1). */
+    @Upsert
+    suspend fun upsertChainSnapshot(state: ChainStateEntity)
 }

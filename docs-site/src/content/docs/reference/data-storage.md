@@ -1,6 +1,6 @@
 ---
 title: 'Data & storage'
-description: 'The Room database (v4), its tables and migrations, plain prefs keys, the secure key store, and backup exclusion.'
+description: 'The Room database (v5), its tables and migrations, plain prefs keys, the secure key store, and backup exclusion.'
 sidebar:
   label: 'Data & storage'
   order: 2
@@ -10,20 +10,20 @@ All local state lives in three places: one Room database (`torn.db`), a couple o
 
 ## The Room database (`core/data/db/TornDatabase.kt`)
 
-Version **4**, `exportSchema = true`, four tables:
+Version **5**, `exportSchema = true`, four tables:
 
 | Table | Entity / DAO | Contents |
 |-------|--------------|----------|
 | `status` | `StatusEntity` / `StatusDao` | A singleton row with the whole status snapshot — bars, job, money, work stats, cooldowns, education, battle stats, organized crime, faction, war, bank, HOF. Wide on purpose: one row, one read, instant render. |
 | `events` | `EventEntity` / `EventDao` | The event feed, deduped by the v2 stable string id; cursor deltas upsert into it. |
-| `chain_targets` | `ChainTargetEntity` / part of `ChainDao` | User-defined chain targets (purely local — never fetched from the API). |
-| `chain_state` | `ChainStateEntity` / part of `ChainDao` | The current position in a chain, advanced locally. |
+| `chain_targets` | `ChainTargetEntity` / part of `ChainDao` | Chain targets. The local fields (name, notes, position, active) are purely local; the watcher adds nullable enrichment columns (`playerId`, `level`, `factionId`, `state`, `statusDescription`, `statusDetails`, `statusUntil`, `lastActionStatus`, `lastActionAt`, `origin`, `originRef`, `lastCheckedAt`) so linked rows can show live status. |
+| `chain_state` | `ChainStateEntity` / part of `ChainDao` | The current position in a chain, advanced locally, plus the chain watcher's snapshot columns (`factionId`, `chainId`, `current`, `max`, `timeout`, `modifier`, `cooldown`, `start`, `end`, `fetchedAtElapsed`, `lastChainId`, `lastDroppedChainId`) — the latest API chain snapshot and the state the alert machine resumes from after a restart. |
 
 The faction-war window is deliberately **not** persisted: its data lives in memory while the window is open and is refetched on reopen (it changes every few seconds; caching it would only show stale scores).
 
 ### Migrations — additive, with a destructive fallback
 
-Explicit `Migration` objects cover v1→v2→v3→v4 (all additive columns on `status`; events and chain tables unchanged since v1), so normal upgrades preserve the cache. On top of that, the builder uses `.fallbackToDestructiveMigration()` **unconditionally** — if a version bump ever lacks an explicit migration, Room drops and recreates the tables instead of crashing at launch.
+Explicit `Migration` objects cover v1→v2→v3→v4→v5 (v5 adds the nullable chain watcher columns to `chain_targets` / `chain_state`; all other migrations are additive columns on `status`; events unchanged since v1), so normal upgrades preserve the cache. On top of that, the builder uses `.fallbackToDestructiveMigration()` **unconditionally** — if a version bump ever lacks an explicit migration, Room drops and recreates the tables instead of crashing at launch.
 
 > ⚠️ **An app update can wipe cached data.** That is a known, accepted trade-off in v0: the cache is disposable (it refetches from the API), so cheap crash-free schema evolution wins over preserving it. See [ADR-005 · Destructive Room migrations](/torn-efficient/project/decisions/adr-005-destructive-room-migrations/).
 
@@ -36,6 +36,7 @@ Explicit `Migration` objects cover v1→v2→v3→v4 (all additive columns on `s
 | File | Keys | Purpose |
 |------|------|---------|
 | `torn_settings` | `key_valid` (Boolean), `key_validated_at` (Long) | Last key-validation result. Absent = "never checked". Saving a fresh key *removes* both so an offline save is not mistaken for "rejected by Torn" after a restart. |
+| `torn_settings` | `chain_watch_faction_id` (Long), `chain_watch_interval_ms` (Long), `chain_watch_alert_fired` (Int bitmask), `chain_watch_last_chain_id` (Long) | Chain watcher settings: which faction to watch (0 = my faction), the poll interval, the fired-threshold bitmask, and the last chain id — so a restart mid-chain resumes the alert machine without double-alerting. Wiped by `clearKey()` (SEC-11). |
 | `torn_notif` | `energy_full`, `nerve_full`, `travel_last` | Last-seen notification state, so local notifications fire on **transitions** (bar becoming full, travel starting), not every refresh. |
 | `torn_timers` | `armed_labels` | Labels of the timers armed by double-tap (clock-app timers and exact-alarm fallbacks) so removing the key can best-effort dismiss them (see [Notifications & background work](/torn-efficient/reference/notifications-background-work/)). |
 

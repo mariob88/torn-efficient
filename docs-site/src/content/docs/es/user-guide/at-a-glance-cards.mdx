@@ -19,6 +19,8 @@ El mazo **De un vistazo** está en la [pestaña Estado](/torn-efficient/es/user-
 
 Cada tarjeta es un resumen que se puede pulsar; al pulsarla se abre su pantalla o ventana de detalle. **Un doble toque** sobre una tarjeta (o una fila de tiempo de espera) arma un temporizador para ese plazo: la app crea un temporizador real en la app de Reloj de tu teléfono — visible en Reloj → Temporizador y con sonido propio — o, en dispositivos sin esa app de reloj, publica una notificación en el plazo. Como el sistema no ofrece ninguna API para "reemplazar temporizador", armar dos veces el mismo plazo crea dos temporizadores.
 
+> **Cuando una página no carga** — Torn a veces responde con un estado de error del servidor (como HTTP 503) mientras envía igualmente la página completa. El navegador interno muestra esas páginas tal cual en lugar de cubrirlas con una tarjeta de error. La tarjeta de error — con las acciones **Reintentar** y **Abrir en el navegador** — solo aparece cuando una página realmente no se renderiza, por ejemplo cuando no hay conexión.
+
 ## Viaje
 
 <Screenshot src={glanceTravel} alt="Tarjeta de un vistazo de viaje mostrando una ruta de Abroad a Torn, un estado En vuelo con 1h 8m restantes, una barra de progreso y la hora de llegada" caption="La tarjeta de Viaje muestra tu ubicación actual o de destino, el tiempo restante en vuelo, una barra de progreso y la hora de llegada." />

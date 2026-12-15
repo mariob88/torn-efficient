@@ -100,7 +100,11 @@ fun GameBrowserScreen(
                 }
 
                 session.error?.let { error ->
-                    BrowserErrorCard(error = error, onRetry = session::reload)
+                    BrowserErrorCard(
+                        error = error,
+                        onRetry = session::reload,
+                        onOpenInBrowser = session::openInBrowser,
+                    )
                 }
             }
         }
@@ -199,7 +203,11 @@ private fun BrowserTopBar(
 }
 
 @Composable
-private fun BoxScope.BrowserErrorCard(error: BrowserError, onRetry: () -> Unit) {
+private fun BoxScope.BrowserErrorCard(
+    error: BrowserError,
+    onRetry: () -> Unit,
+    onOpenInBrowser: () -> Unit,
+) {
     Surface(
         modifier = Modifier
             .align(Alignment.Center)
@@ -223,13 +231,16 @@ private fun BoxScope.BrowserErrorCard(error: BrowserError, onRetry: () -> Unit) 
             Text(
                 text = when (error) {
                     BrowserError.Offline -> "Check your connection and try again."
-                    is BrowserError.Http -> "Torn is having trouble. Try again in a moment."
+                    is BrowserError.Http ->
+                        "Torn's servers may be busy. Wait a moment and retry, " +
+                            "or open this page in your browser."
                     is BrowserError.Other -> error.description ?: "Try again."
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Button(onClick = onRetry) { Text("Retry") }
+            TextButton(onClick = onOpenInBrowser) { Text("Open in browser") }
         }
     }
 }

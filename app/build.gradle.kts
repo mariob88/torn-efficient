@@ -65,8 +65,8 @@ android {
         applicationId = "com.torn.efficient"
         minSdk = 24
         targetSdk = 35
-        versionCode = 6
-        versionName = "0.3.1"
+        versionCode = 7
+        versionName = "0.4.0"
     }
 
     signingConfigs {
@@ -99,6 +99,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        // JVM unit tests run without the Android framework: android.util.Log
+        // (and friends) must return defaults instead of throwing, because
+        // ChainWatcher logs inside its poll-loop catch blocks.
+        unitTests {
+            isReturnDefaultValues = true
+        }
+    }
+
     // Force JDK 17 for the Kotlin compiler (system default may be newer).
     // With built-in Kotlin, jvmTarget defaults to compileOptions.targetCompatibility.
     kotlin {
@@ -115,6 +124,18 @@ android {
         resources {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
+    }
+}
+
+configurations.configureEach {
+    resolutionStrategy {
+        // AGP lint tooling pulls Bouncy Castle 1.80.2 (GHSA-9pwp-9qqc-pr26,
+        // critical; patched in 1.85). Build-time only, not shipped in the APK.
+        force(
+            "org.bouncycastle:bcprov-jdk18on:1.85",
+            "org.bouncycastle:bcpkix-jdk18on:1.85",
+            "org.bouncycastle:bcutil-jdk18on:1.85",
+        )
     }
 }
 

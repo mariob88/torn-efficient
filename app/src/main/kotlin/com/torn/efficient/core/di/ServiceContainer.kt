@@ -1,10 +1,18 @@
 package com.torn.efficient.core.di
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.os.Build
+import android.os.SystemClock
+import android.util.Log
 import com.torn.efficient.core.api.RateGovernor
 import com.torn.efficient.core.api.TornApi
 import com.torn.efficient.core.api.TornApiV2
 import com.torn.efficient.core.api.TornHttp
+import com.torn.efficient.core.data.ChainAlertStateMachine
+import com.torn.efficient.core.data.ChainWatcher
 import com.torn.efficient.core.data.LocalDataPurger
 import com.torn.efficient.core.data.db.TornDatabase
 import com.torn.efficient.core.data.prefs.SettingsRepository
@@ -14,6 +22,9 @@ import com.torn.efficient.core.data.repo.FactionWarRepository
 import com.torn.efficient.core.data.repo.ForumRepository
 import com.torn.efficient.core.data.repo.StatusRepository
 import com.torn.efficient.core.data.RefreshBus
+import com.torn.efficient.core.notif.ChainAlarmReceiver
+import com.torn.efficient.core.notif.ChainAlertNotifier
+import com.torn.efficient.core.notif.ChainWatchService
 import com.torn.efficient.core.notif.NotificationScheduler
 import com.torn.efficient.core.notif.RefreshScheduler
 import com.torn.efficient.core.timer.TimerService
@@ -64,6 +75,56 @@ class ServiceContainer(context: Context) {
 
     private val timerService = TimerService(appContext)
 
+    val chainWatcher: ChainWatcher = ChainWatcher(
+        repository = chainRepository,
+        api = api,
+        scope = appScope,
+        clock = { SystemClock.elapsedRealtime() },
+        alertSink = ChainWatcher.AlertSink { factionId, decision ->
+            ChainAlertNotifier.postAlerts(appContext, factionId, decision)
+        },
+        // Persist the alert machine across restarts: the fired mask stops
+        // thresholds re-notifying mid-chain; the last chain id lets the
+        // machine tell "same chain still running" from "new chain".
+        loadMemory = {
+            val lastChainId = settings.chainWatchLastChainId
+            ChainAlertStateMachine.Memory(
+                lastReading = if (lastChainId != 0L) {
+                    ChainAlertStateMachine.Reading(chainId = lastChainId)
+                } else null,
+                firedMask = settings.chainAlertFiredMask,
+            )
+        },
+        saveMemory = { memory ->
+            settings.chainAlertFiredMask = memory.firedMask
+            settings.chainWatchLastChainId = memory.lastReading?.chainId ?: 0L
+        },
+        // Exact-alarm wake for the next threshold confirm poll (plan §5.6),
+        // so alerts fire on time in Doze. Degrades to the watcher's
+        // in-process wake when exact alarms are unavailable/revoked.
+        alarmScheduler = { triggerAtElapsed ->
+            val alarms = appContext.getSystemService(AlarmManager::class.java)
+            val pendingIntent = PendingIntent.getBroadcast(
+                appContext,
+                ChainAlarmReceiver.REQUEST_CODE,
+                Intent(appContext, ChainAlarmReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            when {
+                triggerAtElapsed == null -> alarms.cancel(pendingIntent)
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || alarms.canScheduleExactAlarms() -> {
+                    val wallMs = System.currentTimeMillis() +
+                        (triggerAtElapsed - SystemClock.elapsedRealtime())
+                    alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wallMs, pendingIntent)
+                }
+                else -> Log.w(
+                    "ServiceContainer",
+                    "Exact alarms unavailable — chain threshold alerts rely on the in-process wake",
+                )
+            }
+        },
+    )
+
     val refreshBus = RefreshBus()
 
     /** SEC-11: "Remove key" also wipes every local trace of the player. */
@@ -77,6 +138,7 @@ class ServiceContainer(context: Context) {
         cancelRefresh = { RefreshScheduler.cancel(appContext) },
         clearNotifications = { notificationScheduler.clearState() },
         cancelTimers = { timerService.cancelAll() },
+        stopChainWatch = { ChainWatchService.stop(appContext) },
     )
 
     // Public accessors ------------------------------------------------------
@@ -86,6 +148,7 @@ class ServiceContainer(context: Context) {
     fun eventsRepository(): EventsRepository = eventsRepository
     fun forumRepository(): ForumRepository = forumRepository
     fun chainRepository(): ChainRepository = chainRepository
+    fun api(): TornApi = api
     fun settingsRepository(): SettingsRepository = settings
     fun notificationScheduler(): NotificationScheduler = notificationScheduler
     fun timerService(): TimerService = timerService
@@ -106,3 +169,6 @@ class ServiceContainer(context: Context) {
             ?: error("ServiceContainer not initialised — call init() in Application.onCreate()")
     }
 }
+
+/** Convenience for services/workers that only have an application context. */
+fun Context.container(): ServiceContainer = ServiceContainer.get()

@@ -22,7 +22,6 @@ torn-efficient/
 ├── gradle/                 # Gradle wrapper + version catalog (libs.versions.toml)
 ├── tools/                  # asset generators (app-icon: launcher icon set)
 ├── .github/workflows/      # ci.yml, docs.yml, push-guard.yml, release.yml
-├── security.md             # Security assessment (root)
 ├── AGENTS.md               # Agent rules (canonical)
 ├── README.md               # Pointer to docs-site + build commands
 ├── build.gradle.kts        # Root build script
@@ -69,7 +68,7 @@ app/src/main/
 | File | Purpose |
 |------|---------|
 | `core/di/ServiceContainer.kt` | Manual DI — all repositories, clients, schedulers |
-| `core/api/RateGovernor.kt` | Rate limiting (15/min), priorities, in-flight coalescing |
+| `core/api/RateGovernor.kt` | Rate limiting (30/min), priorities, in-flight coalescing |
 | `core/data/TornDatabase.kt` | Room v4, destructive migration on schema change |
 | `core/notif/RefreshScheduler.kt` | 15-min periodic + one-shot WorkManager |
 | `ui/AppRoot.kt:103-114` | Tab selection — no NavHost |

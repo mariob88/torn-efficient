@@ -1,6 +1,6 @@
 # Supply-chain hardening
 
-SEC-10 in [security.md](../security.md). The goal is that neither a compromised
+SEC-10. The goal is that neither a compromised
 Gradle distribution, a mutable Action tag, nor an over-privileged CI token can
 run arbitrary code or change the repository unnoticed.
 

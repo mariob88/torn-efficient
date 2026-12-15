@@ -40,6 +40,34 @@ git push -u origin feature/my-feature
 
 When the PR is approved and CI is green, it is merged into `develop` and the branch is deleted.
 
+## Worktrees
+
+Do work on each branch in its own **git worktree** instead of switching branches in the main
+checkout. This keeps the main checkout clean and lets several PRs be worked on in parallel
+(e.g. one per agent session) without stashing or checkout ping-pong.
+
+```bash
+# one worktree per branch, named after the topic, next to the main checkout
+git worktree add ../torn-efficient-<topic> -b feature/<name> origin/develop   # features / fixes
+git worktree add ../torn-efficient-<topic> -b hotfix/<name> origin/main       # hotfixes
+
+# work, commit, push and open the PR exactly like the day-to-day flow above
+
+# after the PR is merged:
+git worktree remove ../torn-efficient-<topic>
+git worktree prune   # clean up stale bookkeeping
+```
+
+Rules of thumb:
+
+- The **main checkout stays on `develop`** (or `main` for releases) and is used for fetches,
+  merges and release work. Feature/fix/hotfix branches live in their worktrees.
+- Name each worktree after its branch topic: `torn-efficient-chain-api` for
+  `feature/chain-api-layer`, `torn-efficient-crash-fix` for `fix/crash-fix`, and so on.
+- A branch can only be checked out in one worktree at a time. Worktrees share the same
+  repository config, so `git config core.hooksPath hooks` and credentials are set once.
+- Remove the worktree as soon as its PR is merged; never keep worktrees for merged branches.
+
 ## Releasing
 
 ```bash

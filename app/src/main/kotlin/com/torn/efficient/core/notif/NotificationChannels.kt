@@ -15,9 +15,13 @@ import android.os.Build
 object NotificationChannels {
     const val STATUS = "status"
     const val TRAVEL = "travel"
+    const val CHAIN_ALERTS = "chain_alerts_v1"
+    const val CHAIN_WATCH = "chain_watch"
 
     const val STATUS_COLOR = 0xFFE0A100.toInt()
     const val TRAVEL_COLOR = 0xFFB00020.toInt()
+    const val CHAIN_ALERTS_COLOR = 0xFF7B1FA2.toInt()
+    const val CHAIN_WATCH_COLOR = 0xFF00695C.toInt()
 
     fun ensure(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -48,8 +52,33 @@ object NotificationChannels {
                 lockscreenVisibility = Notification.VISIBILITY_PRIVATE
             },
         )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHAIN_ALERTS,
+                "Chain alerts",
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = "Faction chain threshold alerts (1:30 / 1:00 / 0:30 remaining, chain ended)"
+                setLightColor(CHAIN_ALERTS_COLOR)
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHAIN_WATCH,
+                "Chain watch",
+                NotificationManager.IMPORTANCE_LOW,
+            ).apply {
+                description = "Ongoing chain watcher service notification"
+                setShowBadge(false)
+            },
+        )
     }
 
-    fun colorFor(channel: String): Int =
-        if (channel == TRAVEL) TRAVEL_COLOR else STATUS_COLOR
+    fun colorFor(channel: String): Int = when (channel) {
+        TRAVEL -> TRAVEL_COLOR
+        CHAIN_ALERTS -> CHAIN_ALERTS_COLOR
+        CHAIN_WATCH -> CHAIN_WATCH_COLOR
+        else -> STATUS_COLOR
+    }
 }

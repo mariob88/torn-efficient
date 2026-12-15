@@ -20,6 +20,9 @@ class LocalDataPurger(
     private val cancelRefresh: () -> Unit,
     private val clearNotifications: () -> Unit,
     private val cancelTimers: () -> Unit,
+    /** Stops the chain watcher service so it cannot keep polling (and
+     * repopulating chain state) with a removed key. Runs first. */
+    private val stopChainWatch: () -> Unit,
 ) {
     /**
      * Cancels background work first so a refresh in flight cannot repopulate
@@ -27,6 +30,7 @@ class LocalDataPurger(
      * notification/timer state.
      */
     suspend fun purge() {
+        stopChainWatch()
         cancelRefresh()
         cancelTimers()
         clearNotifications()

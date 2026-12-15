@@ -1,6 +1,12 @@
 package com.torn.efficient.core.api
 
+import com.torn.efficient.core.api.model.ChainDto
+import com.torn.efficient.core.api.model.FactionMemberDto
+import com.torn.efficient.core.api.model.FactionSearchRowDto
 import com.torn.efficient.core.api.model.FactionWarBundleDto
+import com.torn.efficient.core.api.model.UserBasicProfileDto
+import com.torn.efficient.core.api.model.UserListRowDto
+import com.torn.efficient.core.api.model.UserSearchResponseDto
 import com.torn.efficient.core.model.PlayerScout
 import com.torn.efficient.core.model.TornEvent
 import com.torn.efficient.core.model.UserStatus
@@ -58,4 +64,46 @@ interface TornApi {
 
     /** True if the stored key is accepted by the API (cached by the caller). */
     suspend fun validateKey(): Boolean
+
+    // --- chain watcher endpoints (plan §2) ---------------------------------
+
+    /**
+     * Current chain snapshot of a faction (`faction/<id>/chain`). When no
+     * chain is running Torn still answers with an idle placeholder
+     * (`max:10`, `timeout:0`, `end:<request time>`) — see plan §2.1.
+     * Priority `CHAIN` (watcher polls it, not user taps); coalesced per faction.
+     */
+    suspend fun getFactionChain(factionId: Long, timestamp: Long? = null): ChainDto?
+
+    /**
+     * The caller's Torn target or enemy list (`user/list`). Needs a **Limited**
+     * key; the API caps paging via `_metadata.links`. Priority `USER`.
+     * @param cat `"Targets"` or `"Enemies"`.
+     */
+    suspend fun getUserList(cat: String): List<UserListRowDto>
+
+    /**
+     * All members of a faction with statuses (`faction/<id>/members`).
+     * Priority `USER`; coalesced per faction.
+     */
+    suspend fun getFactionMembers(factionId: Long): List<FactionMemberDto>
+
+    /**
+     * Factions whose name matches [name] (`faction/search`). Priority `USER`.
+     */
+    suspend fun getFactionSearch(name: String): List<FactionSearchRowDto>
+
+    /**
+     * Advanced player search (`user/search`). Hard-capped at 25 rows per call
+     * and throttled to 20 searches/min per player — keep the UI behind a
+     * confirm button. Priority `USER`; coalesced per built filter string.
+     */
+    suspend fun searchUsers(query: SearchFilters.Query): UserSearchResponseDto
+
+    /**
+     * Single-player status block (`user/<id>/basic`) — the only way to get a
+     * status object for an arbitrary player (search rows have none).
+     * Priority `USER`; coalesced per player.
+     */
+    suspend fun getUserBasic(playerId: Long): UserBasicProfileDto?
 }

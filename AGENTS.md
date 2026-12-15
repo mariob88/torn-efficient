@@ -9,6 +9,7 @@ Read this **before** making any change. When in doubt, ask before acting.
   - Enforcement (GitHub Free plan, best effort): the pre-push hook `hooks/pre-push` blocks direct pushes locally, and the CI `Push guard` workflow fails on any non-merge commit landed on `main`/`develop`. Treat this as an absolute rule regardless of tooling.
 - After cloning, enable the guard hook once: `git config core.hooksPath hooks`.
 - Work happens on short-lived branches: `feature/*`, `fix/*`, `chore/*` (from `develop`), `hotfix/*` (from `main`). Docs work uses `docs/*` or `chore/docs-*`.
+- Do branch work in dedicated **git worktrees** (one worktree per branch, named after the topic; see [Git flow → Worktrees](docs/gitflow.md#worktrees)). Keep the main checkout on `develop`, and remove the worktree once its PR is merged.
 - PRs target `develop` (releases and hotfixes target `main`), and must be green on CI + reviewed before merging.
 - This repo holds two toolchains: the Android app (`app/`, Gradle) and the documentation site (`docs-site/`, npm). Keep a PR scoped to one concern; use the matching quality gates from §3 for each area you touch.
 - Do not merge or force-push on behalf of the user unless explicitly asked.
