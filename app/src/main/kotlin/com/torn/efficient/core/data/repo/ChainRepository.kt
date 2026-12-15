@@ -36,15 +36,37 @@ class ChainRepository(private val dao: ChainDao) {
         dao.upsert(target.copy(active = true))
     }
 
-    /** Advance the live chain counter by one. */
+    /** Advance the live chain counter by one (keeps the watcher snapshot intact). */
     suspend fun increment() {
-        val current = dao.getState()?.currentPosition ?: 0
-        dao.upsertState(ChainStateEntity(currentPosition = current + 1, lastUpdated = now()))
+        val existing = dao.getState() ?: ChainStateEntity()
+        dao.upsertState(existing.copy(currentPosition = existing.currentPosition + 1, lastUpdated = now()))
     }
 
-    /** Reset the live chain counter to zero. */
+    /** Reset the live chain counter to zero (keeps the watcher snapshot intact). */
     suspend fun resetChain() {
-        dao.upsertState(ChainStateEntity(currentPosition = 0, lastUpdated = now()))
+        val existing = dao.getState() ?: ChainStateEntity()
+        dao.upsertState(existing.copy(currentPosition = 0, lastUpdated = now()))
+    }
+
+    /**
+     * Watcher: persist the latest API chain snapshot (plan §5.1). The
+     * singleton row is overwritten; the old counter fields stay untouched.
+     */
+    suspend fun upsertChainSnapshot(snapshot: ChainStateEntity) {
+        dao.upsertChainSnapshot(snapshot)
+    }
+
+    /** Watcher: the faction currently being watched, or null. */
+    suspend fun watchFaction(): Long? = dao.getState()?.factionId
+
+    /**
+     * Watcher: record which faction is being watched (0 = stopped). Stored in
+     * the `chain_state` singleton so START_STICKY restore works without the
+     * process keeping state.
+     */
+    suspend fun setWatchFaction(factionId: Long) {
+        val existing = dao.getState() ?: ChainStateEntity()
+        dao.upsertState(existing.copy(factionId = factionId, lastUpdated = now()))
     }
 
     private fun now(): Long = System.currentTimeMillis()

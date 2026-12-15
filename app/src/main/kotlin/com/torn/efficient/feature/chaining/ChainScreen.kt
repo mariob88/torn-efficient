@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -34,12 +35,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.torn.efficient.core.data.ChainWatcher
 import com.torn.efficient.core.data.db.ChainTargetEntity
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.ui.Formatting
 import com.torn.efficient.ui.browser.GameLinkHandler
 import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.components.EmptyState
 import com.torn.efficient.ui.components.SectionCard
+import com.torn.efficient.ui.rememberClock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -81,6 +85,8 @@ fun ChainScreen(
                 )
             }
         }
+
+        WatchCard(state = state, vm = vm)
 
         if (state.targets.isEmpty()) {
             EmptyState(
@@ -195,6 +201,95 @@ private fun TargetRow(
             IconButton(onClick = onDelete) {
                 Icon(imageVector = Icons.Filled.Delete, contentDescription = "Delete")
             }
+        }
+    }
+}
+
+/**
+ * The watcher card (plan §5.7): Start/Stop, poll-interval chips (10/15/30 s),
+ * and a live countdown while watching. The countdown is interpolated locally —
+ * one tick per second from [rememberClock], no API calls.
+ */
+@Composable
+private fun WatchCard(state: ChainUiState, vm: ChainViewModel) {
+    val watching = state.watchFactionId > 0
+    // Elapsed-realtime clock for smooth local interpolation of the countdown.
+    val clockOffset = remember { android.os.SystemClock.elapsedRealtime() - System.currentTimeMillis() }
+    val nowMs = rememberClock(watching)
+    val nowElapsed = if (watching) nowMs + clockOffset else 0L
+
+    SectionCard(title = "Chain watcher") {
+        if (watching) {
+            val chain = state.chain
+            if (chain != null) {
+                val remainingSeconds = chain.timeoutSeconds -
+                    ((nowElapsed - chain.fetchedAtElapsed) / 1000L)
+                Text(
+                    if (remainingSeconds > 0) {
+                        "Chain running — ${Formatting.duration(remainingSeconds)} left"
+                    } else {
+                        "Chain idle — watching for the next one"
+                    },
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    "x${chain.current}/${chain.max} · faction ${chain.factionId}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            } else {
+                Text("Fetching chain state…", style = MaterialTheme.typography.bodyMedium)
+            }
+            if (state.rateLimited) {
+                Text(
+                    "Rate limited — backing off (15→30→60 s).",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+        } else {
+            Text(
+                if (state.myFactionId > 0) {
+                    "Watch your faction's chain: get threshold alerts at 1:30 / 1:00 / 0:30 remaining and when it ends."
+                } else {
+                    "You are not in a faction — the watcher needs one to monitor."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (watching) {
+                OutlinedButton(onClick = { vm.stopWatch() }) { Text("Stop") }
+            } else {
+                Button(
+                    onClick = { vm.startWatch(state.myFactionId, state.pollIntervalMs) },
+                    enabled = state.myFactionId > 0,
+                ) { Text("Start") }
+            }
+            // Interval chips: only meaningful while watching (or seeding the next start).
+            IntervalChips(
+                selectedMs = state.pollIntervalMs,
+                onSelect = { vm.setInterval(it) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun IntervalChips(selectedMs: Long, onSelect: (Long) -> Unit) {
+    val options = listOf(
+        ChainWatcher.MIN_INTERVAL_MS to "10s",
+        ChainWatcher.DEFAULT_INTERVAL_MS to "15s",
+        ChainWatcher.MAX_INTERVAL_MS to "30s",
+    )
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (ms, label) ->
+            FilterChip(
+                selected = selectedMs == ms,
+                onClick = { onSelect(ms) },
+                label = { Text(label) },
+            )
         }
     }
 }

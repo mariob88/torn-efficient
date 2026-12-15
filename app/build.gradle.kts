@@ -99,6 +99,15 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
+    testOptions {
+        // JVM unit tests run without the Android framework: android.util.Log
+        // (and friends) must return defaults instead of throwing, because
+        // ChainWatcher logs inside its poll-loop catch blocks.
+        unitTests {
+            isReturnDefaultValues = true
+        }
+    }
+
     // Force JDK 17 for the Kotlin compiler (system default may be newer).
     // With built-in Kotlin, jvmTarget defaults to compileOptions.targetCompatibility.
     kotlin {

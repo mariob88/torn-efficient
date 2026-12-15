@@ -265,11 +265,16 @@ class TornApiV2(
 
     // --- chain watcher endpoints ---------------------------------------------
 
-    override suspend fun getFactionChain(factionId: Long): ChainDto? =
-        governor.call(ApiPriority.COOLDOWN, key = "chain:$factionId") {
+    override suspend fun getFactionChain(factionId: Long, timestamp: Long?): ChainDto? =
+        governor.call(ApiPriority.CHAIN, key = "chain:$factionId") {
+            val params = mutableMapOf("comment" to "torn-efficient")
+            // Cache-bypass: without this the endpoint is cached and a watcher
+            // on a short cadence would read a stale chain. The ONLY chain
+            // endpoint that takes `timestamp`.
+            if (timestamp != null) params["timestamp"] = timestamp.toString()
             val json = request(
                 path = "faction/$factionId/chain",
-                parameters = mapOf("comment" to "torn-efficient"),
+                parameters = params,
             )
             TornJson.decodeFromString<FactionChainResponseDto>(json).chain
         }

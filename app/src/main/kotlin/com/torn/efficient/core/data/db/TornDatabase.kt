@@ -14,7 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ChainTargetEntity::class,
         ChainStateEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 abstract class TornDatabase : RoomDatabase() {
@@ -24,8 +24,8 @@ abstract class TornDatabase : RoomDatabase() {
 
     companion object {
         // Migrations for historical schema versions (v1 at bc29a3e, v2 at a3cd6e8,
-        // v3 at 90acb3c, v4 at 01986a7). All changes are additive columns;
-        // no table is dropped or recreated.
+        // v3 at 90acb3c, v4 at 01986a7, v5 = chain watcher). All changes are
+        // additive columns; no table is dropped or recreated.
         //
         // IMPORTANT: every statement is its own execSQL call. Android's
         // SQLiteDatabase.execSQL() executes only the FIRST statement of a
@@ -104,9 +104,42 @@ abstract class TornDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // v4 -> v5: chain watcher (chain-redesign plan §5.1). Additive
+                // ALTERs only — no table recreation, no data loss. New columns on
+                // chain_targets are nullable; `origin` gets a 'MANUAL' default so
+                // legacy rows keep a valid provenance.
+                db.execSQL("ALTER TABLE chain_targets ADD COLUMN playerId INTEGER")
+                db.execSQL("ALTER TABLE chain_targets ADD COLUMN level INTEGER")
+                db.execSQL("ALTER TABLE chain_targets ADD COLUMN factionId INTEGER")
+                db.execSQL("ALTER TABLE chain_targets ADD COLUMN state TEXT")
+                db.execSQL("ALTER TABLE chain_targets ADD COLUMN statusDescription TEXT")
+                db.execSQL("ALTER TABLE chain_targets ADD COLUMN statusDetails TEXT")
+                db.execSQL("ALTER TABLE chain_targets ADD COLUMN statusUntil INTEGER")
+                db.execSQL("ALTER TABLE chain_targets ADD COLUMN lastActionStatus TEXT")
+                db.execSQL("ALTER TABLE chain_targets ADD COLUMN lastActionAt INTEGER")
+                db.execSQL("ALTER TABLE chain_targets ADD COLUMN origin TEXT NOT NULL DEFAULT 'MANUAL'")
+                db.execSQL("ALTER TABLE chain_targets ADD COLUMN originRef INTEGER")
+                db.execSQL("ALTER TABLE chain_targets ADD COLUMN lastCheckedAt INTEGER")
+                db.execSQL("ALTER TABLE chain_state ADD COLUMN factionId INTEGER")
+                db.execSQL("ALTER TABLE chain_state ADD COLUMN chainId INTEGER")
+                db.execSQL("ALTER TABLE chain_state ADD COLUMN current INTEGER")
+                db.execSQL("ALTER TABLE chain_state ADD COLUMN max INTEGER")
+                db.execSQL("ALTER TABLE chain_state ADD COLUMN timeout INTEGER")
+                db.execSQL("ALTER TABLE chain_state ADD COLUMN modifier REAL")
+                db.execSQL("ALTER TABLE chain_state ADD COLUMN cooldown INTEGER")
+                db.execSQL("ALTER TABLE chain_state ADD COLUMN start INTEGER")
+                db.execSQL("ALTER TABLE chain_state ADD COLUMN end INTEGER")
+                db.execSQL("ALTER TABLE chain_state ADD COLUMN fetchedAtElapsed INTEGER")
+                db.execSQL("ALTER TABLE chain_state ADD COLUMN lastChainId INTEGER")
+                db.execSQL("ALTER TABLE chain_state ADD COLUMN lastDroppedChainId INTEGER")
+            }
+        }
+
         fun build(context: Context): TornDatabase =
             Room.databaseBuilder(context, TornDatabase::class.java, "torn.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 // Destructive fallback retained for debug builds only; release
                 // builds must use the explicit migrations above.
                 .fallbackToDestructiveMigration(dropAllTables = true)
