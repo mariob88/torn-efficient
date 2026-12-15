@@ -17,7 +17,7 @@ sidebar:
 | Status tab | ✅ Complete |
 | Faction war | ✅ Complete |
 | Events & forums | ✅ Complete |
-| Chain | 🔄 Watcher shipped — list & search redesign pending |
+| Chain | ✅ Complete |
 | Account & security | ✅ Complete |
 | Notifications | ✅ Complete |
 | Appearance | ✅ Follows the system theme (no in-app toggle yet) |
