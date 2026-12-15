@@ -4,12 +4,7 @@ description: 'Cómo una release pasa de develop a un APK firmado con tag y a su 
 sidebar:
   label: 'Flujo de releases'
   order: 3
-enUpdated: "2026-12-14"
 ---
-
-import TranslationNotice from '../../../../components/TranslationNotice.astro';
-
-<TranslationNotice enUpdated="2026-12-14" />
 
 Una release es una PR desde `develop` hacia `main`, seguida de un tag anotado en `main`. El tag dispara el workflow `Release` (`.github/workflows/release.yml`), que construye y verifica un APK de release **firmado**, y después lo publica como GitHub Release.
 
@@ -35,6 +30,7 @@ Una release es una PR desde `develop` hacia `main`, seguida de un tag anotado en
 
 Con cualquier tag `v*` (o un dispatch manual), el job `signed-release`:
 
+0. Espera a los revisores requeridos del entorno `release`, si ese entorno está configurado con ellos (Settings → Environments → `release`). Sin la puerta del entorno, una ejecución disparada por un tag compila de inmediato; el workflow por sí solo no impone la aprobación.
 1. Decodifica el keystore de release desde el secreto `RELEASE_KEYSTORE_BASE64` — **falla si el secreto no está definido** (una release nunca puede quedar sin firmar en silencio).
 2. Compila con `./gradlew assembleRelease`, con las variables de entorno de firma tomadas de secretos (`TORN_RELEASE_STORE_FILE`, `RELEASE_KEYSTORE_PASSWORD`, `RELEASE_KEY_ALIAS`, `RELEASE_KEY_PASSWORD`).
 3. Ejecuta `apksigner verify` sobre el resultado y **falla si** el APK está sin firmar, firmado con una clave de debug (`CN=Android Debug`) o su SHA-256 de certificado no coincide con el secreto `RELEASE_CERT_SHA256`.

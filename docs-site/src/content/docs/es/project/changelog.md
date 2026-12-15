@@ -60,7 +60,7 @@ Primer release: el esqueleto de la app y las salvaguardas de contribución.
 - **Herramientas de release** — `versionCode`/`versionName` fijados en `0.1.0`, pre-push hook que bloquea pushes directos a ramas protegidas, guard de push en CI ([#1](https://github.com/mariob88/torn-efficient/pull/1))
 - **App esqueleto** — proyecto mínimo Kotlin/Compose con CI y documentación de [git flow](/torn-efficient/es/contributing/git-flow/)
 
-> Nota: el conjunto de funciones v0 anterior se desarrolló en `develop` después de esta etiqueta; se libera en el próximo corte desde `main`.
+> Nota: el conjunto de funciones v0 anterior se desarrolló en `develop` después de esta etiqueta; se publicó en [v0.2.0](#v020--2026-12-11).
 
 ---
 

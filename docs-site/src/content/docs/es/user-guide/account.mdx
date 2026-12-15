@@ -4,12 +4,7 @@ description: 'La pestaña Cuenta: conectar tu clave API de Torn, validarla y eli
 sidebar:
   label: 'Cuenta'
   order: 7
-enUpdated: "2026-12-14"
 ---
-
-import TranslationNotice from '../../../../components/TranslationNotice.astro';
-
-<TranslationNotice enUpdated="2026-12-14" />
 
 La pestaña **Cuenta** (icono inferior derecho) es donde conectas tu clave API de Torn y la gestionas. Tiene dos estados: la **pantalla de conexión** (sin clave configurada) y la **vista conectada** (clave presente). No hay ninguna otra configuración en la app — todo lo demás está en la pestaña [Estado](/torn-efficient/es/user-guide/status-tab/) y debajo.
 
@@ -30,6 +25,15 @@ Con una clave válida guardada, la pestaña muestra:
 - Botón **Revalidar** — vuelve a comprobar la clave contra la API y actualiza la insignia de estado y la hora de "última validación".
 - Botón **Eliminar clave y datos locales** (destructivo) — abre un diálogo de confirmación ("Esto eliminará tu clave API y todos los datos de Torn guardados localmente en este dispositivo.") con **Cancelar** / **Eliminar datos**. Al confirmar se elimina la clave cifrada y se purga cada tabla cacheada localmente (estado, eventos, hilos del foro, objetivos de cadena), de modo que el siguiente arranque empieza desde la pantalla de conexión.
 - **Tarjeta de detalles de la clave** — estado de la clave, cuándo fue validada por última vez y si los datos locales han sido limpiados.
+
+## Pie del proyecto
+
+Bajo la tarjeta de la clave, en la parte inferior de la pestaña, un pequeño pie enlaza el propio proyecto (se muestra en ambos estados, conectado o no):
+
+- **Icono de GitHub** — abre el repositorio ([github.com/mariob88/torn-efficient](https://github.com/mariob88/torn-efficient)) en el navegador del sistema.
+- **Botón de documentación** — abre el sitio de documentación en vivo ([mariob88.github.io/torn-efficient](https://mariob88.github.io/torn-efficient/)) en el navegador del sistema.
+
+Ambos enlaces pasan al navegador del sistema en lugar de abrir una vista interna y, en un dispositivo sin navegador (p. ej. Waydroid), los toques se ignoran en silencio.
 
 ## Cómo se guarda la clave
 

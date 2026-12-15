@@ -31,6 +31,7 @@ Todas las versiones de dependencias viven en un solo lugar, `gradle/libs.version
 
 | Dependencia | Versión |
 |---|---|
+| Gradle (wrapper) | 9.9.4 |
 | AGP | 9.4.1 |
 | Kotlin (+ plugins serialization, compose) | 2.5.0 |
 | Compose BOM | 2026.12.00 |
