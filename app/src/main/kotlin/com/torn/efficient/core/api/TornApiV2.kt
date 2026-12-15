@@ -5,12 +5,18 @@ import com.torn.efficient.core.api.model.BarDto
 import com.torn.efficient.core.api.model.BarsDto
 import com.torn.efficient.core.api.model.BattleStatDto
 import com.torn.efficient.core.api.model.BattleStatsDto
+import com.torn.efficient.core.api.model.ChainDto
 import com.torn.efficient.core.api.model.CityBankDto
 import com.torn.efficient.core.api.model.CooldownsDto
 import com.torn.efficient.core.api.model.EducationCoursesDto
 import com.torn.efficient.core.api.model.EducationDto
 import com.torn.efficient.core.api.model.EventsDto
+import com.torn.efficient.core.api.model.FactionChainResponseDto
 import com.torn.efficient.core.api.model.FactionDto
+import com.torn.efficient.core.api.model.FactionMemberDto
+import com.torn.efficient.core.api.model.FactionMembersResponseDto
+import com.torn.efficient.core.api.model.FactionSearchResponseDto
+import com.torn.efficient.core.api.model.FactionSearchRowDto
 import com.torn.efficient.core.api.model.FactionWarBundleDto
 import com.torn.efficient.core.api.model.HofDto
 import com.torn.efficient.core.api.model.JobDto
@@ -18,7 +24,12 @@ import com.torn.efficient.core.api.model.OrganizedCrimeDto
 import com.torn.efficient.core.api.model.ProfileDto
 import com.torn.efficient.core.api.model.RankedWarsDto
 import com.torn.efficient.core.api.model.TravelDto
+import com.torn.efficient.core.api.model.UserBasicProfileDto
+import com.torn.efficient.core.api.model.UserBasicResponseDto
+import com.torn.efficient.core.api.model.UserListResponseDto
+import com.torn.efficient.core.api.model.UserListRowDto
 import com.torn.efficient.core.api.model.UserProfileDto
+import com.torn.efficient.core.api.model.UserSearchResponseDto
 import com.torn.efficient.core.api.model.UserStatusDto
 import com.torn.efficient.core.api.model.WorkStatsDto
 import com.torn.efficient.core.model.BankInfo
@@ -251,6 +262,74 @@ class TornApiV2(
     } catch (e: InvalidKeyException) {
         false
     }
+
+    // --- chain watcher endpoints ---------------------------------------------
+
+    override suspend fun getFactionChain(factionId: Long): ChainDto? =
+        governor.call(ApiPriority.COOLDOWN, key = "chain:$factionId") {
+            val json = request(
+                path = "faction/$factionId/chain",
+                parameters = mapOf("comment" to "torn-efficient"),
+            )
+            TornJson.decodeFromString<FactionChainResponseDto>(json).chain
+        }
+
+    override suspend fun getUserList(cat: String): List<UserListRowDto> =
+        governor.call(ApiPriority.USER, key = "userlist:$cat") {
+            val json = request(
+                path = "user/list",
+                parameters = mapOf(
+                    "cat" to cat,
+                    "comment" to "torn-efficient",
+                ),
+            )
+            TornJson.decodeFromString<UserListResponseDto>(json).list.orEmpty()
+        }
+
+    override suspend fun getFactionMembers(factionId: Long): List<FactionMemberDto> =
+        governor.call(ApiPriority.USER, key = "factionmembers:$factionId") {
+            val json = request(
+                path = "faction/$factionId/members",
+                parameters = mapOf("comment" to "torn-efficient"),
+            )
+            TornJson.decodeFromString<FactionMembersResponseDto>(json).members.orEmpty()
+        }
+
+    override suspend fun getFactionSearch(name: String): List<FactionSearchRowDto> =
+        governor.call(ApiPriority.USER, key = "factionsearch:${name.lowercase(Locale.ROOT)}") {
+            val json = request(
+                path = "faction/search",
+                parameters = mapOf(
+                    "name" to name,
+                    "comment" to "torn-efficient",
+                ),
+            )
+            TornJson.decodeFromString<FactionSearchResponseDto>(json).search.orEmpty()
+        }
+
+    override suspend fun searchUsers(query: SearchFilters.Query): UserSearchResponseDto =
+        governor.call(
+            ApiPriority.USER,
+            key = "usersearch:${SearchFilters.build(query)}:${query.name.orEmpty()}",
+        ) {
+            val params = buildMap {
+                if (!query.name.isNullOrBlank()) put("name", query.name)
+                val filters = SearchFilters.build(query)
+                if (filters.isNotEmpty()) put("filters", filters)
+                put("comment", "torn-efficient")
+            }
+            val json = request("user/search", params)
+            TornJson.decodeFromString<UserSearchResponseDto>(json)
+        }
+
+    override suspend fun getUserBasic(playerId: Long): UserBasicProfileDto? =
+        governor.call(ApiPriority.USER, key = "userbasic:$playerId") {
+            val json = request(
+                path = "user/$playerId/basic",
+                parameters = mapOf("comment" to "torn-efficient"),
+            )
+            TornJson.decodeFromString<UserBasicResponseDto>(json).profile
+        }
 
     // --- internals ---------------------------------------------------------
 
