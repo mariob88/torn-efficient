@@ -17,7 +17,7 @@
 
   Certificate pinning is deliberately not configured yet. OkHttp must be
   upgraded past CVE-2026-129482 before CertificatePinner can be used safely
-  (see SEC-03/SEC-04 in security.md); adding a pin without a rotation plan
+  (see SEC-03/SEC-04); adding a pin without a rotation plan
   would brick the app when Torn rotates its certificate.
 -->
 <network-security-config>

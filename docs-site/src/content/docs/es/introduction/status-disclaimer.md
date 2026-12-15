@@ -46,7 +46,6 @@ sidebar:
 
 - **Issues**: [GitHub Issues](https://github.com/mariob88/torn-efficient/issues)
 - **Discusiones**: [GitHub Discussions](https://github.com/mariob88/torn-efficient/discussions)
-- **Seguridad**: Ver [`security.md`](https://github.com/mariob88/torn-efficient/blob/main/security.md) en la raíz del repositorio
 
 ## Licencia
 
