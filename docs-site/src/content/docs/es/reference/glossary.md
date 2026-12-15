@@ -40,7 +40,7 @@ Una referencia rápida de los términos del juego que aparecen a lo largo de la 
 | Término | Significado |
 |------|---------|
 | **Clave API** | La credencial de la API de Torn por jugador (v2). Se guarda en EncryptedSharedPreferences y se valida contra el endpoint `user?selections=basic`. Nunca se registra en logs ni se hace copia de seguridad. |
-| **Límite de tasa / regulador de tasa** | Torn permite aproximadamente 15 llamadas a la API por minuto y por clave. El `RateGovernor` de la app regula todo el tráfico en el cliente (token bucket) con clases de prioridad — ver [Cliente API y regulador](/torn-efficient/es/reference/api-client/). |
+| **Límite de tasa / regulador de tasa** | Torn permite hasta 100 llamadas a la API por minuto y por usuario (rodante, entre todas sus claves). El `RateGovernor` de la app regula todo el tráfico en el cliente (token bucket, 30/min) con clases de prioridad — ver [Cliente API y regulador](/torn-efficient/es/reference/api-client/). |
 | **Instantánea** | El conjunto combinado de estado que se obtiene en una sola llamada a `user` (barras, trabajo, dinero, estadísticas de trabajo, tiempos de espera, educación, estadísticas de combate, crimen organizado, facción, guerra, banco, HOF) y se guarda como una única fila de Room. |
 | **Enriquecimiento** | Las llamadas opcionales de seguimiento tras la instantánea base (paquete de guerra clasificatoria, nombres de cursos de educación) que son de mejor esfuerzo — un fallo oculta una tarjeta en lugar de fallar el refresco. |
 | **Cache-first / stale-while-revalidate** | La regla de flujo de datos: las pantallas se renderizan desde Room al instante; la red solo rellena la caché en segundo plano. Ver [Flujo de datos offline-first](/torn-efficient/es/architecture/offline-first/). |

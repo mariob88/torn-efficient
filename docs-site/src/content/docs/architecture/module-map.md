@@ -28,7 +28,7 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 | `TornRequester.kt` | Shared request path: auth header, transport, error detection/parsing. Maps HTTP 429 → `RateLimitException`. |
 | `TornUrl.kt` | Centralized URL building + `redact()` so the API key never leaks into logs or exceptions. |
 | `TornJson.kt` | Lenient kotlinx.serialization config (unknown fields tolerated). |
-| `RateGovernor.kt` | Priority queue + in-flight coalescing + token-bucket pacing (~15 calls/min). |
+| `RateGovernor.kt` | Priority queue + in-flight coalescing + token-bucket pacing (~30 calls/min). |
 | `ApiException.kt` | Sealed error hierarchy (`InvalidKeyException`, `RateLimitException`, …). |
 | `TornApiErrors.kt` | Maps API body error codes to the sealed exceptions. |
 | `ErrorMessages.kt` | Centralized, safe UI error strings — no internal detail leaks. |

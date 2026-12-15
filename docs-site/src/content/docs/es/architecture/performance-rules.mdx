@@ -4,7 +4,12 @@ description: 'Las diez reglas de rendimiento no negociables, cada una emparejada
 sidebar:
   label: 'Reglas de rendimiento'
   order: 5
+enUpdated: "2026-12-15"
 ---
+
+import TranslationNotice from '../../../../components/TranslationNotice.astro';
+
+<TranslationNotice enUpdated="2026-12-15" />
 
 Estas diez reglas son **vinculantes para cada feature**. Se destilaron del estudio de Torn PDA — el cliente de referencia con más de 50k usuarios que el propietario considera lento — y se registraron en `docs/performance-pitfalls.md`. Cada regla existe para prevenir un modo de fallo específico y observado. Si un cambio violara una, debe justificarse en el PR (y normalmente no debería fusionarse).
 
@@ -13,7 +18,7 @@ Estas diez reglas son **vinculantes para cada feature**. Se destilaron del estud
 | 1 | La UI se renderiza **al instante desde la caché local**; la red lo refresca en segundo plano (stale-while-revalidate). | Primer pintado bloqueado en un ida-y-vuelta de red; pantallas que giran o se quedan en blanco mientras obtienen datos. |
 | 2 | Un único cliente API con **cola de prioridades + coalescencia de peticiones en vuelo + lotes**. | Una FIFO compartida donde una petición lenta bloquea a todas las demás (bloqueo de cola). |
 | 3 | **Sin bucles de polling a intervalo fijo.** Refresco guiado por eventos; intervalos adaptativos solo para countdowns conocidos. | La app sin descansar nunca — CPU, batería y presupuesto API quemados continuamente por temporizadores de 1 segundo. |
-| 4 | Respetar el límite de tasa de Torn: regulador en cliente (~15 llamadas/min), retroceso ante error, **nunca un bucle de reintento**. | Agotar el presupuesto por clave con reintentos a ciegas y quedarse bloqueado. |
+| 4 | Respetar el límite de tasa de Torn: regulador en cliente (~30 llamadas/min), retroceso ante error, **nunca un bucle de reintento**. | Agotar el presupuesto por clave con reintentos a ciegas y quedarse bloqueado. |
 | 5 | **Sin WebView en el bucle central**; render nativo para el núcleo. Un navegador bajo demanda estrictamente acotado podría llegar después (su diseño se publica con la feature de acciones). | Coste de memoria del proceso de render y cargas completas de página donde bastaría un pequeño payload JSON. |
 | 6 | Modelar solo los endpoints que usamos. Sin mega-modelos generados. | Inflación binaria/de compilación y invalidación amplia desde archivos de modelos generados de varios megabytes. |
 | 7 | Lista de dependencias corta; cada nueva dependencia necesita una justificación escrita. | Coste de arranque, carga de librerías nativas y superficie de cadena de suministro de ~90 dependencias transitivas. |

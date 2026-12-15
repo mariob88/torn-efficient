@@ -24,7 +24,7 @@ Account → **Remove key & local data** wipes everything: the encrypted key, all
 
 Two limits exist, and only one is yours to manage:
 
-- **Client pacing** — the app caps itself at ~15 calls/minute with a priority queue ([API client & rate governor](/torn-efficient/reference/api-client/)). You normally never hit this.
+- **Client pacing** — the app caps itself at ~30 calls/minute with a priority queue ([API client & rate governor](/torn-efficient/reference/api-client/)). You normally never hit this.
 - **Torn's server limit** — when Torn rejects a call (HTTP 429 or error code 5), the screen shows *"Too many requests. Please wait a moment."* and the refresh is skipped; the app does **not** auto-retry in a loop, so waiting ~1 minute and refreshing is the fix.
 
 There is also a daily read limit (error code 14) — if you see it, come back tomorrow; no amount of retrying helps.

@@ -21,17 +21,22 @@ A single worker coroutine drains a **priority queue** and paces calls with a tok
 
 ### Priority classes
 
-`enum class ApiPriority { USER, COOLDOWN, BACKGROUND }` — lower ordinal is served first:
+`enum class ApiPriority { CHAIN, USER, COOLDOWN, BACKGROUND }` — lower ordinal is served first:
 
 | Priority | Use case | Behavior |
 |----------|----------|----------|
+| `CHAIN` | Chain-watcher polls (faction chain, confirm polls, hospital countdown) | Highest priority — a live chain countdown must never be stuck behind anything. |
 | `USER` | User-initiated (pull to refresh, screen open, key validation) | Jumps the queue — overtakes background work. |
 | `COOLDOWN` | Time-critical background (live war poll, travel/energy deadlines) | Served before background, after user actions. |
-| `BACKGROUND` | Opportunistic sync (WorkManager refresh) | Queued behind the other two. |
+| `BACKGROUND` | Opportunistic sync (WorkManager refresh) | Queued behind the other three. |
 
-### Pacing — ~15 calls/minute
+### Pacing — ~30 calls/minute
 
-`DEFAULT_CALLS_PER_MINUTE = 15`. The worker waits until at least `60_000 / callsPerMinute` ms have elapsed since the last call before running the next one. When idle it blocks on a conflated channel — **no busy loop, no 1-second timer**.
+`DEFAULT_CALLS_PER_MINUTE = 30` (still 30 % of Torn's 100/min key limit; the app's other features keep their share). The worker waits until at least `60_000 / callsPerMinute` ms have elapsed since the last call before running the next one. When idle it blocks on a conflated channel — **no busy loop, no 1-second timer**.
+
+### Urgent bypass (`enqueueUrgent`)
+
+`enqueueUrgent` runs a block immediately, bypassing the pacing wait, guarded by a mutex so at most one urgent call runs at a time. It is the escape hatch for time-critical checks that must not sit behind the pacing interval; chain-watcher polls instead ride the `CHAIN` priority queue (highest priority, paced at the same 30/min cap).
 
 ### Coalescing
 

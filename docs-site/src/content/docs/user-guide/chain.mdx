@@ -1,16 +1,16 @@
 ---
 title: 'Chain'
-description: 'The local chaining tracker: a target list, an active target, and a running position counter.'
+description: 'The chaining tracker: a local target list and position counter, plus the chain watcher that monitors your faction chain through the API with threshold alerts.'
 sidebar:
   label: 'Chain'
   order: 4
-enUpdated: '2026-12-10'
+enUpdated: '2026-12-15'
 ---
 
 import Screenshot from '../../../components/Screenshot.astro';
 import chainShot from '../../../assets/screenshots/chain.webp';
 
-The **Chain** tab (third bottom icon) is a fully local tracking tool for "chaining" — keeping a sequence of actions going without breaking it. It stores everything in the app's local database and **never calls the API**, so it costs nothing while idle and works offline.
+The **Chain** tab (third bottom icon) tracks "chaining" — keeping a sequence of actions going without breaking it. The target list and position counter are fully local (stored in the app's database, no API calls), while the new **Chain watcher** card monitors your faction's chain through the Torn API and alerts you as it runs.
 
 <Screenshot src={chainShot} alt="Chain tab showing Current position x1 with Advance and Reset buttons, two targets (Target alpha with a chain note and Target beta marked active), and a New target form with a name field, an optional notes field and an Add target button" caption="The Chain tab: the current position counter, your target list, and the add-target form." />
 
@@ -19,6 +19,21 @@ The **Chain** tab (third bottom icon) is a fully local tracking tool for "chaini
 - **Counter** — how many actions you have chained in this run (e.g. `x1`, `x2`, …).
 - **Advance** — increments the counter by one and moves the active target to the next one in the list. Disabled until you have at least one target.
 - **Reset** — sets the counter back to zero when you break the chain or start over.
+
+## Chain watcher
+
+The **Chain watcher** card monitors your faction's chain through the Torn API — the live position, the countdown, and threshold alerts as the chain runs. It is the one place in the Chain tab that calls the API, and only while you are watching.
+
+- **Start / Stop** — begins or ends watching. Start needs you to be in a faction (the watcher monitors your own faction's chain).
+- **Interval chips (10s / 15s / 30s)** — how often the watcher polls the chain. The default is **15s**; the choice is remembered between sessions.
+- **Live countdown** — while watching, the card shows the chain's remaining time (e.g. "Chain running — 1:23 left") and the current position (`x current/max`). The countdown is interpolated locally once per second from the last poll — it never polls per second.
+- **Idle cadence** — when the faction has no chain, polling drops to a calmer 30s cadence and the card says "Chain idle — watching for the next one".
+
+### Threshold alerts
+
+While watching, the app posts a notification each time the chain crosses **1:30**, **1:00**, or **0:30** remaining, plus one when the chain ends ("Chain completed" if it reached its maximum, "Chain dropped" otherwise). Each threshold is confirmed with an extra poll before the alert fires, so a lagging replica never produces a false alarm. Alerts fire at most once per chain per threshold, and the fired set survives an app restart mid-chain.
+
+Watching runs in a **foreground service** with a persistent notification (with a **Stop** action), so it keeps working when the app is in the background. If Torn rate-limits the watcher, it backs off (15s → 30s → 60s) and the card shows a rate-limit note.
 
 ## Targets
 
@@ -34,7 +49,7 @@ The order of the list is the order you add targets, and **Advance** walks down t
 
 The **New target** form at the bottom takes a **Target name** (required) and optional **Notes**. The **Add target** button stays disabled until the name field has text. New targets are appended to the end of the list.
 
-> Everything here is yours alone and stays on your device — there is no sync, sharing, or API involvement.
+> The target list and counter stay on your device only — there is no sync or sharing. The watcher polls the public faction-chain endpoint while you watch, and nothing about your watching is stored remotely.
 
 ---
 

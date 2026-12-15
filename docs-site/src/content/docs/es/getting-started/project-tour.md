@@ -69,7 +69,7 @@ app/src/main/
 | Archivo | Propósito |
 |---------|-----------|
 | `core/di/ServiceContainer.kt` | DI manual — todos los repositorios, clientes, schedulers |
-| `core/api/RateGovernor.kt` | Limitación de tasa (15/min), prioridades, coalescing de peticiones en curso |
+| `core/api/RateGovernor.kt` | Limitación de tasa (30/min), prioridades, coalescing de peticiones en curso |
 | `core/data/TornDatabase.kt` | Room v4, migración destructiva al cambiar el esquema |
 | `core/notif/RefreshScheduler.kt` | WorkManager 15-min periódico + one-shot |
 | `ui/AppRoot.kt:103-114` | Selección de pestaña — sin NavHost |

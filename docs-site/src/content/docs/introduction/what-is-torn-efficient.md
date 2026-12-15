@@ -11,7 +11,7 @@ torn-efficient is an **unofficial Android application** for the [Torn](https://w
 ## Key characteristics
 
 - **Offline-first**: All data is cached locally in a Room database. The app works without a network connection after the initial sync.
-- **Cache-friendly**: Smart refresh scheduling respects Torn's rate limits (15 calls/minute) and prioritizes fresh data.
+- **Cache-friendly**: Smart refresh scheduling respects Torn's rate limits (30 calls/minute) and prioritizes fresh data.
 - **100% Kotlin + Compose**: Built with Material 3 and Jetpack Compose, no XML layouts.
 - **No backend**: Your API key never leaves your device. Stored securely using `EncryptedSharedPreferences` backed by Android Keystore.
 - **Lightweight**: 74 Kotlin files, single Gradle module, minSdk 24.

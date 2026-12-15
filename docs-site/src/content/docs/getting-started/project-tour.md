@@ -69,7 +69,7 @@ app/src/main/
 | File | Purpose |
 |------|---------|
 | `core/di/ServiceContainer.kt` | Manual DI — all repositories, clients, schedulers |
-| `core/api/RateGovernor.kt` | Rate limiting (15/min), priorities, in-flight coalescing |
+| `core/api/RateGovernor.kt` | Rate limiting (30/min), priorities, in-flight coalescing |
 | `core/data/TornDatabase.kt` | Room v4, destructive migration on schema change |
 | `core/notif/RefreshScheduler.kt` | 15-min periodic + one-shot WorkManager |
 | `ui/AppRoot.kt:103-114` | Tab selection — no NavHost |
