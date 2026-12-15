@@ -21,6 +21,12 @@ The app models only the handful of endpoints it actually uses (performance rule 
 | `user/newevents?selections=events&striptags=true` | Unseen-event count for the badge. | `USER` | `newevents` | Not cached — transient |
 | `user?selections=events&limit=&from=&striptags=true` | Event feed with cursor-based deltas (`from` = last-seen timestamp) and upsert dedupe. | `USER` | `events:<from>:<limit>` | Room `events` table |
 | `user?selections=basic` | Key validation — a minimal call that succeeds iff the key is valid. | `USER` | `validate` | Validity flag in plain prefs (`key_valid`) |
+| `faction/{id}/chain` | Current chain snapshot for the chain watcher. When no chain is running Torn still answers with an idle placeholder (`max:10`, `timeout:0`, `end:<request time>`) — `end` is **not** an end signal. | `COOLDOWN` | `chain:<id>` | Not cached — transient |
+| `user/list?cat=Targets\|Enemies` | The player's Torn target/enemy lists — import source for the chain list. Needs a **Limited** key. | `USER` | `userlist:<cat>` | Not cached — transient |
+| `faction/{id}/members` | All faction members with statuses — import source for the chain list. | `USER` | `factionmembers:<id>` | Not cached — transient |
+| `faction/search?name=` | Faction lookup by name (import helper). | `USER` | `factionsearch:<name>` | Not cached — transient |
+| `user/search?name=&filters=` | Advanced player search. Hard-capped at 25 rows per call and throttled to 20 searches/min per player; search rows carry no status object — enrich via `user/{id}/basic`. | `USER` | `usersearch:<filters>:<name>` | Not cached — transient |
+| `user/{id}/basic` | Single-player status block (`status.state` enum) — the only way to get a status object for an arbitrary player. | `USER` | `userbasic:<id>` | Not cached — transient |
 
 ## Forum endpoints (`ForumApiV2.kt`)
 
