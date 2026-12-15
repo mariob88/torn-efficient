@@ -315,12 +315,18 @@ class TornApiV2(
     override suspend fun searchUsers(query: SearchFilters.Query): UserSearchResponseDto =
         governor.call(
             ApiPriority.USER,
-            key = "usersearch:${SearchFilters.build(query)}:${query.name.orEmpty()}",
+            key = "usersearch:${SearchFilters.build(query)}:${query.name.orEmpty()}:${query.offset}:${query.cursor.orEmpty()}",
         ) {
             val params = buildMap {
                 if (!query.name.isNullOrBlank()) put("name", query.name)
                 val filters = SearchFilters.build(query)
                 if (filters.isNotEmpty()) put("filters", filters)
+                // Name searches page by offset; nameless searches by cursor
+                // (the API ignores offset without a name, plan §2.4).
+                if (!query.name.isNullOrBlank() && query.offset > 0) put("offset", query.offset.toString())
+                if (query.name.isNullOrBlank() && !query.cursor.isNullOrBlank()) {
+                    put("cursor", query.cursor)
+                }
                 put("comment", "torn-efficient")
             }
             val json = request("user/search", params)

@@ -1,5 +1,9 @@
 package com.torn.efficient.core.api
 
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
+
 /**
  * Pure builder + validator for the `filters` parameter of `GET /user/search`
  * (plan §2.4). Kept free of Android/Ktor dependencies so it is trivially
@@ -88,6 +92,10 @@ object SearchFilters {
         val dynamic: List<Dynamic> = emptyList(),
         /** Semicolon-joined faction id list; negates in/notInFaction. */
         val factionIds: List<Long> = emptyList(),
+        /** Row offset paging (honoured by the API only for name searches). */
+        val offset: Long = 0L,
+        /** Opaque paging cursor from `_metadata.links.next` (nameless searches). */
+        val cursor: String? = null,
     )
 
     private val dynamicRegex = Regex("^(level|daysOld|offences):(=|!=|<=|>=|<|>):(\\d+)$")
@@ -127,4 +135,51 @@ object SearchFilters {
         val operator = DynamicOp.entries.firstOrNull { it.token == op } ?: return null
         return Dynamic(field, operator, value.toLongOrNull() ?: return null)
     }
+
+    // --- persistence (last used filter set, plan §5.8) --------------------
+
+    @Serializable
+    private data class QueryDto(
+        val name: String? = null,
+        val relationship: String? = null,
+        val lastAction: String? = null,
+        val gender: String? = null,
+        val dynamic: List<DynamicDto> = emptyList(),
+        val factionIds: List<Long> = emptyList(),
+    )
+
+    @Serializable
+    private data class DynamicDto(val field: String, val op: String, val value: Long)
+
+    private val queryJson = Json { ignoreUnknownKeys = true }
+
+    /**
+     * Serialize the filter fields of [query] (paging state is deliberately
+     * excluded — a restored search always starts at the first page).
+     */
+    fun encodeQuery(query: Query): String = queryJson.encodeToString(
+        QueryDto(
+            name = query.name,
+            relationship = query.relationship?.name,
+            lastAction = query.lastAction?.name,
+            gender = query.gender?.name,
+            dynamic = query.dynamic.map { DynamicDto(it.field.name, it.op.name, it.value) },
+            factionIds = query.factionIds,
+        )
+    )
+
+    /** Inverse of [encodeQuery]; null on any malformed input (never throws). */
+    fun decodeQuery(json: String): Query? = runCatching {
+        val dto = queryJson.decodeFromString<QueryDto>(json)
+        Query(
+            name = dto.name,
+            relationship = dto.relationship?.let { Relationship.valueOf(it) },
+            lastAction = dto.lastAction?.let { LastAction.valueOf(it) },
+            gender = dto.gender?.let { Gender.valueOf(it) },
+            dynamic = dto.dynamic.map {
+                Dynamic(DynamicField.valueOf(it.field), DynamicOp.valueOf(it.op), it.value)
+            },
+            factionIds = dto.factionIds,
+        )
+    }.getOrNull()
 }
