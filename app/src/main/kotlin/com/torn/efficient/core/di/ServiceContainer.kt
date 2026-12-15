@@ -117,6 +117,7 @@ class ServiceContainer(context: Context) {
     fun eventsRepository(): EventsRepository = eventsRepository
     fun forumRepository(): ForumRepository = forumRepository
     fun chainRepository(): ChainRepository = chainRepository
+    fun api(): TornApi = api
     fun settingsRepository(): SettingsRepository = settings
     fun notificationScheduler(): NotificationScheduler = notificationScheduler
     fun timerService(): TimerService = timerService
