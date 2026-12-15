@@ -1,7 +1,12 @@
 package com.torn.efficient.core.di
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import com.torn.efficient.core.api.RateGovernor
 import com.torn.efficient.core.api.TornApi
 import com.torn.efficient.core.api.TornApiV2
@@ -17,6 +22,7 @@ import com.torn.efficient.core.data.repo.FactionWarRepository
 import com.torn.efficient.core.data.repo.ForumRepository
 import com.torn.efficient.core.data.repo.StatusRepository
 import com.torn.efficient.core.data.RefreshBus
+import com.torn.efficient.core.notif.ChainAlarmReceiver
 import com.torn.efficient.core.notif.ChainAlertNotifier
 import com.torn.efficient.core.notif.ChainWatchService
 import com.torn.efficient.core.notif.NotificationScheduler
@@ -93,6 +99,30 @@ class ServiceContainer(context: Context) {
             settings.chainAlertFiredMask = memory.firedMask
             settings.chainWatchLastChainId = memory.lastReading?.chainId ?: 0L
         },
+        // Exact-alarm wake for the next threshold confirm poll (plan §5.6),
+        // so alerts fire on time in Doze. Degrades to the watcher's
+        // in-process wake when exact alarms are unavailable/revoked.
+        alarmScheduler = { triggerAtElapsed ->
+            val alarms = appContext.getSystemService(AlarmManager::class.java)
+            val pendingIntent = PendingIntent.getBroadcast(
+                appContext,
+                ChainAlarmReceiver.REQUEST_CODE,
+                Intent(appContext, ChainAlarmReceiver::class.java),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+            )
+            when {
+                triggerAtElapsed == null -> alarms.cancel(pendingIntent)
+                Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || alarms.canScheduleExactAlarms() -> {
+                    val wallMs = System.currentTimeMillis() +
+                        (triggerAtElapsed - SystemClock.elapsedRealtime())
+                    alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, wallMs, pendingIntent)
+                }
+                else -> Log.w(
+                    "ServiceContainer",
+                    "Exact alarms unavailable — chain threshold alerts rely on the in-process wake",
+                )
+            }
+        },
     )
 
     val refreshBus = RefreshBus()
@@ -108,6 +138,7 @@ class ServiceContainer(context: Context) {
         cancelRefresh = { RefreshScheduler.cancel(appContext) },
         clearNotifications = { notificationScheduler.clearState() },
         cancelTimers = { timerService.cancelAll() },
+        stopChainWatch = { ChainWatchService.stop(appContext) },
     )
 
     // Public accessors ------------------------------------------------------

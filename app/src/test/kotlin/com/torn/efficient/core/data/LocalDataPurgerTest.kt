@@ -31,12 +31,13 @@ class LocalDataPurgerTest {
             cancelRefresh = { cancelled += "refresh" },
             clearNotifications = { cancelled += "notifications" },
             cancelTimers = { cancelled += "timers" },
+            stopChainWatch = { cancelled += "watch" },
         )
 
         purger.purge()
 
         assertTrue("all cached tables must be empty", tables.values.all { it == 0 })
-        assertEquals(setOf("refresh", "notifications", "timers"), cancelled)
+        assertEquals(setOf("refresh", "notifications", "timers", "watch"), cancelled)
     }
 
     @Test
@@ -49,12 +50,13 @@ class LocalDataPurgerTest {
             cancelRefresh = { calls += "refresh" },
             clearNotifications = { calls += "notifications" },
             cancelTimers = { calls += "timers" },
+            stopChainWatch = { calls += "watch" },
         )
 
         purger.purge()
 
         assertEquals(
-            listOf("refresh", "timers", "notifications", "status", "events", "chain"),
+            listOf("watch", "refresh", "timers", "notifications", "status", "events", "chain"),
             calls,
         )
     }

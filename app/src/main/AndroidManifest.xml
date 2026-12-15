@@ -68,6 +68,13 @@
             android:name=".core.timer.TimerReceiver"
             android:exported="false" />
 
+        <!-- Fires the chain watcher's threshold confirm poll in Doze
+             (plan §5.6). Not exported: only our own exact alarm may
+             deliver to it. -->
+        <receiver
+            android:name=".core.notif.ChainAlarmReceiver"
+            android:exported="false" />
+
         <!-- Chain watcher (plan §5.6): foreground dataSync service hosting the
              poll loop. Not exported: only our own Stop action / START_STICKY
              restore may start it. -->

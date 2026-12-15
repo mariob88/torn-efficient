@@ -72,6 +72,12 @@ class ChainWatcher(
     private val saveMemory: (ChainAlertStateMachine.Memory) -> Unit = {},
     /** Wall-clock epoch millis (Torn `until` fields are epoch seconds). */
     private val wallClock: () -> Long = { System.currentTimeMillis() },
+    /**
+     * Arms/cancels the OS exact alarm for the next threshold confirm poll
+     * (plan §5.6): receives the next alarm's elapsed-realtime trigger, or
+     * null to cancel. The in-process loop wake remains as the fallback.
+     */
+    private val alarmScheduler: (Long?) -> Unit = {},
 ) {
 
     /**
@@ -129,6 +135,7 @@ class ChainWatcher(
 
     /** Stops watching; keeps the persisted watch faction so restore works. */
     fun stop() {
+        alarmScheduler(null)
         stopped = true
         pollJob?.cancel()
         pollJob = null
@@ -139,8 +146,20 @@ class ChainWatcher(
 
     /** One immediate poll outside the loop (used by the UI refresh button). */
     fun pollOnce() {
+        if (stopped) return
         val id = factionId ?: return
         scope.launch { pollOnceInternal(id) }
+    }
+
+    /**
+     * One confirm poll for an exact-alarm wake (plan §5.6), so a threshold
+     * alert fires on time even while the device dozes. No-op when not
+     * watching. Suspends until the poll (and any alert) completes.
+     */
+    suspend fun confirmPoll() {
+        if (stopped) return
+        val id = factionId ?: return
+        pollOnceInternal(id)
     }
 
     private suspend fun pollOnceInternal(id: Long) {
@@ -354,6 +373,10 @@ class ChainWatcher(
             )
         }
         if (decision != null) alertSink.onDecision(id, decision)
+        // Arm (or cancel) the OS exact alarm for the next threshold so the
+        // confirm poll also fires in Doze; skipped while lagging/idle
+        // because the decision carries no next alarm then.
+        alarmScheduler(decision?.nextAlarmAtElapsed)
         return decision?.nextAlarmAtElapsed
     }
 
