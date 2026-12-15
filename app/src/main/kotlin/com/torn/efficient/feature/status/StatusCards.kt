@@ -79,7 +79,6 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.foundation.clickable
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -1800,20 +1799,22 @@ private fun TimerLine(
     // pointerInput(Unit) captures the lambda on first composition, so read the
     // latest handler through a remembered state to survive recompositions.
     val onDoubleTapState = rememberUpdatedState(onDoubleTap)
-    val rowModifier = Modifier.fillMaxWidth().let { base ->
-        var m = base
-        if (onDoubleTap != null) {
-            m = m.pointerInput(Unit) {
-                detectTapGestures(onDoubleTap = { _ -> onDoubleTapState.value?.invoke() })
-            }
-        }
-        m
-    }
+    val linksState = rememberUpdatedState(links)
+    val targetState = rememberUpdatedState(row.target)
     Row(
-        modifier = rowModifier
+        modifier = Modifier
+            .fillMaxWidth()
             .sizeIn(minHeight = 48.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClickLabel = "Open ${row.title}", onClick = { links.open(row.target) })
+            .pointerInput(Unit) {
+                // One pointerInput for both gestures: a stacked clickable sits
+                // on top and consumes the first tap (opening the browser), so
+                // the outer detector never sees a clean double tap.
+                detectTapGestures(
+                    onTap = { linksState.value.open(targetState.value) },
+                    onDoubleTap = { onDoubleTapState.value?.invoke() },
+                )
+            }
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
