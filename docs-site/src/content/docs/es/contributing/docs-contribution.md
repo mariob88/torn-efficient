@@ -45,6 +45,17 @@ Cuando un doc cita un path del repo entre backticks (cualquier cosa bajo `app/`,
 - **El inglés es la fuente de verdad.** Escribe o actualiza primero la página EN; la edición en español (`docs-site/src/content/docs/es/`) se traduce de ella en una pasada separada (Fase 4 del plan de docs).
 - No traduzcas a mano los archivos generados: `gen-code-map.mjs` escribe ambas versiones de idioma.
 - Los términos de juego deben mantenerse consistentes con el [Glosario](/torn-efficient/es/reference/glossary/) — esa página hace doble función como checklist de traducción.
+- **Aviso de traducción desactualizada.** Cuando actualices una página EN cuya contraparte ES no se actualice en la misma PR, marca la página ES como rezagada para que los lectores sepan que puede ir por detrás:
+
+  ```mdx
+  ---
+  enUpdated: "2026-12-11"   # fecha del cambio EN más reciente — cítala entre comillas, YAML interpretaría una fecha suelta como un objeto
+  ---
+
+  <TranslationNotice enUpdated="2026-12-11" />
+  ```
+
+  (La página debe ser `.mdx` para que la etiqueta del componente funcione.) Elimina ambos una vez que la página ES se ponga al día.
 
 ---
 

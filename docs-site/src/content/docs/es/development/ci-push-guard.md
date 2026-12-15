@@ -4,12 +4,7 @@ description: 'Lo que ejecuta la CI en cada cambio y cómo se bloquean los pushes
 sidebar:
   label: 'CI y protección de push'
   order: 2
-enUpdated: "2026-12-14"
 ---
-
-import TranslationNotice from '../../../../components/TranslationNotice.astro';
-
-<TranslationNotice enUpdated="2026-12-14" />
 
 Dos capas aplican la regla "todos los cambios pasan por pull requests": un hook de git local y la CI. GitHub Free no puede exigir PRs a nivel de servidor en repos privados, así que el cumplimiento es a mejor esfuerzo — pero falla con estrépito si se elude.
 
@@ -48,7 +43,7 @@ El hook rechaza cualquier push cuya ref remota sea `refs/heads/main` o `refs/hea
 
 ## CI del sitio de documentación (`.github/workflows/docs.yml`)
 
-Para cambios bajo `docs-site/**`: en PRs ejecuta `npm ci && npm run check` (`astro check` + build); en pushes a `main` compila y despliega el sitio Astro en GitHub Pages.
+Para cambios bajo `docs-site/**`: en PRs ejecuta `npm ci && npm run check` (`astro check` + build); en pushes a `main` compila y despliega el sitio Astro en GitHub Pages. El job de despliegue está limitado a `refs/heads/main`, así que incluso un `workflow_dispatch` desde otra rama compila pero nunca despliega.
 
 ---
 

@@ -4,12 +4,7 @@ description: 'Configuración del cliente Ktor, clases de prioridad de RateGovern
 sidebar:
   label: 'Cliente API y regulador de tasa'
   order: 0
-enUpdated: "2026-12-15"
 ---
-
-import TranslationNotice from '../../../../components/TranslationNotice.astro';
-
-<TranslationNotice enUpdated="2026-12-15" />
 
 Todo el tráfico a Torn pasa por un único cliente Ktor endurecido (motor OkHttp) y un único `RateGovernor`. No hay Retrofit — las peticiones se construyen a mano para que la clave, la URL y el manejo de errores permanezcan centralizados. La lista completa de endpoints está en [Endpoints de Torn usados](/torn-efficient/es/reference/endpoints/).
 
@@ -26,17 +21,22 @@ Una sola coroutine de worker drena una **cola de prioridad** y regula las llamad
 
 ### Clases de prioridad
 
-`enum class ApiPriority { USER, COOLDOWN, BACKGROUND }` — el ordinal menor se atiende primero:
+`enum class ApiPriority { CHAIN, USER, COOLDOWN, BACKGROUND }` — el ordinal menor se atiende primero:
 
 | Prioridad | Caso de uso | Comportamiento |
 |-----------|-------------|----------------|
+| `CHAIN` | Polls del chain watcher (cadena de facción, polls de confirmación, cuenta atrás del hospital) | Máxima prioridad — una cuenta atrás de cadena en curso nunca debe quedar bloqueada detrás de nada. |
 | `USER` | Iniciado por el usuario (pull-to-refresh, abrir pantalla, validación de clave) | Salta la cola — adelanta al trabajo en background. |
 | `COOLDOWN` | Background crítico en el tiempo (polling de guerra en vivo, plazos de viaje/energía) | Se atiende antes que background, después que las acciones del usuario. |
-| `BACKGROUND` | Sincronización oportunista (refresco de WorkManager) | Encolada detrás de las otras dos. |
+| `BACKGROUND` | Sincronización oportunista (refresco de WorkManager) | Encolada detrás de las otras tres. |
 
 ### Ritmo — ~30 llamadas/minuto
 
-`DEFAULT_CALLS_PER_MINUTE = 15`. El worker espera hasta que al menos `60_000 / callsPerMinute` ms hayan transcurrido desde la última llamada antes de ejecutar la siguiente. Cuando está inactivo bloquea en un canal confluente — **sin bucle ocupado, sin temporizador de 1 segundo**.
+`DEFAULT_CALLS_PER_MINUTE = 30` (sigue siendo el 30 % del límite de 100/min por clave de Torn; el resto de features de la app guardan su parte). El worker espera hasta que al menos `60_000 / callsPerMinute` ms hayan transcurrido desde la última llamada antes de ejecutar la siguiente. Cuando está inactivo bloquea en un canal confluente — **sin bucle ocupado, sin temporizador de 1 segundo**.
+
+### Bypass urgente (`enqueueUrgent`)
+
+`enqueueUrgent` ejecuta un bloque de inmediato, saltándose la espera de ritmo, protegido por un mutex para que como máximo se ejecute una llamada urgente a la vez. Es la vía de escape para comprobaciones críticas en el tiempo que no deben quedarse detrás del intervalo de ritmo; los polls del chain watcher, en cambio, usan la cola de prioridad `CHAIN` (máxima prioridad, con ritmo en el mismo tope de 30/min).
 
 ### Coalescing
 

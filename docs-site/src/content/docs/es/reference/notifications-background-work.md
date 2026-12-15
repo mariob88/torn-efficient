@@ -1,17 +1,12 @@
 ---
 title: 'Notificaciones y trabajo en segundo plano'
-description: 'El ritmo de refresco de WorkManager, los dos canales de notificación, las alertas solo por transición, el contrato de enlaces profundos de notificación y cómo los temporizadores de doble toque se convierten en temporizadores del reloj del sistema (con alarmas exactas como respaldo).'
+description: 'El ritmo de refresco de WorkManager, los canales de notificación, las alertas solo por transición, el servicio en primer plano del chain watcher, el contrato de enlaces profundos de notificación y cómo los temporizadores de doble toque se convierten en temporizadores del reloj del sistema (con alarmas exactas como respaldo).'
 sidebar:
   label: 'Notificaciones y trabajo en segundo plano'
   order: 3
-enUpdated: "2026-12-15"
 ---
 
-import TranslationNotice from '../../../../components/TranslationNotice.astro';
-
-<TranslationNotice enUpdated="2026-12-15" />
-
-La actividad en segundo plano es deliberadamente mínima: **una red de seguridad periódica de WorkManager, refrescos inmediatos de disparo único, notificaciones locales solo por transición, y temporizadores del reloj del sistema guiados por plazos** para las cuentas atrás (con una alarma exacta de disparo único como respaldo en dispositivos sin app de reloj). No hay bucles de sondeo (regla de rendimiento #3) — todo lo que sigue es o dirigido por eventos o una única activación programada.
+La actividad en segundo plano es deliberadamente mínima: **una red de seguridad periódica de WorkManager, refrescos inmediatos de disparo único, notificaciones locales solo por transición, y temporizadores del reloj del sistema guiados por plazos** para las cuentas atrás (con una alarma exacta de disparo único como respaldo en dispositivos sin app de reloj). No hay bucles de sondeo (regla de rendimiento #3) — todo lo que sigue es o dirigido por eventos o una única activación programada. La única excepción deliberada es el **chain watcher**: un bucle de sondeo acotado iniciado por el usuario que solo funciona mientras el usuario vigila una cadena de facción, y baja a ritmo en reposo cuando la cadena termina.
 
 ## Refresco en segundo plano (`core/notif/RefreshScheduler.kt`)
 
@@ -34,11 +29,22 @@ Las notificaciones disparan en **transiciones**, no en cada refresco — el últ
 | Nervio lleno | `nerve_full` | 1002 | La barra de nervio pasa de no llena a llena. | Crímenes |
 | Viaje iniciado/llegado | `travel_last` | 2001 | El estado del viaje cambia (se registra la última marca de tiempo). | Viaje |
 
-Solo dos canales, creados una vez al arrancar (`NotificationChannels.kt`): `status` (ámbar, `IMPORTANCE_DEFAULT`) y `travel` (carmesí, `IMPORTANCE_HIGH`). Los colores coinciden con la paleta de la app para que ambos sean distinguibles de un vistazo.
+Dos canales para alertas de estado de juego, creados una vez al arrancar (`NotificationChannels.kt`): `status` (ámbar, `IMPORTANCE_DEFAULT`) y `travel` (carmesí, `IMPORTANCE_HIGH`). Dos más sirven al chain watcher: `chain_watch` (turquesa, prioridad baja — la notificación continua del servicio) y `chain_alerts_v1` (morado, por defecto — alertas por umbrales). Los colores coinciden con la paleta de la app para que los canales sean distinguibles de un vistazo.
 
 ### Privacidad en la pantalla de bloqueo (SEC-08)
 
 Cada notificación se construye con el compartido `Notifier.builder()` con **visibilidad privada** más una versión pública genérica: en una pantalla de bloqueo no segura, el usuario solo ve "Torn alert — Unlock to view", nunca valores de energía ni destinos de viaje. Ambas versiones abren `MainActivity`.
+
+## Chain watcher (`core/notif/ChainWatchService.kt`)
+
+El chain watcher es el único bucle de sondeo deliberado de la app: un bucle acotado iniciado por el usuario que solo funciona mientras el usuario vigila una cadena de facción, y baja a ritmo en reposo cuando la cadena termina.
+
+- **Ciclo de vida.** Se inicia/detiene desde la pestaña Cadena (intents `ACTION_START` / `ACTION_STOP` con extras `faction_id` / `interval_ms`). Tipo `dataSync` (`FOREGROUND_SERVICE_DATA_SYNC` en API 34+), `START_STICKY` — si el sistema lo mata y lo reinicia, restaura la vigilancia desde la `chain_state` persistida y continúa.
+- **Ritmo.** 15s por defecto (10s / 30s seleccionables); baja a una cadencia en reposo de 30s mientras la facción no tiene cadena; ante `RateLimitException` retrocede 15s → 30s → 60s y muestra una nota de límite de tasa en la interfaz. El poll de cadena es la única petición que salta la caché (siempre envía `timestamp`, según la regla de rendimiento #4).
+- **Notificaciones.** La notificación continua del servicio (canal `chain_watch`, turquesa) lleva una acción **Detener** y refleja la cuenta atrás. Las alertas por umbrales (canal `chain_alerts_v1`, morado) disparan con 1:30 / 1:00 / 0:30 restantes y al terminar la cadena (completa frente a abandonada), cada una confirmada con un poll extra antes de disparar; el conjunto de disparadas vive en prefs para que un reinicio de la app a mitad de cadena no pueda doble-alertar.
+- **Estado.** La facción vigilada, el intervalo de polling, los umbrales disparados y el último id de cadena se persisten todos; el servicio es el único escritor de las columnas de instantánea de `chain_state` (ver [Datos y almacenamiento](/torn-efficient/es/reference/data-storage/)).
+
+La lógica del bucle del watcher es pura y está testeada unitariamente (`ChainWatcher`, `ChainAlertStateMachine` + sus tests en `app/src/test/kotlin/com/torn/efficient/core/data/`); el servicio es solo pegamento Android a su alrededor.
 
 ## Enlaces profundos de notificación (contrato de clave de destino)
 
@@ -71,6 +77,7 @@ Para las cuentas atrás críticas en tiempo que el usuario ha armado explícitam
 | Notificaciones locales | Permiso `POST_NOTIFICATIONS` (Android 13+) + transición que ocurre realmente. |
 | Temporizadores de la app de reloj | Una app de reloj que resuelva `AlarmClock.ACTION_SET_TIMER` (DeskClock de AOSP/LineageOS y la mayoría de relojes de fabricantes). |
 | Respaldo de alarma exacta | Ninguna app de reloj gestionó el temporizador + permiso `SCHEDULE_EXACT_ALARM` en Android 12+. |
+| Chain watcher | El usuario lo inicia desde la pestaña Cadena (necesita clave API + pertenencia a una facción); las alertas por umbrales necesitan además `POST_NOTIFICATIONS`. |
 
 ---
 
