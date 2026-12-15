@@ -34,7 +34,7 @@ La evidencia completa — qué hace Torn PDA y por qué cada elección es lenta 
 
 ## El presupuesto de polling del chain watcher (las reglas #3/#4 en la práctica)
 
-El chain watcher es el único bucle de polling visible para el usuario en la app, así que tiene un presupuesto explícito (cadencia por defecto de 15 s): poll de cadena **4 req/min** (en reposo: 2), polls de confirmación de umbrales ~0,1, más los refrescos de lista/miembros de la feature de lista de cadena (PRs posteriores). Estado estable ≈ 10–12 req/min frente al tope del regulador de 30/min — un tercio del presupuesto, dejando el resto para todo lo demás.
+El chain watcher es el único bucle de polling visible para el usuario en la app, así que tiene un presupuesto explícito (cadencia por defecto de 15 s): poll de cadena **4 req/min** (en reposo: 2), polls de confirmación de umbrales ~0,1, más los refrescos de lista/miembros de la feature de lista de cadena. Estado estable ≈ 10–12 req/min frente al tope del regulador de 30/min — un tercio del presupuesto, dejando el resto para todo lo demás.
 
 Dos reglas que sigue el watcher y que conviene destacar:
 

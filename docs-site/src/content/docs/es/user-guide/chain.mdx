@@ -1,6 +1,6 @@
 ---
 title: 'Cadena'
-description: 'El rastreador de cadenas: una lista de objetivos local y un contador de posición, más el chain watcher que monitoriza la cadena de tu facción a través de la API con alertas por umbrales.'
+description: 'El rastreador de cadenas: una lista de objetivos Listos/No disponibles alimentada por tus listas de Torn, facciones e ids de jugador, más el chain watcher que monitoriza la cadena de tu facción con alertas por umbrales.'
 sidebar:
   label: 'Cadena'
   order: 4
@@ -9,24 +9,19 @@ sidebar:
 import Screenshot from '../../../../components/Screenshot.astro';
 import chainShot from '../../../../assets/screenshots/chain.webp';
 
-La pestaña **Cadena** (tercer icono inferior) sigue el "chaining" — mantener una secuencia de acciones en marcha sin romperla. La lista de objetivos y el contador de posición son totalmente locales (guardados en la base de datos de la app, sin llamadas a la API), mientras que la nueva tarjeta **Chain watcher** monitoriza la cadena de tu facción a través de la API de Torn y te alerta mientras se ejecuta.
+La pestaña **Cadena** (tercer icono inferior) sigue el "chaining" — mantener una secuencia de acciones en marcha sin romperla. Aquí viven dos cosas: la tarjeta del **chain watcher**, que monitoriza la cadena de tu facción a través de la API de Torn con alertas por umbrales, y tu **lista de objetivos**, dividida entre jugadores listos para atacar ahora mismo y jugadores temporalmente no disponibles.
 
-<Screenshot src={chainShot} alt="Pestaña Cadena mostrando Posición actual x1 con botones Avanzar y Reiniciar, dos objetivos (Target alpha con una nota de cadena y Target beta marcado como activo) y un formulario Nuevo objetivo con un campo de nombre, un campo opcional de notas y un botón Añadir objetivo" caption="La pestaña Cadena: el contador de posición actual, tu lista de objetivos y el formulario para añadir objetivos." />
-
-## Posición actual
-
-- **Contador** — cuántas acciones has encadenado en esta racha (p. ej. `x1`, `x2`, …).
-- **Avanzar** — incrementa el contador en uno y mueve el objetivo activo al siguiente de la lista. Desactivado hasta que tengas al menos un objetivo.
-- **Reiniciar** — pone el contador a cero cuando rompes la cadena o empiezas de nuevo.
+<Screenshot src={chainShot} alt="Pestaña Cadena con la tarjeta del chain watcher y la lista de objetivos del jugador" caption="La pestaña Cadena: la tarjeta del chain watcher y tu lista de objetivos." />
 
 ## Chain watcher
 
-La tarjeta **Chain watcher** monitoriza la cadena de tu facción a través de la API de Torn — la posición en curso, la cuenta atrás y las alertas por umbrales mientras la cadena avanza. Es el único lugar de la pestaña Cadena que llama a la API, y solo mientras estás vigilando.
+La tarjeta **Chain watcher** monitoriza la cadena de tu facción a través de la API de Torn — la posición en curso, la cuenta atrás y las alertas por umbrales mientras la cadena avanza.
 
 - **Iniciar / Detener** — empieza o termina la vigilancia. Iniciar requiere que estés en una facción (el watcher monitoriza la cadena de tu propia facción).
 - **Chips de intervalo (10s / 15s / 30s)** — cada cuánto sondea el watcher la cadena. El valor por defecto es **15s**; la elección se recuerda entre sesiones.
-- **Cuenta atrás en curso** — mientras vigilas, la tarjeta muestra el tiempo restante de la cadena (p. ej. "Cadena en curso — quedan 1:23") y la posición actual (`x actual/máx`). La cuenta atrás se interpola localmente una vez por segundo desde el último poll — nunca hace polling por segundo.
-- **Ritmo en reposo** — cuando la facción no tiene cadena, el polling baja a una cadencia más tranquila de 30s y la tarjeta dice "Cadena en reposo — esperando la siguiente".
+- **Cuenta atrás en curso** — mientras vigilas, la tarjeta muestra el tiempo restante de la cadena (p. ej. "Cadena en curso — quedan 1:23") y la posición actual (`x actual/máx`). La cuenta atrás se interpola localmente una vez por segundo desde el último poll — nunca hace polling por segundo. Al tocar la línea de estado de la cadena se abre la página de cadena de la facción en el navegador interno.
+- **Ritmo en reposo** — cuando la facción no tiene cadena, el polling baja a una cadencia más tranquila de 30s y la tarjeta indica que la cadena está en reposo mientras espera la siguiente.
+- **Refrescar** (icono de flecha circular) — obtiene estados frescos de los objetivos al momento y, mientras vigilas, hace además un poll inmediato de la cadena.
 
 ### Alertas por umbrales
 
@@ -34,24 +29,33 @@ Mientras vigilas, la app publica una notificación cada vez que la cadena cruza 
 
 La vigilancia se ejecuta en un **servicio en primer plano** con una notificación persistente (con una acción **Detener**), así que sigue funcionando con la app en segundo plano. Si Torn limita por tasa al watcher, este retrocede (15s → 30s → 60s) y la tarjeta muestra una nota de límite de tasa.
 
-## Objetivos
+## Tus objetivos
 
-Tu lista ordenada de objetivos de cadena. Cada entrada tiene:
+Debajo de la tarjeta del watcher, tus jugadores seguidos se dividen en dos secciones:
 
-- **Nombre** (obligatorio) y una línea opcional de **notas** mostrada debajo.
-- **Marcador de activo** — el objetivo actual está resaltado (p. ej. "Target beta" con "activo"). Solo un objetivo es activo a la vez; al pulsar **Marcar activo** en otro objetivo se cambia a él.
-- **Eliminar** (icono de papelera) — elimina el objetivo.
+- **Listos** — jugadores cuyo estado en caché en Torn es `Okay` (o desconocido, antes de la primera obtención). Las filas de Listos conservan el orden manual que establezcas: arrastra el asa de una fila para reordenar la lista, y el orden se recuerda.
+- **No disponibles** — jugadores en Hospital, Jail, Traveling, Abroad, Federal, Fallen, Dormant o Awoken. Esta sección empieza **colapsada**; toca su cabecera para expandirla. Las filas flotan con las que antes se liberan primero y muestran una cuenta atrás en vivo de "liberación en …".
 
-El orden de la lista es el orden en que añades objetivos, y **Avanzar** recorre ese orden.
+Una fila solo se mueve entre secciones cuando su estado cambia de verdad — la lista nunca se baraja en cada poll.
 
-## Añadir un objetivo
+Cada fila muestra el nombre, nivel, facción y estado actual del jugador, además de su estado de última acción (Online/Idle/Offline y hace cuánto). Los estados se refrescan en segundo plano mientras vigilas: barridos masivos de listas/miembros para los jugadores importados desde tus listas de Torn o una facción, y los jugadores añadidos manualmente se vuelven a comprobar justo cuando su estado debe expirar (con un barrido de seguridad periódico como respaldo). Nada hace polling por segundo.
 
-El formulario **Nuevo objetivo** de abajo toma un **Nombre del objetivo** (obligatorio) y **Notas** opcionales. El botón **Añadir objetivo** permanece desactivado hasta que el campo de nombre tenga texto. Los nuevos objetivos se añaden al final de la lista.
+- **Tocar una fila** — atacar a ese jugador (abre la página de ataque en el navegador interno).
+- **Icono de persona** — abrir el perfil del jugador.
+- **Icono de papelera** — eliminar al jugador de la lista.
+- **Eliminar todo** (en las cabeceras de sección) — limpia la lista completa desde la cabecera de Listos, o solo a los jugadores no disponibles desde la de No disponibles, tras una confirmación. La lista admite como máximo **50 jugadores** (la cabecera de Listos muestra el conteo actual frente al límite); las importaciones por encima se omiten con un aviso (actualizar a un jugador ya seguido siempre funciona).
 
-> La lista de objetivos y el contador quedan solo en tu dispositivo — no hay sincronización ni compartición. El watcher hace polling del endpoint público de cadena de facción mientras vigilas, y nada de tu vigilancia se almacena remotamente.
+### Añadir jugadores
 
----
+Toca **Añadir jugadores** (el botón flotante, o el botón del estado vacío) para abrir la hoja de importación. Tiene cuatro fuentes, y cada lista ofrece un conmutador **Seleccionar todo** para marcar (o desmarcar) todas las filas a la vez:
 
-**Relacionado**
-- [Pestaña Estado](/torn-efficient/es/user-guide/status-tab/)
-- [Eventos y foros](/torn-efficient/es/user-guide/events-forums/)
+- **Mis listas** — tus listas de **Targets** y **Enemies** de Torn. Elige uno o más jugadores e impórtalos. Reimportar a un jugador que ya sigues actualiza su fila en lugar de duplicarla.
+- **Facción** — introduce un id de facción para elegir de su lista de miembros, o un nombre de facción para buscar facciones primero y luego elegir miembros. Mientras tu facción está en guerra, la lista de la facción enemiga se carga automáticamente (con una nota que lo indica) — introduce otra facción para elegir una lista distinta.
+- **Buscar** — la búsqueda avanzada de jugadores de Torn: nombre, un filtro de estado (casado, viajando, en facción/compañía, en hospital/cárcel/cárcel federal…), última acción (online ahora hasta "hace más de un año"), género, rangos de nivel / días de antigüedad e ids de facción. Los resultados muestran nombre, nivel, facción y estado online, pero ningún estado en vivo — los jugadores importados aparecen al momento y sus estados se refrescan en segundo plano. Torn limita los resultados a 25 por llamada y permite 20 búsquedas por minuto, así que la hoja hace una pausa breve entre búsquedas y ofrece paginación de **Cargar más**; con más de 20 coincidencias, **Barajar resultados** reemplaza la lista por 20 elegidas al azar (obteniendo páginas extra respetando la misma pausa por cuota). Si Torn desactiva la búsqueda, te indica que uses otra fuente. Tu último conjunto de filtros se recuerda y se restaura la próxima vez.
+- **Por id / URL** — pega un id de jugador o un enlace copiado de perfil/ataque (`profiles.php?XID=…` o `loader.php?user2ID=…`) y el jugador se añade directamente.
+
+### Objetivos heredados
+
+Los objetivos añadidos solo por nombre (de versiones anteriores de la pestaña, sin id de jugador de Torn) se conservan y se muestran con una acción "Vincular jugador" — nunca se eliminan en silencio. Toca **Vincular jugador** (o el aviso en la parte superior de la lista) y busca por nombre, id o URL de jugador para asociar al jugador de Torn coincidente; la fila gana entonces estado en vivo y acciones de ataque y perfil.
+
+> Tu lista de objetivos queda solo en tu dispositivo — no hay sincronización ni compartición. Mientras vigilas, la app hace polling del endpoint público de cadena de facción y refresca los estados de los objetivos a través de la API; nada de tu vigilancia se almacena remotamente.
