@@ -8,6 +8,16 @@ sidebar:
 
 Curado a mano, del más reciente al más antiguo. Los releases de la app se cortan desde `main` (etiquetados `vX.Y.Z`); cada entrada enlaza los PRs que la entregaron. Los cambios solo de documentación y CI se listan brevemente — ver el [flujo de releases](/torn-efficient/es/development/release-flow/) para cómo se cortan las versiones.
 
+## v0.4.0 — 2026-12-15
+
+El rediseño de la pestaña Cadena: watcher vía API, listas de objetivos y búsqueda avanzada.
+
+- **Chain watcher** — un watcher en servicio en primer plano monitoriza la cadena de tu facción (cadencia por defecto de 15s, 30s en reposo) con alertas confirmadas a 1:30 / 1:00 / 0:30 restantes y al terminar la cadena; las alarmas exactas mantienen las alertas puntuales en Doze ([#80](https://github.com/mariob88/torn-efficient/pull/80), [#87](https://github.com/mariob88/torn-efficient/pull/87))
+- **Lista de objetivos** — secciones de Listos/No disponibles alimentadas por tus listas Targets/Enemies de Torn, la lista de una facción (la enemiga en guerra se carga sola), ids/URLs de jugador o la búsqueda avanzada; arrastra para reordenar, toca para atacar, barridos de estado en segundo plano, acciones de eliminar todo y un límite de 50 jugadores mostrado en la cabecera ([#85](https://github.com/mariob88/torn-efficient/pull/85), [#86](https://github.com/mariob88/torn-efficient/pull/86))
+- **Búsqueda avanzada** — la gramática completa de filtros de Torn (estado, última acción, género, rangos de nivel/antigüedad, facciones) con paginación consciente de la cuota, Barajar resultados, seleccionar todo y filtros recordados; los estados importados se refrescan en segundo plano en lugar de bloquear la hoja ([#86](https://github.com/mariob88/torn-efficient/pull/86))
+- **Correcciones** — gestos de doble toque unificados para que el temporizador de estado se arme de forma fiable ([#81](https://github.com/mariob88/torn-efficient/pull/81)); el navegador interno ya no tarjeta páginas 5xx que se renderizaron ([#82](https://github.com/mariob88/torn-efficient/pull/82)); quitar la clave de API ahora también detiene el chain watcher ([#87](https://github.com/mariob88/torn-efficient/pull/87))
+- **Docs y tooling** — flujo de trabajo con worktrees de git documentado ([#78](https://github.com/mariob88/torn-efficient/pull/78)); páginas en español sincronizadas, incluida la traducción completa de la guía de cadena y la captura renovada ([#84](https://github.com/mariob88/torn-efficient/pull/84), [#88](https://github.com/mariob88/torn-efficient/pull/88))
+
 ## v0.3.1 — 2026-12-14
 
 Corrección del navegador interno, pie de proyecto e icono de launcher synthwave.
