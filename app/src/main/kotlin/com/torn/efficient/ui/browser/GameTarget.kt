@@ -186,7 +186,9 @@ sealed interface GameTarget {
     data class Attack(val userId: Int) : GameTarget {
         override val key get() = "attack:$userId"
         override val title get() = "Attack #$userId"
-        override val refresh get() = setOf(RefreshScope.STATUS, RefreshScope.EVENTS)
+        // Attacking can break a faction chain and generates events; the chain
+        // tab subscribes to CHAIN so returning re-polls it (plan §5.9).
+        override val refresh get() = setOf(RefreshScope.STATUS, RefreshScope.EVENTS, RefreshScope.CHAIN)
     }
 
     data class Bazaar(val userId: Int) : GameTarget {

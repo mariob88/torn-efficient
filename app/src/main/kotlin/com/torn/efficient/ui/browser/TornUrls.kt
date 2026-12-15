@@ -49,6 +49,10 @@ object TornUrls {
         GameTarget.JailView -> BASE + "jailview.php"
         GameTarget.ApiKeyPage -> BASE + "preferences.php#tab=api"
         is GameTarget.Profile -> BASE + "profiles.php?XID=${target.userId}"
+        // `loader.php?sid=attack` now returns a deprecation error from Torn
+        // ("use the new endpoints instead (page.php)"), verified on-device;
+        // the canonical attack form is `page.php?sid=attack&user2ID=`.
+        // Golden-tested in TornUrlsTest.
         is GameTarget.Attack -> BASE + "page.php?sid=attack&user2ID=${target.userId}"
         is GameTarget.Bazaar -> BASE + "bazaar.php?userId=${target.userId}"
         is GameTarget.FactionProfile -> BASE + "factions.php?step=profile&ID=${target.factionId}"
