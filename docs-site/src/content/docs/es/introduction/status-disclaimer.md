@@ -17,7 +17,7 @@ sidebar:
 | Pestaña Estado | ✅ Completa |
 | Guerra de facción | ✅ Completa |
 | Eventos y foros | ✅ Completa |
-| Cadena | 🔄 Vigilante listo — rediseño de lista y búsqueda pendiente |
+| Cadena | ✅ Completa |
 | Cuenta y seguridad | ✅ Completa |
 | Notificaciones | ✅ Completa |
 | Apariencia | ✅ Sigue el tema del sistema (aún sin interruptor en la app) |
