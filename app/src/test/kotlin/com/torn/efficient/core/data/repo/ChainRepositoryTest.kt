@@ -169,7 +169,7 @@ class ChainRepositoryTest {
     fun `import caps new rows at MAX_TARGETS and reports skipped`() = runTest {
         val dao = FakeDao()
         val repo = ChainRepository(dao)
-        val batch = (1..105).map { player(it, "P$it") }
+        val batch = (1..(ChainRepository.MAX_TARGETS + 5)).map { player(it, "P$it") }
 
         val result = repo.importPlayers(batch)
 
@@ -182,13 +182,13 @@ class ChainRepositoryTest {
     fun `re-import at the cap still updates existing rows`() = runTest {
         val dao = FakeDao()
         val repo = ChainRepository(dao)
-        repo.importPlayers((1..100).map { player(it, "P$it") })
+        repo.importPlayers((1..ChainRepository.MAX_TARGETS).map { player(it, "P$it") })
 
         val result = repo.importPlayers(listOf(player(1, "Renamed", state = "Jail", until = 77L)))
 
         assertEquals(0, result.added)
         assertEquals(0, result.skipped)
-        assertEquals(100, dao.sorted().size)
+        assertEquals(ChainRepository.MAX_TARGETS, dao.sorted().size)
         val renamed = dao.sorted().first { it.playerId == 1 }
         assertEquals("Renamed", renamed.name)
         assertEquals("Jail", renamed.state)

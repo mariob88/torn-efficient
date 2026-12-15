@@ -170,7 +170,7 @@ class ChainRepository(private val dao: ChainDao) {
     private fun now(): Long = System.currentTimeMillis()
 
     companion object {
-        /** Hard cap on tracked chain targets (a faction-sized roster). */
-        const val MAX_TARGETS = 100
+        /** Hard cap on tracked chain targets (one search page, owner-chosen). */
+        const val MAX_TARGETS = 25
     }
 }
