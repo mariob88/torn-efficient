@@ -101,6 +101,7 @@ class ChainWatcherTest {
         val api = FakeApi()
         val dao = FakeDao()
         val decisions = mutableListOf<ChainAlertStateMachine.AlertDecision>()
+        val alarms = mutableListOf<Long?>()
 
         fun watcher(scope: kotlinx.coroutines.CoroutineScope, clock: () -> Long) = ChainWatcher(
             repository = ChainRepository(dao),
@@ -108,6 +109,7 @@ class ChainWatcherTest {
             scope = scope,
             clock = clock,
             alertSink = ChainWatcher.AlertSink { _, decision -> decisions += decision },
+            alarmScheduler = { alarms += it },
         )
     }
 
@@ -115,6 +117,51 @@ class ChainWatcherTest {
         ChainDto(id = id, current = current, max = max, timeout = timeout, modifier = 1.0, cooldown = 0, start = 0, end = 0)
 
     private fun idleChain() = ChainDto(id = 0, current = 0, max = 0, timeout = 0, modifier = null, cooldown = 0, start = 0, end = 0)
+
+    @Test
+    fun `arms the exact alarm at the next threshold and cancels on stop`() = runTest {
+        val h = Harness()
+        h.api.clock = { testScheduler.currentTime }
+        h.api.responder = { liveChain(timeout = 120) }
+        val watcher = h.watcher(backgroundScope) { testScheduler.currentTime }
+        watcher.start(factionId = 49319, intervalMs = 15_000)
+        testScheduler.runCurrent() // first poll arms the T90 alarm
+
+        assertTrue("expected an armed alarm, got ${h.alarms}", h.alarms.last() != null)
+        watcher.stop()
+        assertEquals(null, h.alarms.last())
+    }
+
+    @Test
+    fun `idle chain arms no alarm`() = runTest {
+        val h = Harness()
+        h.api.clock = { testScheduler.currentTime }
+        h.api.responder = { idleChain() }
+        val watcher = h.watcher(backgroundScope) { testScheduler.currentTime }
+        watcher.start(factionId = 49319, intervalMs = 15_000)
+        testScheduler.runCurrent()
+
+        assertEquals(null, h.alarms.last())
+        watcher.stop()
+    }
+
+    @Test
+    fun `confirmPoll polls once while watching and no-ops after stop`() = runTest {
+        val h = Harness()
+        h.api.clock = { testScheduler.currentTime }
+        h.api.responder = { liveChain(timeout = 600) }
+        val watcher = h.watcher(backgroundScope) { testScheduler.currentTime }
+        watcher.start(factionId = 49319, intervalMs = 15_000)
+        testScheduler.runCurrent()
+        val callsAfterStart = h.api.callTimes.size
+
+        watcher.confirmPoll()
+        assertEquals(callsAfterStart + 1, h.api.callTimes.size)
+
+        watcher.stop()
+        watcher.confirmPoll()
+        assertEquals(callsAfterStart + 1, h.api.callTimes.size)
+    }
 
     @Test
     fun `polls at the user interval while the chain is live`() = runTest {
