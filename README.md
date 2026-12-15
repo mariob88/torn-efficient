@@ -55,7 +55,6 @@ Full contributing rules: [AGENTS.md](AGENTS.md) (read this first — it is share
 - [docs/gitflow.md](docs/gitflow.md) — branching workflow
 - [docs/release-signing.md](docs/release-signing.md) — release keystore, secrets, and signature verification
 - [docs/supply-chain.md](docs/supply-chain.md) — wrapper checksum, pinned Actions, CI permissions, secret scanning
-- [security.md](security.md) — static security assessment, findings, and remediation roadmap
 
 ## Repository map
 ```

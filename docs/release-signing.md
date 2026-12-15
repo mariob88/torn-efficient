@@ -1,6 +1,6 @@
 # Release signing
 
-SEC-05 in [security.md](../security.md). Release builds must be signed with a
+SEC-05. Release builds must be signed with a
 release key that never enters the repository. Without it the build produces an
 unsigned APK, and the Release workflow fails instead of shipping it.
 
