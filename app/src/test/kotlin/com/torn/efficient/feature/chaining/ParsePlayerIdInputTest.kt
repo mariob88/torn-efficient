@@ -36,3 +36,23 @@ class ParsePlayerIdInputTest {
         assertNull(parsePlayerIdInput("-5"))
     }
 }
+
+class ParseSearchCursorTest {
+
+    @Test
+    fun `extracts cursor from next link`() {
+        assertEquals(
+            "abc123",
+            parseSearchCursor("https://api.torn.com/v2/user/search?filters=level:>=:50&cursor=abc123"),
+        )
+        assertEquals("xyz", parseSearchCursor("https://api.torn.com/v2/user/search?cursor=xyz&offset=25"))
+    }
+
+    @Test
+    fun `missing or blank cursor returns null`() {
+        assertNull(parseSearchCursor(null))
+        assertNull(parseSearchCursor(""))
+        assertNull(parseSearchCursor("https://api.torn.com/v2/user/search?offset=25"))
+        assertNull(parseSearchCursor("https://api.torn.com/v2/user/search?cursor="))
+    }
+}
