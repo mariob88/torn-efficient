@@ -54,7 +54,9 @@ import com.torn.efficient.core.data.db.ChainOrigin
 import com.torn.efficient.core.model.ChainPlayer
 import com.torn.efficient.ui.rememberClock
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 private enum class AddSource(val label: String) {
     MY_LISTS("My lists"),
@@ -497,6 +499,29 @@ internal fun parseSearchCursor(nextUrl: String?): String? {
 }
 
 /**
+ * Random page offsets for the shuffle action (the search API has no random
+ * parameter): [pageCount] distinct offsets in `[0, total - pageSize]`, or
+ * just the first page when everything fits in one page.
+ */
+internal fun randomOffsets(
+    total: Long,
+    pageCount: Int,
+    pageSize: Long = 25L,
+    random: Random = Random.Default,
+): List<Long> {
+    if (total <= pageSize) return listOf(0L)
+    val maxOffset = total - pageSize
+    return List(pageCount) { random.nextLong(0L, maxOffset + 1) }.distinct()
+}
+
+/** The shuffle sample: distinct players, randomly ordered, capped at [limit]. */
+internal fun sampleSearchResults(
+    rows: List<UserSearchRowDto>,
+    limit: Int = 20,
+    random: Random = Random.Default,
+): List<UserSearchRowDto> = rows.distinctBy { it.id }.shuffled(random).take(limit)
+
+/**
  * Advanced player search (plan §5.8): mirrors Torn's filter grammar through
  * the pure [SearchFilters] builder. Results carry no status — importing
  * enriches each selected player with one `user/<id>/basic` call. The last
@@ -536,6 +561,9 @@ private fun AdvancedSearchSource(
     var cooldownUntil by remember { mutableStateOf(0L) }
     val nowTick = rememberClock(cooldownUntil > System.currentTimeMillis())
     val coolingDown = nowTick < cooldownUntil
+    var shuffling by remember { mutableStateOf(false) }
+    var shuffled by remember { mutableStateOf(false) }
+    var activeQuery by remember { mutableStateOf<SearchFilters.Query?>(null) }
 
     /** Returns the query to send, or null (with [error] set) when invalid. */
     fun buildBaseQuery(): SearchFilters.Query? {
@@ -591,6 +619,8 @@ private fun AdvancedSearchSource(
                 val response = api.searchUsers(query)
                 cooldownUntil = System.currentTimeMillis() + SEARCH_COOLDOWN_MS
                 val rows = response.search.orEmpty()
+                activeQuery = query.copy(offset = 0L, cursor = null)
+                if (!append) shuffled = false
                 results = if (append) {
                     (results + rows).distinctBy { it.id }
                 } else {
@@ -626,6 +656,54 @@ private fun AdvancedSearchSource(
             base.copy(cursor = nextCursor)
         }
         runSearch(append = true, query = query)
+    }
+
+    /**
+     * Replace the results with 20 random matches (plan §5.8 follow-up).
+     * The API has no random parameter, so: name searches fetch pages at
+     * random offsets, nameless searches walk a few cursor pages — every
+     * extra fetch is quota-spaced like a normal search.
+     */
+    fun shuffleResults() {
+        val base = activeQuery ?: buildBaseQuery() ?: return
+        val totalCount = total ?: return
+        shuffling = true
+        error = null
+        scope.launch {
+            try {
+                val pool = results.toMutableList()
+                if (!base.name.isNullOrBlank() && totalCount > 25) {
+                    val offsets = randomOffsets(totalCount, pageCount = 2)
+                    for ((index, offset) in offsets.withIndex()) {
+                        if (index > 0) delay(SEARCH_COOLDOWN_MS + 100)
+                        val response = api.searchUsers(base.copy(offset = offset, cursor = null))
+                        cooldownUntil = System.currentTimeMillis() + SEARCH_COOLDOWN_MS
+                        pool += response.search.orEmpty()
+                    }
+                } else {
+                    var cursor = nextCursor
+                    var pages = 0
+                    while (cursor != null && pages < 3) {
+                        val response = api.searchUsers(base.copy(offset = 0L, cursor = cursor))
+                        cooldownUntil = System.currentTimeMillis() + SEARCH_COOLDOWN_MS
+                        pool += response.search.orEmpty()
+                        cursor = parseSearchCursor(response.metadata?.links?.next)
+                        pages++
+                        if (cursor != null && pages < 3) delay(SEARCH_COOLDOWN_MS + 100)
+                    }
+                }
+                results = sampleSearchResults(pool, limit = 20)
+                shuffled = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiResponseException) {
+                error = "Torn search is unavailable right now — use Add by id or import from a list."
+            } catch (e: Exception) {
+                error = ErrorMessages.forRefresh(e)
+            } finally {
+                shuffling = false
+            }
+        }
     }
 
     /** Import enriches each selected search row with its live status (§2.4). */
@@ -675,8 +753,10 @@ private fun AdvancedSearchSource(
         )
     }
     val hasName = name.isNotBlank()
-    val canLoadMore = searched && !loading && !coolingDown &&
+    val canLoadMore = searched && !loading && !coolingDown && !shuffled && !shuffling &&
         (nextCursor != null || (hasName && total != null && results.size.toLong() < total!!))
+    val canShuffle = searched && !loading && !shuffling && !coolingDown && !shuffled &&
+        (total ?: 0L) > 20 && results.isNotEmpty()
 
     Column(
         modifier = Modifier
@@ -815,6 +895,22 @@ private fun AdvancedSearchSource(
                 importing = importing,
                 emptyText = "No players match those filters.",
                 footer = {
+                    if (canShuffle || shuffling) {
+                        OutlinedButton(
+                            onClick = { shuffleResults() },
+                            enabled = canShuffle,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            if (shuffling) {
+                                CircularProgressIndicator(modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.size(8.dp))
+                                Text("Shuffling…")
+                            } else {
+                                Text("Shuffle results")
+                            }
+                        }
+                        Spacer(Modifier.size(8.dp))
+                    }
                     if (canLoadMore) {
                         OutlinedButton(
                             onClick = { onLoadMoreClicked() },
