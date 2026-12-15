@@ -1,6 +1,7 @@
 package com.torn.efficient.feature.chaining
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,12 +14,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenu
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -27,6 +35,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -35,17 +44,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.torn.efficient.core.api.ApiResponseException
 import com.torn.efficient.core.api.ErrorMessages
+import com.torn.efficient.core.api.SearchFilters
 import com.torn.efficient.core.api.TornApi
+import com.torn.efficient.core.api.model.UserSearchRowDto
 import com.torn.efficient.core.data.ChainMapper
 import com.torn.efficient.core.data.db.ChainOrigin
 import com.torn.efficient.core.model.ChainPlayer
+import com.torn.efficient.ui.rememberClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 private enum class AddSource(val label: String) {
     MY_LISTS("My lists"),
     FACTION("Faction"),
+    ADVANCED("Search"),
     BY_ID("By id / URL"),
 }
 
@@ -61,6 +75,8 @@ internal fun AddPlayersSheet(
     api: TornApi,
     onDismiss: () -> Unit,
     onImport: (List<ChainPlayer>) -> Unit,
+    initialSearchFiltersJson: String = "",
+    onPersistSearchFilters: (String) -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -68,7 +84,12 @@ internal fun AddPlayersSheet(
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface,
     ) {
-        AddPlayersContent(api = api, onImport = onImport)
+        AddPlayersContent(
+            api = api,
+            onImport = onImport,
+            initialSearchFiltersJson = initialSearchFiltersJson,
+            onPersistSearchFilters = onPersistSearchFilters,
+        )
     }
 }
 
@@ -76,6 +97,8 @@ internal fun AddPlayersSheet(
 private fun AddPlayersContent(
     api: TornApi,
     onImport: (List<ChainPlayer>) -> Unit,
+    initialSearchFiltersJson: String,
+    onPersistSearchFilters: (String) -> Unit,
 ) {
     var source by remember { mutableStateOf(AddSource.MY_LISTS) }
 
@@ -85,7 +108,10 @@ private fun AddPlayersContent(
             style = MaterialTheme.typography.titleLarge,
         )
         Spacer(Modifier.size(8.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.horizontalScroll(rememberScrollState()),
+        ) {
             AddSource.entries.forEach { s ->
                 FilterChip(
                     selected = source == s,
@@ -98,6 +124,12 @@ private fun AddPlayersContent(
         when (source) {
             AddSource.MY_LISTS -> MyListsSource(api = api, onImport = onImport)
             AddSource.FACTION -> FactionSource(api = api, onImport = onImport)
+            AddSource.ADVANCED -> AdvancedSearchSource(
+                api = api,
+                initialJson = initialSearchFiltersJson,
+                onPersistFilters = onPersistSearchFilters,
+                onImport = onImport,
+            )
             AddSource.BY_ID -> ByIdSource(api = api, onImport = onImport)
         }
         Spacer(Modifier.size(16.dp))
@@ -118,8 +150,12 @@ private fun PlayerPicker(
     loading: Boolean,
     importLabel: String,
     onImport: (List<ChainPlayer>) -> Unit,
+    selectionKey: Any = rows,
+    importing: Boolean = false,
+    emptyText: String = "Nothing to pick here yet.",
+    footer: @Composable () -> Unit = {},
 ) {
-    var selected by remember(rows) { mutableStateOf<Set<Int>>(emptySet()) }
+    var selected by key(selectionKey) { remember { mutableStateOf<Set<Int>>(emptySet()) } }
     if (loading) {
         Box(modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -128,7 +164,7 @@ private fun PlayerPicker(
     }
     if (rows.isEmpty()) {
         Text(
-            text = "Nothing to pick here yet.",
+            text = emptyText,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -171,15 +207,22 @@ private fun PlayerPicker(
             }
         }
     }
+    footer()
     Spacer(Modifier.size(12.dp))
     Button(
         onClick = {
             onImport(rows.filter { it.playerId in selected }.map { it.player })
         },
-        enabled = selected.isNotEmpty(),
+        enabled = selected.isNotEmpty() && !importing,
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Text(if (selected.isEmpty()) importLabel else "$importLabel (${selected.size})")
+        if (importing) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp))
+            Spacer(Modifier.size(8.dp))
+            Text("Fetching statuses…")
+        } else {
+            Text(if (selected.isEmpty()) importLabel else "$importLabel (${selected.size})")
+        }
     }
 }
 
@@ -248,6 +291,7 @@ private fun MyListsSource(
         loading = loading,
         importLabel = "Import",
         onImport = onImport,
+        selectionKey = tab,
     )
 }
 
@@ -437,6 +481,435 @@ internal fun parsePlayerIdInput(input: String): Long? {
     trimmed.toLongOrNull()?.let { if (it > 0) return it }
     val regex = Regex("""(?:XID|user2ID)=(\d+)""")
     return regex.find(trimmed)?.groupValues?.get(1)?.toLongOrNull()?.takeIf { it > 0 }
+}
+
+/** Torn caps `user/search` at 20 searches/minute per player (plan §2.4). */
+private const val SEARCH_COOLDOWN_MS = 3_000L
+
+/** Extract the opaque `cursor` paging token from a `_metadata.links.next` URL. */
+internal fun parseSearchCursor(nextUrl: String?): String? {
+    if (nextUrl.isNullOrBlank()) return null
+    val query = nextUrl.substringAfter('?', "")
+    return query.split('&')
+        .firstOrNull { it.startsWith("cursor=") }
+        ?.substringAfter('=')
+        ?.takeIf { it.isNotBlank() }
+}
+
+/**
+ * Advanced player search (plan §5.8): mirrors Torn's filter grammar through
+ * the pure [SearchFilters] builder. Results carry no status — importing
+ * enriches each selected player with one `user/<id>/basic` call. The last
+ * filter set is persisted and restored on open; searches are throttled to
+ * Torn's 20/min cap with a visible countdown.
+ */
+@Composable
+private fun AdvancedSearchSource(
+    api: TornApi,
+    initialJson: String,
+    onPersistFilters: (String) -> Unit,
+    onImport: (List<ChainPlayer>) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val restored = remember(initialJson) { SearchFilters.decodeQuery(initialJson) }
+    fun restoredDynamic(field: SearchFilters.DynamicField, op: SearchFilters.DynamicOp): String =
+        restored?.dynamic?.firstOrNull { it.field == field && it.op == op }?.value?.toString().orEmpty()
+
+    var name by remember { mutableStateOf(restored?.name.orEmpty()) }
+    var relationship by remember { mutableStateOf(restored?.relationship) }
+    var lastAction by remember { mutableStateOf(restored?.lastAction) }
+    var gender by remember { mutableStateOf(restored?.gender) }
+    var levelMin by remember { mutableStateOf(restoredDynamic(SearchFilters.DynamicField.LEVEL, SearchFilters.DynamicOp.GE)) }
+    var levelMax by remember { mutableStateOf(restoredDynamic(SearchFilters.DynamicField.LEVEL, SearchFilters.DynamicOp.LE)) }
+    var daysMin by remember { mutableStateOf(restoredDynamic(SearchFilters.DynamicField.DAYS_OLD, SearchFilters.DynamicOp.GE)) }
+    var daysMax by remember { mutableStateOf(restoredDynamic(SearchFilters.DynamicField.DAYS_OLD, SearchFilters.DynamicOp.LE)) }
+    var offencesMin by remember { mutableStateOf(restoredDynamic(SearchFilters.DynamicField.OFFENCES, SearchFilters.DynamicOp.GE)) }
+    var factionIdsText by remember { mutableStateOf(restored?.factionIds?.joinToString(", ").orEmpty()) }
+
+    var results by remember { mutableStateOf<List<UserSearchRowDto>>(emptyList()) }
+    var total by remember { mutableStateOf<Long?>(null) }
+    var nextCursor by remember { mutableStateOf<String?>(null) }
+    var nextOffset by remember { mutableStateOf(0L) }
+    var searched by remember { mutableStateOf(false) }
+    var loading by remember { mutableStateOf(false) }
+    var importing by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var cooldownUntil by remember { mutableStateOf(0L) }
+    val nowTick = rememberClock(cooldownUntil > System.currentTimeMillis())
+    val coolingDown = nowTick < cooldownUntil
+
+    /** Returns the query to send, or null (with [error] set) when invalid. */
+    fun buildBaseQuery(): SearchFilters.Query? {
+        var invalid = false
+        fun num(text: String): Long? {
+            val t = text.trim()
+            if (t.isEmpty()) return null
+            val v = t.toLongOrNull()
+            if (v == null || v < 0) invalid = true
+            return v
+        }
+        val dynamic = mutableListOf<SearchFilters.Dynamic>()
+        num(levelMin)?.let { dynamic += SearchFilters.Dynamic(SearchFilters.DynamicField.LEVEL, SearchFilters.DynamicOp.GE, it) }
+        num(levelMax)?.let { dynamic += SearchFilters.Dynamic(SearchFilters.DynamicField.LEVEL, SearchFilters.DynamicOp.LE, it) }
+        num(daysMin)?.let { dynamic += SearchFilters.Dynamic(SearchFilters.DynamicField.DAYS_OLD, SearchFilters.DynamicOp.GE, it) }
+        num(daysMax)?.let { dynamic += SearchFilters.Dynamic(SearchFilters.DynamicField.DAYS_OLD, SearchFilters.DynamicOp.LE, it) }
+        num(offencesMin)?.let { dynamic += SearchFilters.Dynamic(SearchFilters.DynamicField.OFFENCES, SearchFilters.DynamicOp.GE, it) }
+
+        val factionIds = factionIdsText.split(',', ';', ' ')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .mapNotNull { it.toLongOrNull()?.takeIf { id -> id > 0 } }
+        if (factionIdsText.isNotBlank() && factionIds.isEmpty()) invalid = true
+
+        if (invalid) {
+            error = "Check the numeric filters — level, days old, offences and faction ids must be numbers."
+            return null
+        }
+        // factions: overrides in/notInFaction (plan §5.8): drop the pair.
+        val effectiveRelationship = if (
+            factionIds.isNotEmpty() &&
+            (relationship == SearchFilters.Relationship.IN_FACTION ||
+                relationship == SearchFilters.Relationship.NOT_IN_FACTION)
+        ) {
+            null
+        } else {
+            relationship
+        }
+        return SearchFilters.Query(
+            name = name.trim().ifBlank { null },
+            relationship = effectiveRelationship,
+            lastAction = lastAction,
+            gender = gender,
+            dynamic = dynamic,
+            factionIds = factionIds,
+        )
+    }
+
+    fun runSearch(append: Boolean, query: SearchFilters.Query) {
+        loading = true
+        error = null
+        scope.launch {
+            try {
+                val response = api.searchUsers(query)
+                cooldownUntil = System.currentTimeMillis() + SEARCH_COOLDOWN_MS
+                val rows = response.search.orEmpty()
+                results = if (append) {
+                    (results + rows).distinctBy { it.id }
+                } else {
+                    rows
+                }
+                total = response.metadata?.total
+                nextCursor = parseSearchCursor(response.metadata?.links?.next)
+                nextOffset = query.offset + rows.size
+                searched = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiResponseException) {
+                error = "Torn search is unavailable right now — use Add by id or import from a list."
+            } catch (e: Exception) {
+                error = ErrorMessages.forRefresh(e)
+            } finally {
+                loading = false
+            }
+        }
+    }
+
+    fun onSearchClicked() {
+        val base = buildBaseQuery() ?: return
+        onPersistFilters(SearchFilters.encodeQuery(base))
+        runSearch(append = false, query = base)
+    }
+
+    fun onLoadMoreClicked() {
+        val base = buildBaseQuery() ?: return
+        val query = if (!base.name.isNullOrBlank()) {
+            base.copy(offset = nextOffset, cursor = null)
+        } else {
+            base.copy(cursor = nextCursor)
+        }
+        runSearch(append = true, query = query)
+    }
+
+    /** Import enriches each selected search row with its live status (§2.4). */
+    fun importSelected(players: List<ChainPlayer>) {
+        scope.launch {
+            importing = true
+            try {
+                val enriched = players.map { base ->
+                    val pid = base.playerId
+                    val profile = if (pid == null) {
+                        null
+                    } else {
+                        try {
+                            api.getUserBasic(pid.toLong())
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (e: Exception) {
+                            null
+                        }
+                    }
+                    if (profile == null) {
+                        base
+                    } else {
+                        base.copy(
+                            name = profile.name?.takeIf { it.isNotBlank() } ?: base.name,
+                            level = profile.level ?: base.level,
+                            state = profile.status?.state,
+                            until = profile.status?.until,
+                        )
+                    }
+                }
+                onImport(enriched)
+            } finally {
+                importing = false
+            }
+        }
+    }
+
+    val pickableRows = results.mapNotNull { row ->
+        val player = ChainMapper.fromSearchRow(row, 0)
+        val pid = player.playerId ?: return@mapNotNull null
+        PickablePlayer(
+            playerId = pid,
+            name = player.name,
+            subtitle = searchSubtitle(row),
+            player = player,
+        )
+    }
+    val hasName = name.isNotBlank()
+    val canLoadMore = searched && !loading && !coolingDown &&
+        (nextCursor != null || (hasName && total != null && results.size.toLong() < total!!))
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(max = 640.dp)
+            .verticalScroll(rememberScrollState()),
+    ) {
+        Text(
+            text = "Mirrors Torn's advanced search. Results show no status — importing fetches it.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.size(8.dp))
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it },
+            label = { Text("Name (optional)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.size(8.dp))
+        FilterDropdown(
+            label = "Status",
+            options = listOf(
+                null to "Any",
+                SearchFilters.Relationship.MARRIED to "Married",
+                SearchFilters.Relationship.NOT_MARRIED to "Not married",
+                SearchFilters.Relationship.TRAVELING to "Traveling",
+                SearchFilters.Relationship.NOT_TRAVELING to "Not traveling",
+                SearchFilters.Relationship.IN_FACTION to "In a faction",
+                SearchFilters.Relationship.NOT_IN_FACTION to "Not in a faction",
+                SearchFilters.Relationship.IN_COMPANY to "In a company",
+                SearchFilters.Relationship.NOT_IN_COMPANY to "Not in a company",
+                SearchFilters.Relationship.IN_HOSPITAL to "In hospital",
+                SearchFilters.Relationship.NOT_IN_HOSPITAL to "Not in hospital",
+                SearchFilters.Relationship.IN_JAIL to "In jail",
+                SearchFilters.Relationship.NOT_IN_JAIL to "Not in jail",
+                SearchFilters.Relationship.IN_FEDERAL_JAIL to "In federal jail",
+                SearchFilters.Relationship.NOT_IN_FEDERAL_JAIL to "Not in federal jail",
+            ),
+            selected = relationship,
+            onSelect = { relationship = it },
+        )
+        Spacer(Modifier.size(8.dp))
+        FilterDropdown(
+            label = "Last action",
+            options = listOf(
+                null to "Any",
+                SearchFilters.LastAction.NOW to "Online now",
+                SearchFilters.LastAction.RECENT to "Recently",
+                SearchFilters.LastAction.HOUR_AGO to "Within an hour",
+                SearchFilters.LastAction.DAY_AGO to "Within a day",
+                SearchFilters.LastAction.WEEK_AGO to "Within a week",
+                SearchFilters.LastAction.MONTH_AGO to "Within a month",
+                SearchFilters.LastAction.YEAR_AGO to "Within a year",
+            ),
+            selected = lastAction,
+            onSelect = { lastAction = it },
+        )
+        Spacer(Modifier.size(8.dp))
+        FilterDropdown(
+            label = "Gender",
+            options = listOf(
+                null to "Any",
+                SearchFilters.Gender.MALE to "Male",
+                SearchFilters.Gender.FEMALE to "Female",
+                SearchFilters.Gender.ENBY to "Enby",
+            ),
+            selected = gender,
+            onSelect = { gender = it },
+        )
+        Spacer(Modifier.size(8.dp))
+        NumericRangeRow("Level", levelMin, { levelMin = it }, levelMax, { levelMax = it })
+        NumericRangeRow("Days old", daysMin, { daysMin = it }, daysMax, { daysMax = it })
+        OutlinedTextField(
+            value = offencesMin,
+            onValueChange = { offencesMin = it },
+            label = { Text("Offences at least") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.size(8.dp))
+        OutlinedTextField(
+            value = factionIdsText,
+            onValueChange = { factionIdsText = it },
+            label = { Text("Faction ids (comma separated)") },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (factionIdsText.isNotBlank() &&
+            (relationship == SearchFilters.Relationship.IN_FACTION ||
+                relationship == SearchFilters.Relationship.NOT_IN_FACTION)
+        ) {
+            Text(
+                text = "Faction ids override the in/not-in-faction status — that filter will be ignored.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 4.dp),
+            )
+        }
+        Spacer(Modifier.size(12.dp))
+        Button(
+            onClick = { onSearchClicked() },
+            enabled = !loading && !coolingDown && !importing,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            if (loading) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text("Searching…")
+            } else {
+                Text("Search players")
+            }
+        }
+        if (coolingDown) {
+            val secs = ((cooldownUntil - nowTick + 999) / 1000).coerceAtLeast(1)
+            Text(
+                text = "Search quota: ready again in ${secs}s (Torn allows 20/min).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(top = 6.dp),
+            )
+        }
+        ErrorText(error)
+        if (searched || loading) {
+            Spacer(Modifier.size(8.dp))
+            total?.let {
+                Text(
+                    text = "$it matching players",
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Spacer(Modifier.size(4.dp))
+            }
+            PlayerPicker(
+                rows = pickableRows,
+                loading = loading,
+                importLabel = "Import",
+                onImport = { importSelected(it) },
+                selectionKey = "advanced",
+                importing = importing,
+                emptyText = "No players match those filters.",
+                footer = {
+                    if (canLoadMore) {
+                        OutlinedButton(
+                            onClick = { onLoadMoreClicked() },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Load more") }
+                        Spacer(Modifier.size(8.dp))
+                    }
+                },
+            )
+        }
+    }
+}
+
+private fun searchSubtitle(row: UserSearchRowDto): String {
+    val parts = mutableListOf<String>()
+    row.level?.let { parts += "Lv $it" }
+    row.faction_id?.let { parts += "Faction #$it" }
+    row.online?.takeIf { it.isNotBlank() }?.let { parts += it }
+    parts += "status on add"
+    return parts.joinToString(" · ")
+}
+
+@Composable
+private fun NumericRangeRow(
+    label: String,
+    min: String,
+    onMinChange: (String) -> Unit,
+    max: String,
+    onMaxChange: (String) -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+            value = min,
+            onValueChange = onMinChange,
+            label = { Text("$label min") },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+        OutlinedTextField(
+            value = max,
+            onValueChange = onMaxChange,
+            label = { Text("$label max") },
+            singleLine = true,
+            modifier = Modifier.weight(1f),
+        )
+    }
+    Spacer(Modifier.size(8.dp))
+}
+
+/** A read-only dropdown field used by the advanced-search filter form. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> FilterDropdown(
+    label: String,
+    options: List<Pair<T?, String>>,
+    selected: T?,
+    onSelect: (T?) -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val selectedLabel = options.firstOrNull { it.first == selected }?.second ?: options.first().second
+    ExposedDropdownMenuBox(
+        expanded = expanded,
+        onExpandedChange = { expanded = it },
+    ) {
+        OutlinedTextField(
+            value = selectedLabel,
+            onValueChange = {},
+            readOnly = true,
+            label = { Text(label) },
+            trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable),
+        )
+        ExposedDropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            options.forEach { (value, text) ->
+                DropdownMenuItem(
+                    text = { Text(text) },
+                    onClick = {
+                        onSelect(value)
+                        expanded = false
+                    },
+                )
+            }
+        }
+    }
 }
 
 

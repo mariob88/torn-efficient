@@ -298,6 +298,8 @@ fun ChainScreen(
     if (showAddSheet) {
         AddPlayersSheet(
             api = container.api(),
+            initialSearchFiltersJson = container.settingsRepository().chainLastSearchFilters,
+            onPersistSearchFilters = { container.settingsRepository().chainLastSearchFilters = it },
             onDismiss = { showAddSheet = false },
             onImport = { players ->
                 vm.importPlayers(players)
