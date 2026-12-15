@@ -523,7 +523,6 @@ private fun AdvancedSearchSource(
     var levelMax by remember { mutableStateOf(restoredDynamic(SearchFilters.DynamicField.LEVEL, SearchFilters.DynamicOp.LE)) }
     var daysMin by remember { mutableStateOf(restoredDynamic(SearchFilters.DynamicField.DAYS_OLD, SearchFilters.DynamicOp.GE)) }
     var daysMax by remember { mutableStateOf(restoredDynamic(SearchFilters.DynamicField.DAYS_OLD, SearchFilters.DynamicOp.LE)) }
-    var offencesMin by remember { mutableStateOf(restoredDynamic(SearchFilters.DynamicField.OFFENCES, SearchFilters.DynamicOp.GE)) }
     var factionIdsText by remember { mutableStateOf(restored?.factionIds?.joinToString(", ").orEmpty()) }
 
     var results by remember { mutableStateOf<List<UserSearchRowDto>>(emptyList()) }
@@ -553,7 +552,6 @@ private fun AdvancedSearchSource(
         num(levelMax)?.let { dynamic += SearchFilters.Dynamic(SearchFilters.DynamicField.LEVEL, SearchFilters.DynamicOp.LE, it) }
         num(daysMin)?.let { dynamic += SearchFilters.Dynamic(SearchFilters.DynamicField.DAYS_OLD, SearchFilters.DynamicOp.GE, it) }
         num(daysMax)?.let { dynamic += SearchFilters.Dynamic(SearchFilters.DynamicField.DAYS_OLD, SearchFilters.DynamicOp.LE, it) }
-        num(offencesMin)?.let { dynamic += SearchFilters.Dynamic(SearchFilters.DynamicField.OFFENCES, SearchFilters.DynamicOp.GE, it) }
 
         val factionIds = factionIdsText.split(',', ';', ' ')
             .map { it.trim() }
@@ -562,7 +560,7 @@ private fun AdvancedSearchSource(
         if (factionIdsText.isNotBlank() && factionIds.isEmpty()) invalid = true
 
         if (invalid) {
-            error = "Check the numeric filters — level, days old, offences and faction ids must be numbers."
+            error = "Check the numeric filters — level, days old and faction ids must be numbers."
             return null
         }
         // factions: overrides in/notInFaction (plan §5.8): drop the pair.
@@ -725,15 +723,19 @@ private fun AdvancedSearchSource(
         Spacer(Modifier.size(8.dp))
         FilterDropdown(
             label = "Last action",
+            // Buckets are inactivity ranges ("at least X ago"), verified
+            // against the live API: an account active minutes ago matches
+            // only Recent, and lastActionYearAgo alone matches ~2.4M
+            // dormant accounts.
             options = listOf(
                 null to "Any",
                 SearchFilters.LastAction.NOW to "Online now",
-                SearchFilters.LastAction.RECENT to "Recently",
-                SearchFilters.LastAction.HOUR_AGO to "Within an hour",
-                SearchFilters.LastAction.DAY_AGO to "Within a day",
-                SearchFilters.LastAction.WEEK_AGO to "Within a week",
-                SearchFilters.LastAction.MONTH_AGO to "Within a month",
-                SearchFilters.LastAction.YEAR_AGO to "Within a year",
+                SearchFilters.LastAction.RECENT to "Recently active",
+                SearchFilters.LastAction.HOUR_AGO to "Over an hour ago",
+                SearchFilters.LastAction.DAY_AGO to "Over a day ago",
+                SearchFilters.LastAction.WEEK_AGO to "Over a week ago",
+                SearchFilters.LastAction.MONTH_AGO to "Over a month ago",
+                SearchFilters.LastAction.YEAR_AGO to "Over a year ago",
             ),
             selected = lastAction,
             onSelect = { lastAction = it },
@@ -753,14 +755,6 @@ private fun AdvancedSearchSource(
         Spacer(Modifier.size(8.dp))
         NumericRangeRow("Level", levelMin, { levelMin = it }, levelMax, { levelMax = it })
         NumericRangeRow("Days old", daysMin, { daysMin = it }, daysMax, { daysMax = it })
-        OutlinedTextField(
-            value = offencesMin,
-            onValueChange = { offencesMin = it },
-            label = { Text("Offences at least") },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-        )
-        Spacer(Modifier.size(8.dp))
         OutlinedTextField(
             value = factionIdsText,
             onValueChange = { factionIdsText = it },
