@@ -24,7 +24,7 @@ Cuenta → **Quitar clave y datos locales** borra todo: la clave cifrada, todas 
 
 Existen dos límites, y solo uno depende de ti:
 
-- **Ritmo del cliente** — la app se limita a sí misma a ~15 llamadas/minuto con una cola de prioridades ([Cliente API y regulador de tasa](/torn-efficient/es/reference/api-client/)). Normalmente nunca lo alcanzamos.
+- **Ritmo del cliente** — la app se limita a sí misma a ~30 llamadas/minuto con una cola de prioridades ([Cliente API y regulador de tasa](/torn-efficient/es/reference/api-client/)). Normalmente nunca lo alcanzamos.
 - **Límite del servidor de Torn** — cuando Torn rechaza una llamada (HTTP 429 o código de error 5), la pantalla muestra *"Demasiadas peticiones. Espera un momento."* y se omite el refresco; la app **no** reintenta en bucle, así que esperar ~1 minuto y refrescar es la solución.
 
 También existe un límite diario de lecturas (código 14) — si lo ves, vuelve mañana; ningún reintento sirve de ayuda.

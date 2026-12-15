@@ -71,9 +71,9 @@ interface TornApi {
      * Current chain snapshot of a faction (`faction/<id>/chain`). When no
      * chain is running Torn still answers with an idle placeholder
      * (`max:10`, `timeout:0`, `end:<request time>`) — see plan §2.1.
-     * Priority `COOLDOWN` (watcher polls it, not user taps); coalesced per faction.
+     * Priority `CHAIN` (watcher polls it, not user taps); coalesced per faction.
      */
-    suspend fun getFactionChain(factionId: Long): ChainDto?
+    suspend fun getFactionChain(factionId: Long, timestamp: Long? = null): ChainDto?
 
     /**
      * The caller's Torn target or enemy list (`user/list`). Needs a **Limited**

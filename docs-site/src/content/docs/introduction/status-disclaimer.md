@@ -17,7 +17,7 @@ sidebar:
 | Status tab | ✅ Complete |
 | Faction war | ✅ Complete |
 | Events & forums | ✅ Complete |
-| Chain | 🔄 Redesign in progress |
+| Chain | 🔄 Watcher shipped — list & search redesign pending |
 | Account & security | ✅ Complete |
 | Notifications | ✅ Complete |
 | Appearance | ✅ Follows the system theme (no in-app toggle yet) |
@@ -38,7 +38,7 @@ sidebar:
 ## API compliance
 
 - Read-only consumer (0 write endpoints in OpenAPI 6.23.0)
-- Rate limit respected: ≤ 15 calls/minute via `RateGovernor`
+- Rate limit respected: ≤ 30 calls/minute via `RateGovernor`
 - User-Agent identifies the app: `torn-efficient/<version>`
 - No concurrent connections beyond the governed pool
 

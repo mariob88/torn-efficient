@@ -23,7 +23,7 @@ torn-efficient was built to be the **native companion** you'd expect:
 | Principle | Implementation |
 |-----------|----------------|
 | **Offline-first** | Room database caches every API response; UI reads from local Flow |
-| **Respect the API** | `RateGovernor` enforces 15 calls/min with priority classes and coalescing |
+| **Respect the API** | `RateGovernor` enforces 30 calls/min with priority classes and coalescing |
 | **Battery-conscious** | Fixed 15-min WorkManager + one-shot on return; no polling |
 | **Secure by default** | API key in `EncryptedSharedPreferences` + Keystore, self-healing fallback |
 | **Native feel** | Material 3, Compose animations, haptics, pull-to-refresh |

@@ -16,11 +16,12 @@ import kotlin.coroutines.coroutineContext
 /**
  * Priority of an API call. Lower [ordinal] is served first.
  *
+ * - [CHAIN] chain-watcher urgent polls (confirm an alert, hospital countdown).
  * - [USER] user-initiated (pull to refresh, screen open) — jumps the queue.
  * - [COOLDOWN] countdowns / time-critical background (travel, energy full).
  * - [BACKGROUND] opportunistic sync (WorkManager).
  */
-enum class ApiPriority { USER, COOLDOWN, BACKGROUND }
+enum class ApiPriority { CHAIN, USER, COOLDOWN, BACKGROUND }
 
 /**
  * Single client-side governor for all Torn API traffic.
@@ -54,6 +55,7 @@ class RateGovernor(
     private val inFlight = ConcurrentHashMap<String, CompletableDeferred<*>>()
     private val signal = Channel<Unit>(Channel.CONFLATED)
     private val queueMutex = Mutex()
+    private val urgentMutex = Mutex()
     private var seq = 0L
     private var workerJob: Job? = null
 
@@ -132,12 +134,22 @@ class RateGovernor(
         return (deferred.await() as T)
     }
 
+    /**
+     * Run [block] immediately, bypassing the pacing sleep — at most one urgent
+     * call runs at a time (extra callers queue on [urgentMutex]) so a burst of
+     * confirms can't stampede the API. Used for chain-watcher confirm polls
+     * (plan §5.3/§5.5): an alert threshold needs a fresh reading *now*, not
+     * after the pacing interval.
+     */
+    suspend fun <T> enqueueUrgent(block: suspend () -> T): T = urgentMutex.withLock { block() }
+
     companion object {
         /**
          * Conservative default. Torn's documented limit has varied (~15/min in the
-         * pitfalls doc, higher today); keep it low and configurable. The governor is
+         * pitfalls doc, higher today); the chain watcher's steady poll cadence
+         * (plan §5.3) needs headroom, so this is set to 30/min. The governor is
          * also a courtesy to the game (docs/performance-pitfalls.md, rule #4).
          */
-        const val DEFAULT_CALLS_PER_MINUTE = 15
+        const val DEFAULT_CALLS_PER_MINUTE = 30
     }
 }

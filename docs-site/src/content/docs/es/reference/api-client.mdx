@@ -4,7 +4,12 @@ description: 'Configuración del cliente Ktor, clases de prioridad de RateGovern
 sidebar:
   label: 'Cliente API y regulador de tasa'
   order: 0
+enUpdated: "2026-12-15"
 ---
+
+import TranslationNotice from '../../../../components/TranslationNotice.astro';
+
+<TranslationNotice enUpdated="2026-12-15" />
 
 Todo el tráfico a Torn pasa por un único cliente Ktor endurecido (motor OkHttp) y un único `RateGovernor`. No hay Retrofit — las peticiones se construyen a mano para que la clave, la URL y el manejo de errores permanezcan centralizados. La lista completa de endpoints está en [Endpoints de Torn usados](/torn-efficient/es/reference/endpoints/).
 
@@ -29,7 +34,7 @@ Una sola coroutine de worker drena una **cola de prioridad** y regula las llamad
 | `COOLDOWN` | Background crítico en el tiempo (polling de guerra en vivo, plazos de viaje/energía) | Se atiende antes que background, después que las acciones del usuario. |
 | `BACKGROUND` | Sincronización oportunista (refresco de WorkManager) | Encolada detrás de las otras dos. |
 
-### Ritmo — ~15 llamadas/minuto
+### Ritmo — ~30 llamadas/minuto
 
 `DEFAULT_CALLS_PER_MINUTE = 15`. El worker espera hasta que al menos `60_000 / callsPerMinute` ms hayan transcurrido desde la última llamada antes de ejecutar la siguiente. Cuando está inactivo bloquea en un canal confluente — **sin bucle ocupado, sin temporizador de 1 segundo**.
 

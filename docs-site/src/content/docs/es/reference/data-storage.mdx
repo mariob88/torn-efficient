@@ -4,7 +4,12 @@ description: 'La base de datos Room (v4), sus tablas y migraciones, las claves d
 sidebar:
   label: 'Datos y almacenamiento'
   order: 2
+enUpdated: "2026-12-15"
 ---
+
+import TranslationNotice from '../../../../components/TranslationNotice.astro';
+
+<TranslationNotice enUpdated="2026-12-15" />
 
 Todo el estado local vive en tres sitios: una base de datos Room (`torn.db`), un par de archivos de SharedPreferences planos para banderas no secretas, y un archivo EncryptedSharedPreferences para la clave API. No hay segunda capa de caché — la fila de Room *es* lo que la interfaz renderiza (ver [Flujo de datos offline-first](/torn-efficient/es/architecture/offline-first/)).
 

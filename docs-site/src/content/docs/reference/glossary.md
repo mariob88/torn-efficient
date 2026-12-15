@@ -40,7 +40,7 @@ A quick reference for the game terms that appear throughout the docs and the UI.
 | Term | Meaning |
 |------|---------|
 | **API key** | The per-player Torn API credential (v2). Stored in EncryptedSharedPreferences, validated against the `user?selections=basic` endpoint. Never logged, never backed up. |
-| **Rate limit / rate governor** | Torn allows roughly 15 API calls per minute per key. The app's `RateGovernor` paces all traffic client-side (token bucket) with priority classes — see [API client & rate governor](/torn-efficient/reference/api-client/). |
+| **Rate limit / rate governor** | Torn allows up to 100 API calls per minute per user (rolling, across all keys). The app's `RateGovernor` paces all traffic client-side (token bucket, 30/min) with priority classes — see [API client & rate governor](/torn-efficient/reference/api-client/). |
 | **Snapshot** | The combined status payload fetched in one `user` call (bars, job, money, work stats, cooldowns, education, battle stats, organized crime, faction, war, bank, HOF) and stored as a single Room row. |
 | **Enrichment** | The optional follow-up calls after the base snapshot (ranked war bundle, education course names) that are best-effort — a failure hides a card instead of failing the refresh. |
 | **Cache-first / stale-while-revalidate** | The data-flow rule: screens render from Room instantly; the network only backfills the cache in the background. See [Offline-first data flow](/torn-efficient/architecture/offline-first/). |

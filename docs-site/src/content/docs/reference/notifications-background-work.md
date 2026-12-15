@@ -1,12 +1,12 @@
 ---
 title: 'Notifications & background work'
-description: 'The WorkManager refresh cadence, the two notification channels, transition-only alerts, the notification deep-link contract, and how double-tap timers become system clock timers (with exact alarms as the fallback).'
+description: 'The WorkManager refresh cadence, the notification channels, transition-only alerts, the chain watcher foreground service, the notification deep-link contract, and how double-tap timers become system clock timers (with exact alarms as the fallback).'
 sidebar:
   label: 'Notifications & background work'
   order: 3
 ---
 
-Background activity is deliberately minimal: **one periodic WorkManager safety net, one-shot immediate refreshes, transition-only local notifications, and deadline-driven system clock timers** for countdowns (with a one-shot exact alarm as the fallback on devices that have no clock app). There are no polling loops (performance rule #3) — everything below is either event-driven or a single scheduled wake.
+Background activity is deliberately minimal: **one periodic WorkManager safety net, one-shot immediate refreshes, transition-only local notifications, and deadline-driven system clock timers** for countdowns (with a one-shot exact alarm as the fallback on devices that have no clock app). There are no polling loops (performance rule #3) — everything below is either event-driven or a single scheduled wake. The one deliberate exception is the **chain watcher**: a bounded, user-started poll loop that runs only while the user is watching a faction chain, and idles down when the chain ends.
 
 ## Background refresh (`core/notif/RefreshScheduler.kt`)
 
@@ -29,11 +29,23 @@ Notifications fire on **transitions**, not on every refresh — the last-seen st
 | Nerve full | `nerve_full` | 1002 | The nerve bar goes from not-full to full. | Crimes |
 | Travel started/arrived | `travel_last` | 2001 | The travel state changes (last timestamp recorded). | Travel |
 
-Two channels only, created once at startup (`NotificationChannels.kt`): `status` (amber, `IMPORTANCE_DEFAULT`) and `travel` (crimson, `IMPORTANCE_HIGH`). Colors match the app palette so the two are distinguishable at a glance.
+Two channels for game-state alerts, created once at startup (`NotificationChannels.kt`): `status` (amber, `IMPORTANCE_DEFAULT`) and `travel` (crimson, `IMPORTANCE_HIGH`). Two more serve the chain watcher: `chain_watch` (teal, low priority — the ongoing service notification) and `chain_alerts_v1` (purple, default — threshold alerts). Colors match the app palette so the channels are distinguishable at a glance.
 
 ### Lock-screen privacy (SEC-08)
 
 Every notification is built by the shared `Notifier.builder()` with **private visibility** plus a generic public version: on a non-secure lock screen the user sees only "Torn alert — Unlock to view", never energy values or travel destinations. Both versions open `MainActivity`.
+
+## Chain watcher (`core/notif/ChainWatchService.kt`)
+
+The chain watcher is the one deliberate poll loop in the app: a bounded, user-started loop that runs only while the user watches a faction chain, and idles down when the chain ends.
+
+- **Lifecycle.** Started/stopped from the Chain tab (`ACTION_START` / `ACTION_STOP` intents carrying `faction_id` / `interval_ms` extras). Type `dataSync` (`FOREGROUND_SERVICE_DATA_SYNC` on API 34+), `START_STICKY` — if the system kills and restarts it, it restores the watch from the persisted `chain_state` and resumes.
+- **Cadence.** 15s by default (10s / 30s selectable); drops to a 30s idle cadence while the faction has no chain; on `RateLimitException` it backs off 15s → 30s → 60s and surfaces a rate-limit note in the UI. The chain poll is the only request that cache-bypasses (it always sends `timestamp`, per performance rule #4).
+- **Notifications.** The ongoing service notification (channel `chain_watch`, teal) carries a **Stop** action and mirrors the countdown. Threshold alerts (channel `chain_alerts_v1`, purple) fire at 1:30 / 1:00 / 0:30 remaining and on chain end (completed vs dropped), each confirmed with an extra poll before firing; the fired set lives in prefs so an app restart mid-chain cannot double-alert.
+- **State.** Watch faction, poll interval, fired thresholds, and last chain id are all persisted; the service is the only writer of the `chain_state` snapshot columns (see [Data & storage](/torn-efficient/reference/data-storage/)).
+
+The watcher loop logic itself is pure and unit-tested (`ChainWatcher`, `ChainAlertStateMachine` + their tests in `app/src/test/kotlin/com/torn/efficient/core/data/`); the service is only Android glue around it.
+
 
 ## Notification deep links (target-key contract)
 
@@ -66,6 +78,7 @@ For time-critical countdowns the user has explicitly armed (double-tapping a bar
 | Local notifications | `POST_NOTIFICATIONS` permission (Android 13+) + transition actually occurring. |
 | Clock-app timers | A clock app that resolves `AlarmClock.ACTION_SET_TIMER` (AOSP/LineageOS DeskClock and most OEM clocks). |
 | Exact-alarm fallback | No clock app handled the timer + `SCHEDULE_EXACT_ALARM` permission on Android 12+. |
+| Chain watcher | User starts it from the Chain tab (needs an API key + faction membership); threshold alerts additionally need `POST_NOTIFICATIONS`. |
 
 ---
 

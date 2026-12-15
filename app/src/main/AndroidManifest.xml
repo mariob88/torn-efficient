@@ -20,6 +20,10 @@
          deep-links to the settings page when it is not allowed. -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
+    <!-- Chain watcher foreground service (plan §5.6): dataSync type, START_STICKY.
+         FOREGROUND_SERVICE is required on API 28+; DATA_SYNC on API 34+. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <!-- Package visibility (API 30+) for the clock app's timer intents; without
          it resolveActivity()/resolveService() return null even when the clock
@@ -63,5 +67,13 @@
         <receiver
             android:name=".core.timer.TimerReceiver"
             android:exported="false" />
+
+        <!-- Chain watcher (plan §5.6): foreground dataSync service hosting the
+             poll loop. Not exported: only our own Stop action / START_STICKY
+             restore may start it. -->
+        <service
+            android:name=".core.notif.ChainWatchService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
     </application>
 </manifest>

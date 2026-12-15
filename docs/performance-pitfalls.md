@@ -30,7 +30,7 @@ own timers.
 
 **Why it's slow:** the app is never idle. CPU, battery and API budget are consumed
 continuously, and every tick can queue more work (see #1). The Torn API is rate-limited
-(documented ~15 calls/min per key, plus per-endpoint "daily read limits" — the PDA's code
+(Torn's official limit is 100 requests/min per user, rolling across all keys, plus per-endpoint "daily read limits" — the PDA's code
 handles both: `'daily read limit reached'` in `api_utils.dart`, rate-limit backoff in
 `war_controller.dart`), so constant polling is *wasteful by design*.
 
@@ -107,7 +107,7 @@ calls/min it adds, how much UI surface, how much it adds to startup.
 | 1 | UI must render **instantly from local cache**; network refreshes it in the background (stale-while-revalidate). |
 | 2 | One API client: priority queue + in-flight coalescing + batching. No shared FIFO for everything. |
 | 3 | No fixed 1-second polling loops. Event-driven refresh + adaptive intervals for known countdowns only. |
-| 4 | Respect the Torn rate limit: client-side governor (~15 calls/min, configurable), exponential backoff on error, never retry-loop. |
+| 4 | Respect the Torn rate limit (100/min per user): client-side governor (~30 calls/min — 30 % of the budget, configurable), exponential backoff on error, never retry-loop. |
 | 5 | No WebView in the core loop; native rendering for the core. The v1 on-demand browser is a *door*, never a *room*: one main WebView, opened only by a user tap, warm only while the app is in the foreground, destroyed on `onStop` / idle / memory pressure, never read back, never scripted. A single short-lived popup WebView may exist only for a Torn Google/Apple login (`window.open`), and is destroyed when it closes. The userscript runtime is a separate, unapproved design. See [`actions-implementation.md`](actions-implementation.md). |
 | 6 | Model only the endpoints we use. No mega-generated models. |
 | 7 | Short dependency list; every new dependency needs a written justification. |

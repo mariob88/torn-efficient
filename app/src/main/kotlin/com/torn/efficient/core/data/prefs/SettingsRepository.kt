@@ -5,10 +5,11 @@ import com.torn.efficient.core.api.TornApi
 import com.torn.efficient.core.data.prefs.SecureKeyStore
 
 /**
- * Holds the API key and the last validation result.
+ * Holds the API key and the last validation result, plus a few non-secret
+ * tuning knobs (chain watcher watch faction / poll interval / alert bitmask).
  *
- * Non-secret preferences (last-valid flag, timestamps) live in plain prefs; the
- * key itself lives in [SecureKeyStore].
+ * Non-secret preferences (last-valid flag, timestamps, watch settings) live in
+ * plain prefs; the key itself lives in [SecureKeyStore].
  */
 class SettingsRepository(
     context: Context,
@@ -49,6 +50,32 @@ class SettingsRepository(
         get() = plain.getLong(KEY_VALIDATED_AT, 0L)
         set(value) = plain.edit().putLong(KEY_VALIDATED_AT, value).apply()
 
+    // ---- Chain watcher settings (chain-redesign plan §5.1) ----
+
+    /** Faction the watcher monitors; 0 = "my faction" resolved lazily. */
+    var chainWatchFactionId: Long
+        get() = plain.getLong(KEY_WATCH_FACTION_ID, 0L)
+        set(value) = plain.edit().putLong(KEY_WATCH_FACTION_ID, value).apply()
+
+    /** Watcher poll interval in ms. 0 = "not chosen yet" → 15 s default. */
+    var chainPollIntervalMs: Long
+        get() = plain.getLong(KEY_WATCH_INTERVAL_MS, 0L)
+        set(value) = plain.edit().putLong(KEY_WATCH_INTERVAL_MS, value).apply()
+
+    /** Bitmask of fired alert thresholds (bit position per `ChainThreshold.maskOf`); 0 = nothing fired yet. */
+    var chainAlertFiredMask: Int
+        get() = plain.getInt(KEY_WATCH_ALERT_FIRED, 0)
+        set(value) = plain.edit().putInt(KEY_WATCH_ALERT_FIRED, value).apply()
+
+    /**
+     * Chain id of the last live chain the watcher saw (0 = none). Together
+     * with [chainAlertFiredMask] this rebuilds the alert machine's memory on
+     * watcher start, so thresholds do not re-fire after a restart mid-chain.
+     */
+    var chainWatchLastChainId: Long
+        get() = plain.getLong(KEY_WATCH_LAST_CHAIN_ID, 0L)
+        set(value) = plain.edit().putLong(KEY_WATCH_LAST_CHAIN_ID, value).apply()
+
     /**
      * Validate the stored key against the API, cache the result.
      * Returns true when valid. Cheap: one `basic` call through the governor.
@@ -63,5 +90,9 @@ class SettingsRepository(
     companion object {
         private const val KEY_VALID = "key_valid"
         private const val KEY_VALIDATED_AT = "key_validated_at"
+        private const val KEY_WATCH_FACTION_ID = "chain_watch_faction_id"
+        private const val KEY_WATCH_INTERVAL_MS = "chain_watch_interval_ms"
+        private const val KEY_WATCH_ALERT_FIRED = "chain_watch_alert_fired"
+        private const val KEY_WATCH_LAST_CHAIN_ID = "chain_watch_last_chain_id"
     }
 }

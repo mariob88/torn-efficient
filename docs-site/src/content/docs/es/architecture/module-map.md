@@ -28,7 +28,7 @@ La app es un único módulo Gradle (`app/`) con todo el Kotlin bajo `app/src/mai
 | `TornRequester.kt` | Ruta de petición compartida: cabecera de autenticación, transporte, detección/análisis de errores. Mapea HTTP 429 → `RateLimitException`. |
 | `TornUrl.kt` | Construcción centralizada de URLs + `redact()` para que la clave API nunca filtre a logs o excepciones. |
 | `TornJson.kt` | Configuración tolerante de kotlinx.serialization (se toleran campos desconocidos). |
-| `RateGovernor.kt` | Cola de prioridades + coalescencia de peticiones en vuelo + regulación por token-bucket (~15 llamadas/min). |
+| `RateGovernor.kt` | Cola de prioridades + coalescencia de peticiones en vuelo + regulación por token-bucket (~30 llamadas/min). |
 | `ApiException.kt` | Jerarquía sellada de errores (`InvalidKeyException`, `RateLimitException`, …). |
 | `TornApiErrors.kt` | Mapea los códigos de error del cuerpo API a las excepciones selladas. |
 | `ErrorMessages.kt` | Cadenas de error de UI centralizadas y seguras — sin filtrado de detalle interno. |
