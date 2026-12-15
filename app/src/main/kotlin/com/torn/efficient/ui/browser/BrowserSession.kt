@@ -90,6 +90,18 @@ class BrowserSession(private val context: Context) {
     private var lastUrl: String? = null
     private var clearHistoryOnFinish = false
 
+    /**
+     * A 5xx response recorded by `onReceivedHttpError`, waiting for the
+     * page-finish decision ([shouldShowHttpCard]). The card is no longer
+     * shown on the response alone: Torn answers some requests (notably
+     * profile pages) with a 503 status but the full real page as the body,
+     * and touch/scroll-triggered background fetches can arrive classified
+     * as main-frame without being a navigation at all.
+     */
+    private data class PendingHttpError(val code: Int, val url: String?)
+
+    private var pendingHttpError: PendingHttpError? = null
+
     private var fileChooserHandler: ((Intent) -> Unit)? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
@@ -128,6 +140,7 @@ class BrowserSession(private val context: Context) {
         lastUrl = url
         title = ""
         error = null
+        pendingHttpError = null
         loading = true
         progress = 0f
         // A fresh open must not remember Torn's redirect hop (e.g.
@@ -168,6 +181,7 @@ class BrowserSession(private val context: Context) {
         val view = ensureWebView()
         val url = view.url ?: lastUrl ?: return
         error = null
+        pendingHttpError = null
         loading = true
         view.loadUrl(url)
     }
@@ -184,6 +198,7 @@ class BrowserSession(private val context: Context) {
 
     fun stop() {
         webView?.stopLoading()
+        pendingHttpError = null
         loading = false
     }
 
@@ -196,6 +211,7 @@ class BrowserSession(private val context: Context) {
                 lastUrl = TornUrls.HOME
                 title = ""
                 error = null
+                pendingHttpError = null
                 loading = true
                 progress = 0f
                 view.clearHistory()
@@ -245,6 +261,7 @@ class BrowserSession(private val context: Context) {
         canGoBack = false
         canGoForward = false
         error = null
+        pendingHttpError = null
         title = ""
     }
 
@@ -370,15 +387,36 @@ class BrowserSession(private val context: Context) {
         openExternalUrl(context, uri.toString())
     }
 
-    internal fun onPageStarted() {
+    /** Hands the page currently on screen to the system browser (error-card escape hatch). */
+    fun openInBrowser() {
+        val url = webView?.url ?: lastUrl ?: return
+        openExternal(Uri.parse(url))
+    }
+
+    internal fun onPageStarted(url: String?) {
         loading = true
         error = null
         title = ""
+        // A 5xx recorded for a different URL belonged to some other load
+        // (frame/fragment/background fetch): drop it. The same URL keeps
+        // its pending error — a soft-503 document response arrives before
+        // pageStarted, and the finish decision has the final word.
+        if (pendingHttpError != null && pendingHttpError?.url != url) {
+            pendingHttpError = null
+        }
     }
 
     internal fun onPageFinished(url: String?) {
         if (url != null) lastUrl = url
         loading = false
+        // Deferred 5xx decision: only now, with the finished page in hand,
+        // do we know whether the error response was the document and
+        // whether anything actually rendered.
+        val pending = pendingHttpError
+        pendingHttpError = null
+        if (pending != null && shouldShowHttpCard(pending.url, url, title)) {
+            error = BrowserError.Http(pending.code)
+        }
         if (error == null) progress = 1f
         if (clearHistoryOnFinish) {
             // Drop the initial redirect hop so "Back" starts at the page the
@@ -411,15 +449,18 @@ class BrowserSession(private val context: Context) {
             -> BrowserError.Offline
             else -> BrowserError.Other(webError?.description?.toString())
         }
+        // The load died instead of finishing: a recorded 5xx no longer
+        // needs its finish decision, this error already covers the user.
+        pendingHttpError = null
         loading = false
     }
 
-    internal fun onHttpError(response: WebResourceResponse?) {
+    internal fun onHttpError(url: String?, response: WebResourceResponse?) {
         val code = response?.statusCode ?: return
-        // 4xx is Torn's own error page; only server failures get our card.
+        // 4xx is Torn's own error page; only server failures are recorded.
+        // No card yet: onPageFinished decides (see shouldShowHttpCard).
         if (code >= 500) {
-            error = BrowserError.Http(code)
-            loading = false
+            pendingHttpError = PendingHttpError(code, url)
         }
     }
 
@@ -440,6 +481,7 @@ class BrowserSession(private val context: Context) {
         if (url != null) {
             loading = true
             error = null
+            pendingHttpError = null
             ensureWebView().loadUrl(url)
         }
     }
@@ -566,6 +608,13 @@ private open class TornWebViewClient(
 ) : WebViewClient() {
 
     override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+        if (BuildConfig.DEBUG) {
+            Log.d(
+                "GameBrowser",
+                "shouldOverride url=${request.url} method=${request.method} " +
+                    "mainFrame=${request.isForMainFrame} hasGesture=${request.hasGesture()}",
+            )
+        }
         // Subframes (Cloudflare Turnstile, embedded payments, …) must load in
         // place even when they are not Torn; only a top-level navigation can
         // leave the in-app browser.
@@ -578,7 +627,8 @@ private open class TornWebViewClient(
 
     override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
         super.onPageStarted(view, url, favicon)
-        session.onPageStarted()
+        if (BuildConfig.DEBUG) Log.d("GameBrowser", "pageStarted url=$url")
+        session.onPageStarted(url)
     }
 
     override fun onPageFinished(view: WebView?, url: String?) {
@@ -606,7 +656,26 @@ private open class TornWebViewClient(
         errorResponse: WebResourceResponse?,
     ) {
         super.onReceivedHttpError(view, request, errorResponse)
-        if (request?.isForMainFrame == true) session.onHttpError(errorResponse)
+        // Log every 5xx before the main-frame filter (spurious-503 diagnosis):
+        // the URL + content type say whether this was the document, a Torn
+        // frame/fragment load, or a third party.
+        val code = errorResponse?.statusCode ?: 0
+        if (code >= 500) {
+            val headers = errorResponse?.responseHeaders
+            fun header(name: String): String? =
+                headers?.entries?.firstOrNull { it.key.equals(name, ignoreCase = true) }?.value
+            Log.w(
+                "GameBrowser",
+                "httpError code=$code reason=${errorResponse?.reasonPhrase} " +
+                    "url=${request?.url} method=${request?.method} " +
+                    "mainFrame=${request?.isForMainFrame} " +
+                    "contentType=${errorResponse?.mimeType ?: header("Content-Type")} " +
+                    "server=${header("Server")} retryAfter=${header("Retry-After")} cfRay=${header("cf-ray")}",
+            )
+        }
+        if (request?.isForMainFrame == true) {
+            session.onHttpError(request.url?.toString(), errorResponse)
+        }
     }
 }
 
