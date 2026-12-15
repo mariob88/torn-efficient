@@ -5,8 +5,11 @@ import com.torn.efficient.core.api.ApiException
 import com.torn.efficient.core.api.RateLimitException
 import com.torn.efficient.core.api.TornApi
 import com.torn.efficient.core.api.model.ChainDto
+import com.torn.efficient.core.data.db.ChainOrigin
 import com.torn.efficient.core.data.db.ChainStateEntity
+import com.torn.efficient.core.data.db.ChainTargetEntity
 import com.torn.efficient.core.data.repo.ChainRepository
+import com.torn.efficient.core.model.ChainPlayer
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -67,6 +70,8 @@ class ChainWatcher(
     private val loadMemory: () -> ChainAlertStateMachine.Memory = { ChainAlertStateMachine.Memory() },
     /** Persists the alert-machine memory after every decision. */
     private val saveMemory: (ChainAlertStateMachine.Memory) -> Unit = {},
+    /** Wall-clock epoch millis (Torn `until` fields are epoch seconds). */
+    private val wallClock: () -> Long = { System.currentTimeMillis() },
 ) {
 
     /**
@@ -87,6 +92,8 @@ class ChainWatcher(
     val rateLimited: StateFlow<Boolean> = _rateLimited.asStateFlow()
 
     private var pollJob: Job? = null
+
+    private var statusJob: Job? = null
 
     @Volatile
     private var factionId: Long? = null
@@ -116,6 +123,8 @@ class ChainWatcher(
             repository.setWatchFaction(factionId)
             loop()
         }
+        statusJob?.cancel()
+        statusJob = scope.launch { statusLoop() }
     }
 
     /** Stops watching; keeps the persisted watch faction so restore works. */
@@ -123,6 +132,8 @@ class ChainWatcher(
         stopped = true
         pollJob?.cancel()
         pollJob = null
+        statusJob?.cancel()
+        statusJob = null
         scope.launch { repository.setWatchFaction(0L) }
     }
 
@@ -142,6 +153,113 @@ class ChainWatcher(
             Log.w(TAG, "Manual chain poll failed ($id): ${e.message}")
         }
     }
+
+    /**
+     * The `until`-driven status scheduler (plan §5.4): runs at a fixed 60 s
+     * cadence while watching. Cheap bulk sources first (user/list, faction
+     * members), then the per-player `until`-due top-ups.
+     */
+    private suspend fun statusLoop() {
+        while (!stopped) {
+            try {
+                sweepStatuses()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "Status sweep failed: ${e.message}")
+            }
+            delay(STATUS_SWEEP_INTERVAL_MS)
+        }
+    }
+
+    /**
+     * One status sweep across the local target list (plan §5.4):
+     *
+     * - TARGET/ENEMY rows refresh in bulk via `user/list` (1–2 calls, only
+     *   for lists that actually have rows — needs a Limited key),
+     * - FACTION rows refresh in bulk via `faction/<id>/members` (1 call per
+     *   faction, max [MAX_FACTION_SWEEP] factions),
+     * - MANUAL rows refresh individually via `user/<id>/basic`, only when
+     *   their `until` is due (they get out then, +2 s grace) or the 5-minute
+     *   safety sweep says so.
+     *
+     * Public so the UI can run a one-off burst when the tab opens while not
+     * watching (statuses never refresh in the background otherwise).
+     */
+    suspend fun sweepStatuses() {
+        val entities = repository.snapshot()
+        if (entities.isEmpty()) return
+        val nowSeconds = wallClock() / 1000L
+        val byPlayerId = entities.filter { it.playerId != null }.associateBy { it.playerId!! }
+        val updated = ArrayList<ChainPlayer>()
+
+        // 1. Targets/Enemies lists: one bulk call per non-empty list.
+        for ((origin, cat) in LIST_CATS) {
+            if (entities.none { originOf(it) == origin }) continue
+            try {
+                val rows = api.getUserList(cat)
+                for (row in rows) {
+                    val pid = row.id?.toInt() ?: continue
+                    val existing = byPlayerId[pid] ?: continue
+                    updated += ChainMapper.fromListRow(row, origin, existing.position)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "user/list $cat sweep failed: ${e.message}")
+            }
+        }
+
+        // 2. Imported factions: one members call per faction, capped.
+        val factionIds = entities.mapNotNull { it.factionId }.distinct().sorted()
+            .take(MAX_FACTION_SWEEP)
+        for (fid in factionIds) {
+            try {
+                val members = api.getFactionMembers(fid.toLong())
+                for (row in members) {
+                    val pid = row.id?.toInt() ?: continue
+                    val existing = byPlayerId[pid] ?: continue
+                    updated += ChainMapper.fromMemberRow(row, fid.toLong(), existing.position)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "faction $fid members sweep failed: ${e.message}")
+            }
+        }
+
+        // 3. Manual rows: individual polls only when due (§5.4 `until` trick).
+        for (entity in entities) {
+            val pid = entity.playerId ?: continue
+            if (originOf(entity) != ChainOrigin.MANUAL) continue
+            if (!isStatusDue(entity, nowSeconds)) continue
+            try {
+                val profile = api.getUserBasic(pid.toLong()) ?: continue
+                updated += ChainMapper.fromBasic(profile, entity.position)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log.w(TAG, "user/$pid basic sweep failed: ${e.message}")
+            }
+        }
+
+        if (updated.isNotEmpty()) repository.mergeStatuses(updated)
+    }
+
+    /**
+     * The §5.4 rule: poll a player exactly when their status is expected to
+     * change (`until` + 2 s grace), else fall back to the 5-minute safety
+     * sweep measured from the last successful check.
+     */
+    private fun isStatusDue(entity: ChainTargetEntity, nowSeconds: Long): Boolean {
+        val until = entity.statusUntil
+        if (until != null && until > 0) return nowSeconds >= until + 2
+        val lastChecked = entity.lastCheckedAt
+        return lastChecked == null || (wallClock() - lastChecked) >= STATUS_SAFETY_SWEEP_MS
+    }
+
+    private fun originOf(entity: ChainTargetEntity): ChainOrigin =
+        runCatching { ChainOrigin.valueOf(entity.origin) }.getOrDefault(ChainOrigin.MANUAL)
 
     private suspend fun loop() {
         var consecutiveErrors = 0
@@ -262,6 +380,13 @@ class ChainWatcher(
         const val MIN_INTERVAL_MS = 10_000L
         const val MAX_INTERVAL_MS = 30_000L
         const val IDLE_INTERVAL_MS = 30_000L
+        /** Plan §5.4: list/members bulk refresh cadence while watching. */
+        const val STATUS_SWEEP_INTERVAL_MS = 60_000L
+        /** Plan §5.4: manual-row safety sweep when no `until` is known. */
+        const val STATUS_SAFETY_SWEEP_MS = 5 * 60_000L
+        /** Plan §5.4: cap on distinct factions refreshed per sweep. */
+        const val MAX_FACTION_SWEEP = 3
+        private val LIST_CATS = listOf(ChainOrigin.TARGET to "Targets", ChainOrigin.ENEMY to "Enemies")
         private const val BASE_BACKOFF_MS = 15_000L
         private const val TAG = "ChainWatcher"
     }
