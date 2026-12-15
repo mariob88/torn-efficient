@@ -31,6 +31,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -52,6 +53,7 @@ import com.torn.efficient.core.api.model.UserSearchRowDto
 import com.torn.efficient.core.data.ChainMapper
 import com.torn.efficient.core.data.db.ChainOrigin
 import com.torn.efficient.core.model.ChainPlayer
+import com.torn.efficient.core.model.WarInfo
 import com.torn.efficient.ui.rememberClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -79,6 +81,8 @@ internal fun AddPlayersSheet(
     onImport: (List<ChainPlayer>) -> Unit,
     initialSearchFiltersJson: String = "",
     onPersistSearchFilters: (String) -> Unit = {},
+    enemyFactionId: Long? = null,
+    enemyFactionName: String? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
@@ -91,6 +95,8 @@ internal fun AddPlayersSheet(
             onImport = onImport,
             initialSearchFiltersJson = initialSearchFiltersJson,
             onPersistSearchFilters = onPersistSearchFilters,
+            enemyFactionId = enemyFactionId,
+            enemyFactionName = enemyFactionName,
         )
     }
 }
@@ -101,6 +107,8 @@ private fun AddPlayersContent(
     onImport: (List<ChainPlayer>) -> Unit,
     initialSearchFiltersJson: String,
     onPersistSearchFilters: (String) -> Unit,
+    enemyFactionId: Long?,
+    enemyFactionName: String?,
 ) {
     var source by remember { mutableStateOf(AddSource.MY_LISTS) }
 
@@ -125,7 +133,12 @@ private fun AddPlayersContent(
         Spacer(Modifier.size(12.dp))
         when (source) {
             AddSource.MY_LISTS -> MyListsSource(api = api, onImport = onImport)
-            AddSource.FACTION -> FactionSource(api = api, onImport = onImport)
+            AddSource.FACTION -> FactionSource(
+                api = api,
+                onImport = onImport,
+                enemyFactionId = enemyFactionId,
+                enemyFactionName = enemyFactionName,
+            )
             AddSource.ADVANCED -> AdvancedSearchSource(
                 api = api,
                 initialJson = initialSearchFiltersJson,
@@ -137,6 +150,24 @@ private fun AddPlayersContent(
         Spacer(Modifier.size(16.dp))
     }
 }
+
+/**
+ * Enemy faction to auto-load in the Faction source when the player's
+ * faction is currently at war. Running ⇔ `end == null` and not merely
+ * scheduled (same predicate as FactionWarWindow); finished/scheduled
+ * wars and missing opponent ids yield null.
+ */
+internal fun warEnemyFaction(war: WarInfo?, nowSeconds: Long): Pair<Long, String?>? {
+    val opponentId = war?.opponentId ?: return null
+    if (opponentId <= 0L || war.end != null) return null
+    val start = war.start
+    if (start != null && start > nowSeconds) return null
+    return opponentId to war.opponentName
+}
+
+/** Select-all toggle: clears when everything is already selected, else selects all rows. */
+internal fun toggleSelectAll(selected: Set<Int>, allIds: List<Int>): Set<Int> =
+    if (allIds.isNotEmpty() && selected.containsAll(allIds.toSet())) emptySet() else allIds.toSet()
 
 /** A selectable row in an import source list. */
 private data class PickablePlayer(
@@ -171,6 +202,18 @@ private fun PlayerPicker(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         return
+    }
+    val allSelected = rows.all { it.playerId in selected }
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.End,
+    ) {
+        TextButton(
+            onClick = { selected = toggleSelectAll(selected, rows.map { it.playerId }) },
+            enabled = !importing,
+        ) {
+            Text(if (allSelected) "Deselect all" else "Select all (${rows.size})")
+        }
     }
     LazyColumn(modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp)) {
         items(rows, key = { it.playerId }) { row ->
@@ -309,6 +352,8 @@ private fun listSubtitle(player: ChainPlayer): String = buildString {
 private fun FactionSource(
     api: TornApi,
     onImport: (List<ChainPlayer>) -> Unit,
+    enemyFactionId: Long? = null,
+    enemyFactionName: String? = null,
 ) {
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
@@ -316,6 +361,7 @@ private fun FactionSource(
     var error by remember { mutableStateOf<String?>(null) }
     var memberRows by remember { mutableStateOf<List<PickablePlayer>>(emptyList()) }
     var factionMatches by remember { mutableStateOf<List<Pair<Long, String>>>(emptyList()) }
+    var loadedFactionId by remember { mutableStateOf<Long?>(null) }
 
     fun loadMembers(factionId: Long) {
         loading = true
@@ -329,14 +375,26 @@ private fun FactionSource(
                     PickablePlayer(playerId = pid, name = player.name, subtitle = listSubtitle(player), player = player)
                 }
                 factionMatches = emptyList()
+                loadedFactionId = factionId
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 error = ErrorMessages.forRefresh(e)
                 memberRows = emptyList()
+                loadedFactionId = null
             } finally {
                 loading = false
             }
+        }
+    }
+
+    // Default to the enemy faction's roster while at war (auto-load once
+    // per enemy id); manual loads afterwards behave as before.
+    LaunchedEffect(enemyFactionId) {
+        val id = enemyFactionId
+        if (id != null && id > 0L) {
+            query = id.toString()
+            loadMembers(id)
         }
     }
 
@@ -350,6 +408,7 @@ private fun FactionSource(
         if (q.isBlank()) return
         loading = true
         error = null
+        loadedFactionId = null
         scope.launch {
             try {
                 factionMatches = api.getFactionSearch(q).mapNotNull { f ->
@@ -401,6 +460,15 @@ private fun FactionSource(
         }
     } else {
         Spacer(Modifier.size(8.dp))
+        if (enemyFactionId != null && loadedFactionId == enemyFactionId) {
+            val enemyLabel = enemyFactionName?.takeIf { it.isNotBlank() } ?: "#$enemyFactionId"
+            Text(
+                text = "Current war enemy: $enemyLabel — roster auto-loaded.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 4.dp),
+            )
+        }
         PlayerPicker(
             rows = memberRows,
             loading = loading,

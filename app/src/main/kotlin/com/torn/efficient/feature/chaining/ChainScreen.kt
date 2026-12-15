@@ -106,6 +106,9 @@ fun ChainScreen(
     val scope = rememberCoroutineScope()
 
     var showAddSheet by remember { mutableStateOf(false) }
+    // Enemy faction of the player's current war (persisted status snapshot),
+    // used to default the sheet's Faction source to the enemy roster.
+    var enemyFaction by remember { mutableStateOf<Pair<Long, String?>?>(null) }
     var linkTarget by remember { mutableStateOf<ChainPlayer?>(null) }
     var unavailableExpanded by remember { mutableStateOf(false) }
 
@@ -162,6 +165,12 @@ fun ChainScreen(
         val message = alert ?: return@LaunchedEffect
         snackbarHostState.showSnackbar(message)
         vm.clearAlert()
+    }
+
+    LaunchedEffect(showAddSheet) {
+        if (!showAddSheet) return@LaunchedEffect
+        val war = runCatching { container.statusRepository().current()?.war }.getOrNull()
+        enemyFaction = warEnemyFaction(war, System.currentTimeMillis() / 1000L)
     }
 
     Box(modifier = modifier.fillMaxSize()) {
@@ -300,6 +309,8 @@ fun ChainScreen(
             api = container.api(),
             initialSearchFiltersJson = container.settingsRepository().chainLastSearchFilters,
             onPersistSearchFilters = { container.settingsRepository().chainLastSearchFilters = it },
+            enemyFactionId = enemyFaction?.first,
+            enemyFactionName = enemyFaction?.second,
             onDismiss = { showAddSheet = false },
             onImport = { players ->
                 vm.importPlayers(players)

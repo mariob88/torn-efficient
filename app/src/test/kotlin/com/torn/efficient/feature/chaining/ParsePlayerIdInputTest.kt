@@ -79,6 +79,69 @@ class ShuffleSearchTest {
     }
 }
 
+class ToggleSelectAllTest {
+
+    @Test
+    fun `selects every row when nothing or part is selected`() {
+        assertEquals(setOf(1, 2, 3), toggleSelectAll(emptySet(), listOf(1, 2, 3)))
+        assertEquals(setOf(1, 2, 3), toggleSelectAll(setOf(2), listOf(1, 2, 3)))
+    }
+
+    @Test
+    fun `clears when every row is already selected`() {
+        assertEquals(emptySet<Int>(), toggleSelectAll(setOf(1, 2, 3), listOf(1, 2, 3)))
+        // Extra ids from another list do not prevent the clear.
+        assertEquals(emptySet<Int>(), toggleSelectAll(setOf(1, 2, 3, 99), listOf(1, 2, 3)))
+    }
+
+    @Test
+    fun `empty row list stays empty`() {
+        assertEquals(emptySet<Int>(), toggleSelectAll(emptySet(), emptyList()))
+        assertEquals(emptySet<Int>(), toggleSelectAll(setOf(9), emptyList()))
+    }
+}
+
+class WarEnemyFactionTest {
+
+    private fun war(
+        opponentId: Long? = 49319L,
+        opponentName: String? = "Reprisal",
+        start: Long? = 1_699_000_000L,
+        end: Long? = null,
+    ) = com.torn.efficient.core.model.WarInfo(
+        opponentName = opponentName,
+        mode = "ranked",
+        ourScore = 10L,
+        theirScore = 5L,
+        target = 100L,
+        start = start,
+        end = end,
+        opponentId = opponentId,
+    )
+
+    private val now = 1_700_000_000L
+
+    @Test
+    fun `running war yields the enemy faction`() {
+        assertEquals(49319L to "Reprisal", warEnemyFaction(war(), now))
+        assertEquals(49319L to null, warEnemyFaction(war(opponentName = null), now))
+        assertEquals(49319L to "Reprisal", warEnemyFaction(war(start = null), now))
+    }
+
+    @Test
+    fun `finished or merely scheduled wars yield nothing`() {
+        assertNull(warEnemyFaction(war(end = 1_699_500_000L), now))
+        assertNull(warEnemyFaction(war(start = now + 3600), now))
+    }
+
+    @Test
+    fun `missing war or opponent yields nothing`() {
+        assertNull(warEnemyFaction(null, now))
+        assertNull(warEnemyFaction(war(opponentId = null), now))
+        assertNull(warEnemyFaction(war(opponentId = 0L), now))
+    }
+}
+
 class ParseSearchCursorTest {
 
     @Test
