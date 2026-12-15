@@ -44,6 +44,10 @@ class ChainRepositoryTest {
             rows.remove(id)
         }
 
+        override suspend fun deleteByIds(ids: List<Long>) {
+            ids.forEach { rows.remove(it) }
+        }
+
         override suspend fun clearAll() = rows.clear()
         override suspend fun clearActive() {}
         override fun observeState(id: Int): Flow<ChainStateEntity?> = flowOf(state)
@@ -159,6 +163,65 @@ class ChainRepositoryTest {
 
         assertEquals(listOf(3, 1, 2), dao.sorted().map { it.playerId })
         assertEquals(listOf(0, 1, 2), dao.sorted().map { it.position })
+    }
+
+    @Test
+    fun `import caps new rows at MAX_TARGETS and reports skipped`() = runTest {
+        val dao = FakeDao()
+        val repo = ChainRepository(dao)
+        val batch = (1..105).map { player(it, "P$it") }
+
+        val result = repo.importPlayers(batch)
+
+        assertEquals(ChainRepository.MAX_TARGETS, result.added)
+        assertEquals(5, result.skipped)
+        assertEquals(ChainRepository.MAX_TARGETS, dao.sorted().size)
+    }
+
+    @Test
+    fun `re-import at the cap still updates existing rows`() = runTest {
+        val dao = FakeDao()
+        val repo = ChainRepository(dao)
+        repo.importPlayers((1..100).map { player(it, "P$it") })
+
+        val result = repo.importPlayers(listOf(player(1, "Renamed", state = "Jail", until = 77L)))
+
+        assertEquals(0, result.added)
+        assertEquals(0, result.skipped)
+        assertEquals(100, dao.sorted().size)
+        val renamed = dao.sorted().first { it.playerId == 1 }
+        assertEquals("Renamed", renamed.name)
+        assertEquals("Jail", renamed.state)
+    }
+
+    @Test
+    fun `deleteUnavailableTargets removes only unavailable rows`() = runTest {
+        val dao = FakeDao()
+        val repo = ChainRepository(dao)
+        repo.importPlayers(
+            listOf(
+                player(1, "OkayOne", state = "Okay"),
+                player(2, "Hosp", state = "Hospital", until = 999L),
+                player(3, "Unknown", state = null),
+                player(4, "Jailed", state = "Jail", until = 555L),
+            )
+        )
+
+        val removed = repo.deleteUnavailableTargets()
+
+        assertEquals(2, removed)
+        assertEquals(listOf(1, 3), dao.sorted().map { it.playerId })
+    }
+
+    @Test
+    fun `deleteAllTargets clears the whole list`() = runTest {
+        val dao = FakeDao()
+        val repo = ChainRepository(dao)
+        repo.importPlayers(listOf(player(1, "One"), player(2, "Two")))
+
+        repo.deleteAllTargets()
+
+        assertTrue(dao.sorted().isEmpty())
     }
 
     @Test

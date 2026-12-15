@@ -42,6 +42,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -106,6 +107,8 @@ fun ChainScreen(
     val scope = rememberCoroutineScope()
 
     var showAddSheet by remember { mutableStateOf(false) }
+    var confirmDeleteAll by remember { mutableStateOf(false) }
+    var confirmDeleteUnavailable by remember { mutableStateOf(false) }
     // Enemy faction of the player's current war (persisted status snapshot),
     // used to default the sheet's Faction source to the enemy roster.
     var enemyFaction by remember { mutableStateOf<Pair<Long, String?>?>(null) }
@@ -205,7 +208,10 @@ fun ChainScreen(
                 ) {
                     if (ready.isNotEmpty()) {
                         item(key = "section-ready") {
-                            SectionHeader(title = "Ready (${ready.size})")
+                            SectionHeader(
+                                title = "Ready (${ready.size})",
+                                onDeleteAll = { confirmDeleteAll = true },
+                            )
                         }
                         items(ready, key = { it.targetId }) { player ->
                             val isDragging = dragTargetId == player.targetId
@@ -252,6 +258,12 @@ fun ChainScreen(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.weight(1f),
                                 )
+                                TextButton(onClick = { confirmDeleteUnavailable = true }) {
+                                    Text(
+                                        text = "Delete all",
+                                        color = MaterialTheme.colorScheme.error,
+                                    )
+                                }
                                 Icon(
                                     imageVector = if (unavailableExpanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
                                     contentDescription = if (unavailableExpanded) "Collapse" else "Expand",
@@ -313,13 +325,10 @@ fun ChainScreen(
             enemyFactionName = enemyFaction?.second,
             onDismiss = { showAddSheet = false },
             onImport = { players ->
+                // The ViewModel reports the outcome (incl. cap skips) via the
+                // alert snackbar and refreshes statuses in the background.
                 vm.importPlayers(players)
                 showAddSheet = false
-                scope.launch {
-                    snackbarHostState.showSnackbar(
-                        if (players.size == 1) "Imported 1 player" else "Imported ${players.size} players"
-                    )
-                }
             },
         )
     }
@@ -332,16 +341,76 @@ fun ChainScreen(
             onDismiss = { linkTarget = null },
         )
     }
+
+    if (confirmDeleteAll) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteAll = false },
+            title = { Text("Delete all targets?") },
+            text = { Text("This removes every player from your chain list. This cannot be undone.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.deleteAllTargets()
+                        confirmDeleteAll = false
+                    },
+                ) {
+                    Text("Delete all", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteAll = false }) { Text("Cancel") }
+            },
+        )
+    }
+
+    if (confirmDeleteUnavailable) {
+        AlertDialog(
+            onDismissRequest = { confirmDeleteUnavailable = false },
+            title = { Text("Delete all unavailable targets?") },
+            text = {
+                Text(
+                    "This removes all ${unavailable.size} unavailable " +
+                        "${if (unavailable.size == 1) "player" else "players"} " +
+                        "(hospital, jail, traveling…). Ready players stay."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.deleteUnavailableTargets()
+                        confirmDeleteUnavailable = false
+                    },
+                ) {
+                    Text("Delete all", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmDeleteUnavailable = false }) { Text("Cancel") }
+            },
+        )
+    }
 }
 
 @Composable
-private fun SectionHeader(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    )
+private fun SectionHeader(title: String, onDeleteAll: (() -> Unit)? = null) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.weight(1f),
+        )
+        if (onDeleteAll != null) {
+            TextButton(onClick = onDeleteAll) {
+                Text("Delete all", color = MaterialTheme.colorScheme.error)
+            }
+        }
+    }
 }
 
 /**

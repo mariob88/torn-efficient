@@ -84,6 +84,7 @@ class ChainWatcherTest {
         override suspend fun upsert(target: ChainTargetEntity): Long = 1L
         override suspend fun upsertAll(targets: List<ChainTargetEntity>) {}
         override suspend fun delete(id: Long) {}
+        override suspend fun deleteByIds(ids: List<Long>) {}
         override suspend fun clearAll() {}
         override suspend fun clearActive() {}
         override fun observeState(id: Int): Flow<ChainStateEntity?> = flowOf(state)

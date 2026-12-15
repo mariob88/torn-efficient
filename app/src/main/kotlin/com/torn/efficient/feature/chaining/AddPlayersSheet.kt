@@ -184,7 +184,6 @@ private fun PlayerPicker(
     importLabel: String,
     onImport: (List<ChainPlayer>) -> Unit,
     selectionKey: Any = rows,
-    importing: Boolean = false,
     emptyText: String = "Nothing to pick here yet.",
     footer: @Composable () -> Unit = {},
 ) {
@@ -210,7 +209,6 @@ private fun PlayerPicker(
     ) {
         TextButton(
             onClick = { selected = toggleSelectAll(selected, rows.map { it.playerId }) },
-            enabled = !importing,
         ) {
             Text(if (allSelected) "Deselect all" else "Select all (${rows.size})")
         }
@@ -258,16 +256,10 @@ private fun PlayerPicker(
         onClick = {
             onImport(rows.filter { it.playerId in selected }.map { it.player })
         },
-        enabled = selected.isNotEmpty() && !importing,
+        enabled = selected.isNotEmpty(),
         modifier = Modifier.fillMaxWidth(),
     ) {
-        if (importing) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp))
-            Spacer(Modifier.size(8.dp))
-            Text("Fetching statuses…")
-        } else {
-            Text(if (selected.isEmpty()) importLabel else "$importLabel (${selected.size})")
-        }
+        Text(if (selected.isEmpty()) importLabel else "$importLabel (${selected.size})")
     }
 }
 
@@ -591,8 +583,8 @@ internal fun sampleSearchResults(
 
 /**
  * Advanced player search (plan §5.8): mirrors Torn's filter grammar through
- * the pure [SearchFilters] builder. Results carry no status — importing
- * enriches each selected player with one `user/<id>/basic` call. The last
+ * the pure [SearchFilters] builder. Results carry no status — imported rows
+ * start unknown and the watcher's background sweep fills them in. The last
  * filter set is persisted and restored on open; searches are throttled to
  * Torn's 20/min cap with a visible countdown.
  */
@@ -624,7 +616,6 @@ private fun AdvancedSearchSource(
     var nextOffset by remember { mutableStateOf(0L) }
     var searched by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
-    var importing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var cooldownUntil by remember { mutableStateOf(0L) }
     val nowTick = rememberClock(cooldownUntil > System.currentTimeMillis())
@@ -774,42 +765,6 @@ private fun AdvancedSearchSource(
         }
     }
 
-    /** Import enriches each selected search row with its live status (§2.4). */
-    fun importSelected(players: List<ChainPlayer>) {
-        scope.launch {
-            importing = true
-            try {
-                val enriched = players.map { base ->
-                    val pid = base.playerId
-                    val profile = if (pid == null) {
-                        null
-                    } else {
-                        try {
-                            api.getUserBasic(pid.toLong())
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            null
-                        }
-                    }
-                    if (profile == null) {
-                        base
-                    } else {
-                        base.copy(
-                            name = profile.name?.takeIf { it.isNotBlank() } ?: base.name,
-                            level = profile.level ?: base.level,
-                            state = profile.status?.state,
-                            until = profile.status?.until,
-                        )
-                    }
-                }
-                onImport(enriched)
-            } finally {
-                importing = false
-            }
-        }
-    }
-
     val pickableRows = results.mapNotNull { row ->
         val player = ChainMapper.fromSearchRow(row, 0)
         val pid = player.playerId ?: return@mapNotNull null
@@ -833,7 +788,7 @@ private fun AdvancedSearchSource(
             .verticalScroll(rememberScrollState()),
     ) {
         Text(
-            text = "Mirrors Torn's advanced search. Results show no status — importing fetches it.",
+            text = "Mirrors Torn's advanced search. Results show no live status — it refreshes in the background after importing.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -924,7 +879,7 @@ private fun AdvancedSearchSource(
         Spacer(Modifier.size(12.dp))
         Button(
             onClick = { onSearchClicked() },
-            enabled = !loading && !coolingDown && !importing,
+            enabled = !loading && !coolingDown,
             modifier = Modifier.fillMaxWidth(),
         ) {
             if (loading) {
@@ -958,9 +913,8 @@ private fun AdvancedSearchSource(
                 rows = pickableRows,
                 loading = loading,
                 importLabel = "Import",
-                onImport = { importSelected(it) },
+                onImport = onImport,
                 selectionKey = "advanced",
-                importing = importing,
                 emptyText = "No players match those filters.",
                 footer = {
                     if (canShuffle || shuffling) {
@@ -997,7 +951,6 @@ private fun searchSubtitle(row: UserSearchRowDto): String {
     row.level?.let { parts += "Lv $it" }
     row.faction_id?.let { parts += "Faction #$it" }
     row.online?.takeIf { it.isNotBlank() }?.let { parts += it }
-    parts += "status on add"
     return parts.joinToString(" · ")
 }
 

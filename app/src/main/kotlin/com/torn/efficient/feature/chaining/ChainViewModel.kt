@@ -6,6 +6,7 @@ import com.torn.efficient.core.data.ChainSnapshot
 import com.torn.efficient.core.data.ChainWatcher
 import com.torn.efficient.core.data.RefreshScope
 import com.torn.efficient.core.data.db.ChainTargetEntity
+import com.torn.efficient.core.data.repo.ChainRepository
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.ChainGroup
 import com.torn.efficient.core.model.ChainPlayer
@@ -116,9 +117,25 @@ class ChainViewModel(
         viewModelScope.launch { repo.reorder(orderedIds) }
     }
 
-    /** Import/merge players (add-players sheet): dedupe by player id. */
+    /**
+     * Import/merge players (add-players sheet): dedupe by player id, cap at
+     * [ChainRepository.MAX_TARGETS], then refresh statuses in the background
+     * (search imports arrive without a status block).
+     */
     fun importPlayers(players: List<ChainPlayer>) {
-        viewModelScope.launch { repo.importPlayers(players) }
+        viewModelScope.launch {
+            val result = repo.importPlayers(players)
+            _alertMessage.value = buildString {
+                if (result.added > 0) {
+                    append(if (result.added == 1) "Imported 1 player" else "Imported ${result.added} players")
+                }
+                if (result.skipped > 0) {
+                    if (isNotEmpty()) append(" — ")
+                    append("list full (max ${ChainRepository.MAX_TARGETS}), ${result.skipped} not added")
+                }
+            }.ifBlank { null }
+            watcher.sweepStatuses()
+        }
     }
 
     /** Legacy "link a player": attach a Torn id to a name-only row. */
@@ -128,6 +145,22 @@ class ChainViewModel(
 
     fun deleteTarget(id: Long) {
         viewModelScope.launch { repo.deleteTarget(id) }
+    }
+
+    /** Remove every tracked player ("Delete all"). */
+    fun deleteAllTargets() {
+        viewModelScope.launch { repo.deleteAllTargets() }
+    }
+
+    /** Remove only the currently-unavailable players. */
+    fun deleteUnavailableTargets() {
+        viewModelScope.launch {
+            val removed = repo.deleteUnavailableTargets()
+            if (removed > 0) {
+                _alertMessage.value =
+                    if (removed == 1) "Removed 1 unavailable player" else "Removed $removed unavailable players"
+            }
+        }
     }
 
     // ---- Watch controls ----

@@ -5,6 +5,7 @@ import com.torn.efficient.core.data.db.ChainOrigin
 import com.torn.efficient.core.data.db.ChainStateEntity
 import com.torn.efficient.core.data.db.ChainTargetEntity
 import com.torn.efficient.core.model.ChainPlayer
+import com.torn.efficient.core.model.isChainReady
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -21,17 +22,23 @@ class ChainRepository(private val dao: ChainDao) {
     /** Current targets, one-shot (the `until` scheduler reads this). */
     suspend fun snapshot(): List<ChainTargetEntity> = dao.observeTargetsSnapshot()
 
+    /** Outcome of [importPlayers]: newly inserted rows vs cap-skipped ones. */
+    data class ImportResult(val added: Int, val skipped: Int)
+
     /**
      * Import/merge players (plan §5.7). Dedupe by player id: a row that
      * already exists for [ChainPlayer.playerId] is updated in place (keeping
      * its manual [ChainPlayer.position]); new rows append after the current
-     * highest position. Rows without a player id (legacy name-only) always
-     * insert.
+     * highest position until the [MAX_TARGETS] cap — further new rows are
+     * reported as skipped (updates to existing rows always go through).
      */
-    suspend fun importPlayers(players: List<ChainPlayer>) {
-        if (players.isEmpty()) return
+    suspend fun importPlayers(players: List<ChainPlayer>): ImportResult {
+        if (players.isEmpty()) return ImportResult(added = 0, skipped = 0)
         val existing = dao.observeTargetsSnapshot()
         var nextPosition = existing.maxOfOrNull { it.position }?.plus(1) ?: 0
+        var rowCount = existing.size
+        var added = 0
+        var skipped = 0
         val toWrite = ArrayList<ChainTargetEntity>(players.size)
         val seen = HashSet<Int>()
         for (player in players) {
@@ -56,6 +63,12 @@ class ChainRepository(private val dao: ChainDao) {
                 continue
             }
             if (pid != null && !seen.add(pid)) continue // duplicate within one batch
+            if (rowCount >= MAX_TARGETS) {
+                skipped++
+                continue
+            }
+            rowCount++
+            added++
             toWrite += ChainTargetEntity(
                 name = player.name,
                 position = nextPosition++,
@@ -72,6 +85,7 @@ class ChainRepository(private val dao: ChainDao) {
             )
         }
         dao.upsertAll(toWrite)
+        return ImportResult(added = added, skipped = skipped)
     }
 
     /**
@@ -120,6 +134,18 @@ class ChainRepository(private val dao: ChainDao) {
 
     suspend fun deleteTarget(id: Long) = dao.delete(id)
 
+    /** Remove every tracked player (chain list "Delete all"). */
+    suspend fun deleteAllTargets() = dao.clearAll()
+
+    /** Remove only the currently-unavailable players; returns how many. */
+    suspend fun deleteUnavailableTargets(): Int {
+        val ids = dao.observeTargetsSnapshot()
+            .filter { !it.state.isChainReady() }
+            .map { it.id }
+        if (ids.isNotEmpty()) dao.deleteByIds(ids)
+        return ids.size
+    }
+
     /**
      * Watcher: persist the latest API chain snapshot (plan §5.1). The
      * singleton row is overwritten; the old counter fields stay untouched.
@@ -142,4 +168,9 @@ class ChainRepository(private val dao: ChainDao) {
     }
 
     private fun now(): Long = System.currentTimeMillis()
+
+    companion object {
+        /** Hard cap on tracked chain targets (a faction-sized roster). */
+        const val MAX_TARGETS = 100
+    }
 }
