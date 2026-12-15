@@ -47,15 +47,12 @@ Each row shows the player's name, level, faction and current status, plus their 
 
 ### Adding players
 
-Tap **Add players** (the floating button, or the button in the empty state) to open the import sheet. It has three sources:
+Tap **Add players** (the floating button, or the button in the empty state) to open the import sheet. It has four sources:
 
 - **My lists** — your Torn **Targets** and **Enemies** lists. Pick one or more players and import them. Re-importing a player you already track updates their row instead of duplicating it.
 - **Faction** — enter a faction id to pick from its member roster, or a faction name to search factions first and then pick members.
+- **Search** — Torn's advanced player search: name, a status filter (married, traveling, in a faction/company, in hospital/jail/federal jail…), last action, gender, level / days old / offences ranges and faction ids. Results show name, level, faction and online status but no live status — importing fetches each player's status. Torn caps results at 25 per call and allows 20 searches per minute, so the sheet pauses briefly between searches and offers **Load more** paging; if Torn disables search it tells you to use another source. Your last filter set is remembered and restored next time.
 - **By id / URL** — paste a player id or a copied profile/attack link (`profiles.php?XID=…` or `loader.php?user2ID=…`) and the player is added directly.
-
-:::note
-An advanced Torn player search (name, level, last action, gender, faction filters) is planned as a follow-up; until then use the sources above.
-:::
 
 ### Legacy targets
 
