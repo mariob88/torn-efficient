@@ -71,6 +71,7 @@ import com.torn.efficient.core.api.TornApi
 import com.torn.efficient.core.api.model.UserSearchRowDto
 import com.torn.efficient.core.data.ChainMapper
 import com.torn.efficient.core.data.ChainWatcher
+import com.torn.efficient.core.data.repo.ChainRepository
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.ChainGroup
 import com.torn.efficient.core.model.ChainPlayer
@@ -210,6 +211,7 @@ fun ChainScreen(
                         item(key = "section-ready") {
                             SectionHeader(
                                 title = "Ready (${ready.size})",
+                                trailingLabel = "${ready.size + unavailable.size}/${ChainRepository.MAX_TARGETS}",
                                 onDeleteAll = { confirmDeleteAll = true },
                             )
                         }
@@ -392,7 +394,11 @@ fun ChainScreen(
 }
 
 @Composable
-private fun SectionHeader(title: String, onDeleteAll: (() -> Unit)? = null) {
+private fun SectionHeader(
+    title: String,
+    onDeleteAll: (() -> Unit)? = null,
+    trailingLabel: String? = null,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -405,6 +411,14 @@ private fun SectionHeader(title: String, onDeleteAll: (() -> Unit)? = null) {
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.weight(1f),
         )
+        if (trailingLabel != null) {
+            Text(
+                text = trailingLabel,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 8.dp),
+            )
+        }
         if (onDeleteAll != null) {
             TextButton(onClick = onDeleteAll) {
                 Text("Delete all", color = MaterialTheme.colorScheme.error)
