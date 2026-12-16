@@ -75,6 +75,7 @@ import com.torn.efficient.core.data.repo.ChainRepository
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.ChainGroup
 import com.torn.efficient.core.model.ChainPlayer
+import com.torn.efficient.core.model.PlayerEstimate
 import com.torn.efficient.ui.Formatting
 import com.torn.efficient.ui.browser.GameLinkHandler
 import com.torn.efficient.ui.browser.GameTarget
@@ -83,6 +84,7 @@ import com.torn.efficient.ui.components.SectionCard
 import com.torn.efficient.ui.rememberClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.sign
 
@@ -228,6 +230,7 @@ fun ChainScreen(
                                 player = player,
                                 group = ChainGroup.READY,
                                 nowMs = nowMs,
+                                ffEstimate = player.playerId?.let { state.ffEstimates[it.toLong()] },
                                 modifier = rowModifier,
                                 isDragging = isDragging,
                                 onRowClick = {
@@ -279,6 +282,7 @@ fun ChainScreen(
                                     player = player,
                                     group = ChainGroup.UNAVAILABLE,
                                     nowMs = nowMs,
+                                    ffEstimate = player.playerId?.let { state.ffEstimates[it.toLong()] },
                                     modifier = Modifier,
                                     isDragging = false,
                                     onRowClick = {
@@ -438,6 +442,7 @@ private fun ChainPlayerRow(
     player: ChainPlayer,
     group: ChainGroup,
     nowMs: Long,
+    ffEstimate: PlayerEstimate? = null,
     modifier: Modifier = Modifier,
     isDragging: Boolean,
     onRowClick: () -> Unit,
@@ -504,11 +509,7 @@ private fun ChainPlayerRow(
                         )
                     }
                 }
-                val sub = buildList {
-                    player.state?.let { add(it) }
-                    player.factionId?.let { add("Faction #$it") }
-                    Formatting.countdownFrom(player.until, nowMs)?.let { add("free in $it") }
-                }.joinToString(" · ")
+                val sub = chainPlayerSubLine(player, ffEstimate, nowMs)
                 if (sub.isNotEmpty()) {
                     Text(
                         text = sub,
@@ -563,6 +564,19 @@ private fun ChainPlayerRow(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     }
 }
+
+/**
+ * The row's secondary line: cached status, faction and free-in countdown,
+ * plus an optional third-party FairFight estimate ("FF 1.42", ADR-009).
+ * Internal for unit tests.
+ */
+internal fun chainPlayerSubLine(player: ChainPlayer, ffEstimate: PlayerEstimate?, nowMs: Long): String =
+    buildList {
+        player.state?.let { add(it) }
+        player.factionId?.let { add("Faction #$it") }
+        Formatting.countdownFrom(player.until, nowMs)?.let { add("free in $it") }
+        ffEstimate?.fairFight?.let { add(String.format(Locale.US, "FF %.2f", it)) }
+    }.joinToString(" · ")
 
 @Composable
 private fun LegacyLinkBanner(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {

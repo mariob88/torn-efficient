@@ -4,7 +4,7 @@ description: 'The chaining tracker: a Ready/Unavailable target list fed by your 
 sidebar:
   label: 'Chain'
   order: 4
-enUpdated: '2026-12-15'
+enUpdated: '2026-12-16'
 ---
 
 import Screenshot from '../../../components/Screenshot.astro';
@@ -40,6 +40,8 @@ Below the watcher card, your tracked players are split into two sections:
 A row only moves between sections when its status really changes — the list never shuffles on every poll.
 
 Each row shows the player's name, level, faction and current status, plus their last-action status (Online/Idle/Offline and how long ago). Statuses refresh in the background while watching: bulk list/members sweeps cover players imported from your Torn lists or a faction, and manually added players are re-checked exactly when their status is due to expire (with a periodic safety sweep as a fallback). Nothing is polled per second.
+
+If you have enabled the opt-in [FFScouter estimates](/torn-efficient/project/decisions/adr-009-third-party-estimates/), the status line of linked rows also ends with a third-party FairFight number — e.g. `· FF 1.42` — for players the service covers. It is absent for everyone else, so the row layout never changes; with the feature off it never appears at all. The estimates are fetched once whenever the set of tracked player ids changes (adding, removing or linking a target), never on the watcher's poll.
 
 - **Tap a row** — attack that player (opens the attack page in the in-app browser).
 - **Person icon** — open the player's profile.
