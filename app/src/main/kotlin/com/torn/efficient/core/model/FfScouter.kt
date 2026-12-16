@@ -24,6 +24,27 @@ data class PlayerEstimate(
     val isBlank: Boolean get() = fairFight == null && bsEstimateHuman == null
 }
 
+/**
+ * FairFight band driving the [com.torn.efficient.ui.components.FfBadge]
+ * gradient (ADR-009). Pure, so the band boundaries are unit-testable; the
+ * colors themselves live in the UI layer.
+ *
+ * Bands: `< 1.5` low (solid blue), `1.5..< 3` fair (blue→green),
+ * `3..< 4` moderate (green→orange), `4..<= 5` high (orange→red),
+ * `> 5` extreme (solid red).
+ */
+enum class FfBand { LOW, FAIR, MODERATE, HIGH, EXTREME }
+
+/** Band for a FairFight ratio; null when the ratio is unknown. */
+fun fairFightBand(fairFight: Double?): FfBand? = when {
+    fairFight == null -> null
+    fairFight < 1.5 -> FfBand.LOW
+    fairFight < 3.0 -> FfBand.FAIR
+    fairFight < 4.0 -> FfBand.MODERATE
+    fairFight <= 5.0 -> FfBand.HIGH
+    else -> FfBand.EXTREME
+}
+
 /** Where an estimate came from, as reported by FFScouter's `source` field. */
 enum class EstimateSource(val label: String) {
     BSS("BSS"),

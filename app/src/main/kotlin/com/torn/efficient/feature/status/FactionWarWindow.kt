@@ -47,7 +47,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -72,6 +75,8 @@ import com.torn.efficient.core.model.FactionInfo
 import com.torn.efficient.core.model.MemberStatusKind
 import com.torn.efficient.core.model.PlayerEstimate
 import com.torn.efficient.core.model.PlayerScout
+import com.torn.efficient.core.model.StatsSortMode
+import com.torn.efficient.core.model.next
 import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.core.model.WarChain
 import com.torn.efficient.core.model.WarDetail
@@ -83,6 +88,8 @@ import com.torn.efficient.core.model.statusKind
 import com.torn.efficient.core.model.warSorted
 import com.torn.efficient.ui.Formatting
 import com.torn.efficient.ui.browser.openExternalUrl
+import com.torn.efficient.ui.components.FfBadge
+import com.torn.efficient.ui.components.StatsSortChip
 import com.torn.efficient.ui.rememberAnimationsEnabled
 import com.torn.efficient.ui.theme.EnemyFactionColor
 import com.torn.efficient.ui.theme.FactionColor
@@ -677,16 +684,30 @@ private fun MemberColumn(
     ffEstimates: Map<Long, PlayerEstimate> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
-    val sorted = remember(members) { members.warSorted() }
-    Column(modifier) {
-        Text(
-            title,
-            style = MaterialTheme.typography.labelSmall,
-            color = accent,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+    // Stats-sort mode (ADR-009): order by the third-party battle-stat
+    // estimate instead of the status ranking. Per-column state.
+    var statsSort by rememberSaveable { mutableStateOf(StatsSortMode.OFF) }
+    val sorted = remember(members, statsSort, ffEstimates) {
+        members.warSorted(
+            statsSort = statsSort,
+            statsOf = { ffEstimates[it.id]?.bsEstimate },
         )
+    }
+    Column(modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                title,
+                style = MaterialTheme.typography.labelSmall,
+                color = accent,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (members.any { ffEstimates[it.id]?.bsEstimate != null }) {
+                StatsSortChip(mode = statsSort, onCycle = { statsSort = statsSort.next() })
+            }
+        }
         Spacer(Modifier.height(4.dp))
         HorizontalDivider(color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
         if (sorted.isEmpty()) {
@@ -764,13 +785,19 @@ private fun MemberRow(
                     EarlyDischargePill()
                 }
             }
-            Text(
-                memberSecondLine(member, showLevel, ffEstimate, nowMs),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    memberSecondLine(member, showLevel, nowMs),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                ffEstimate?.let { estimate ->
+                    FfBadge(estimate, modifier = Modifier.padding(start = 4.dp))
+                }
+            }
         }
     }
 }
@@ -831,30 +858,26 @@ private fun statusDot(member: WarMember, nowMs: Long): Pair<Color, String> =
     }
 
 /**
- * Second line of a member row: status/level/position/last action, plus an
- * optional third-party FairFight estimate ("· FF 1.42") when the opt-in
- * feature returned one for this player (ADR-009). Internal for unit tests.
+ * Second line of a member row: status/level/position/last action. The
+ * third-party FairFight estimate renders as the [FfBadge] box next to it
+ * (ADR-009), not as text here. Internal for unit tests.
  */
 internal fun memberSecondLine(
     member: WarMember,
     showLevel: Boolean,
-    ffEstimate: PlayerEstimate?,
     nowMs: Long,
 ): String {
     val status = statusShort(member, nowMs)
     val last = lastAction(member, nowMs)
-    val ff = ffEstimate?.fairFight
-        ?.let { String.format(Locale.US, " · FF %.2f", it) }
-        .orEmpty()
     return if (showLevel) {
         val level = member.level?.let { "Lvl $it" } ?: "Lvl —"
         if (member.statusKind() == MemberStatusKind.HOSPITAL) {
-            "$level · $status$ff"
+            "$level · $status"
         } else {
-            "$level · ${member.position ?: "Member"} · $last$ff"
+            "$level · ${member.position ?: "Member"} · $last"
         }
     } else {
-        "$status · $last$ff"
+        "$status · $last"
     }
 }
 

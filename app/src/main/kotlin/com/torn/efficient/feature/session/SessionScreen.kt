@@ -435,8 +435,9 @@ private fun FfScouterSection(
         if (state.ffScouterEnabled) {
             Text(
                 "When on, estimated battle stats are fetched from ffscouter.com for " +
-                    "faction-war members and shown next to their names. This is " +
-                    "third-party data, not Torn data, and it needs its own FFScouter key.",
+                    "faction-war members and chain targets, and shown next to their " +
+                    "names. This is third-party data, not Torn data, and it needs its " +
+                    "own FFScouter key.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
