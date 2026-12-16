@@ -85,6 +85,17 @@ class SettingsRepository(
         set(value) = plain.edit().putString(KEY_LAST_SEARCH_FILTERS, value).apply()
 
     /**
+     * Opt-in for the FFScouter estimates (third-party data). **False by
+     * default**: enabling it sends the stored Torn key to ffscouter.com, so the
+     * user must ask for it. Read on every FFScouter call
+     * ([com.torn.efficient.core.data.repo.FfScouterRepository]) so flipping it
+     * takes effect immediately.
+     */
+    var ffScouterEnabled: Boolean
+        get() = plain.getBoolean(FFSCOUTER_ENABLED, false)
+        set(value) = plain.edit().putBoolean(FFSCOUTER_ENABLED, value).apply()
+
+    /**
      * Validate the stored key against the API, cache the result.
      * Returns true when valid. Cheap: one `basic` call through the governor.
      */
@@ -103,5 +114,6 @@ class SettingsRepository(
         private const val KEY_WATCH_ALERT_FIRED = "chain_watch_alert_fired"
         private const val KEY_WATCH_LAST_CHAIN_ID = "chain_watch_last_chain_id"
         private const val KEY_LAST_SEARCH_FILTERS = "chain_last_search_filters"
+        private const val FFSCOUTER_ENABLED = "ffscouter_enabled"
     }
 }

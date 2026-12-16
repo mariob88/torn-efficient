@@ -6,7 +6,9 @@ sidebar:
   order: 0
 ---
 
-All Torn traffic goes through one hardened Ktor client (OkHttp engine) and one `RateGovernor`. There is no Retrofit — requests are built by hand so the key, URL, and error handling stay centralized. The full endpoint list is on [Torn endpoints used](/torn-efficient/reference/endpoints/).
+All Torn traffic goes through one hardened Ktor client (OkHttp engine) and one `RateGovernor`. There is no Retrofit — requests are built by hand so the key, URL, and error handling stay centralized. The full endpoint list is on [Endpoints used](/torn-efficient/reference/endpoints/).
+
+The opt-in FFScouter client shares that same Ktor transport (User-Agent, timeouts, lenient JSON) but **not** the governor: FFScouter has its own limits and its own 4-hour cache, so it never competes with the Torn budget. See [ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/).
 
 ## The transport (`core/api/TornHttp.kt`)
 
@@ -15,7 +17,7 @@ All Torn traffic goes through one hardened Ktor client (OkHttp engine) and one `
 - Timeouts: 10 s connect, 20 s read/write.
 - `expectSuccess = false` — the client never throws on non-2xx, so error handling is explicit in `TornRequester.kt` rather than hidden in Ktor.
 
-Avatar pictures use a **separate** Coil/OkHttp stack (`ServiceContainer.imageLoader`), configured only for `profileimages.torn.com` URLs handed over by the API. Keeping it separate means the API key can never be attached to an image request — the Ktor client injects the key only for `api.torn.com` (see [ADR-008](/torn-efficient/project/decisions/adr-008-torn-image-cdn/)).
+Avatar pictures use a **separate** Coil/OkHttp stack (`ServiceContainer.imageLoader`), configured only for `profileimages.torn.com` URLs handed over by the API. Keeping it separate means the API key can never be attached to an image request — only the Ktor clients (`api.torn.com`, and `ffscouter.com` for the opt-in FFScouter calls) ever receive it (see [ADR-008](/torn-efficient/project/decisions/adr-008-torn-image-cdn/)).
 
 ## The rate governor (`core/api/RateGovernor.kt`)
 
@@ -68,6 +70,6 @@ There is **no automatic retry/backoff** in the governor — deliberately. A serv
 
 **Related**
 - [Architecture → Overview](/torn-efficient/architecture/overview/)
-- [Reference → Torn endpoints used](/torn-efficient/reference/endpoints/)
+- [Reference → Endpoints used](/torn-efficient/reference/endpoints/)
 - [Project → Decisions (ADR)](/torn-efficient/project/decisions/)
 - [ADR-007 · Read-only API premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/)

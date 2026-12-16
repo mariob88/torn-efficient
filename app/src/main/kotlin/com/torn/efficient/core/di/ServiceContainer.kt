@@ -14,6 +14,7 @@ import coil3.disk.directory
 import coil3.memory.MemoryCache
 import coil3.network.cachecontrol.CacheControlCacheStrategy
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import com.torn.efficient.core.api.FfScouterApiV1
 import com.torn.efficient.core.api.RateGovernor
 import com.torn.efficient.core.api.TornApi
 import com.torn.efficient.core.api.TornApiV2
@@ -26,6 +27,7 @@ import com.torn.efficient.core.data.prefs.SettingsRepository
 import com.torn.efficient.core.data.repo.ChainRepository
 import com.torn.efficient.core.data.repo.EventsRepository
 import com.torn.efficient.core.data.repo.FactionWarRepository
+import com.torn.efficient.core.data.repo.FfScouterRepository
 import com.torn.efficient.core.data.repo.ForumRepository
 import com.torn.efficient.core.data.repo.StatusRepository
 import com.torn.efficient.core.data.RefreshBus
@@ -113,6 +115,19 @@ class ServiceContainer(context: Context) {
         governor = governor,
     )
 
+    /**
+     * FFScouter estimates: opt-in third-party data, batched and cached in memory
+     * for [FfScouterRepository.DEFAULT_TTL_MS]. Nothing is persisted; the
+     * repository returns empty until [SettingsRepository.ffScouterEnabled].
+     */
+    private val ffScouterRepository = FfScouterRepository(
+        api = FfScouterApiV1(
+            keyProvider = { settings.apiKey() },
+            client = httpClient,
+        ),
+        enabled = { settings.ffScouterEnabled },
+    )
+
     private val notificationScheduler = NotificationScheduler(appContext)
 
     private val timerService = TimerService(appContext)
@@ -177,6 +192,7 @@ class ServiceContainer(context: Context) {
             database.chainDao().clearAll()
             database.chainDao().clearState()
         },
+        clearFfScouter = { ffScouterRepository.clear() },
         cancelRefresh = { RefreshScheduler.cancel(appContext) },
         clearNotifications = { notificationScheduler.clearState() },
         cancelTimers = { timerService.cancelAll() },
@@ -195,6 +211,7 @@ class ServiceContainer(context: Context) {
     fun forumRepository(): ForumRepository = forumRepository
     fun chainRepository(): ChainRepository = chainRepository
     fun api(): TornApi = api
+    fun ffScouterRepository(): FfScouterRepository = ffScouterRepository
     fun settingsRepository(): SettingsRepository = settings
     fun notificationScheduler(): NotificationScheduler = notificationScheduler
     fun timerService(): TimerService = timerService

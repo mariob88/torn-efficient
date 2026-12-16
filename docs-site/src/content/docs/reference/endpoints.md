@@ -1,12 +1,12 @@
 ---
-title: 'Torn endpoints used'
-description: 'Every Torn API endpoint the app calls, with its purpose, priority class, and where the data lands.'
+title: 'Endpoints used'
+description: 'Every API endpoint the app calls — Torn plus the opt-in FFScouter estimates — with its purpose, rate policy, and where the data lands.'
 sidebar:
-  label: 'Torn endpoints used'
+  label: 'Endpoints used'
   order: 1
 ---
 
-The app models only the handful of endpoints it actually uses (performance rule #6) — hand-written DTOs in `core/api/model/`, no generated mega-model. Every call goes through the [rate governor](/torn-efficient/reference/api-client/) with an explicit priority class and coalescing key, and every request carries `comment=torn-efficient` as its API usage identifier.
+The app models only the handful of endpoints it actually uses (performance rule #6) — hand-written DTOs in `core/api/model/`, no generated mega-model. Every **Torn** call goes through the [rate governor](/torn-efficient/reference/api-client/) with an explicit priority class and coalescing key, and every request carries `comment=torn-efficient` as its API usage identifier. The single **third-party** client (FFScouter, opt-in) has its own batching and cache rules, documented below.
 
 ## Game endpoints (`TornApiV2.kt`)
 
@@ -47,6 +47,27 @@ Forum traffic uses the same governor as every other endpoint: user-initiated rea
 
 The forum is read-only and fully paged: nothing is stored locally, so lists are rebuilt from the API each time they are opened. This keeps the cache surface (and the destructive-migration blast radius) small.
 
+## FFScouter endpoints (`FfScouterApiV1.kt`)
+
+FFScouter is an **optional third-party** source of battle-stat estimates — the war window and the chain list show its numbers next to the players Torn's API cannot score. It is **off by default** and gated by the `ffscouter_enabled` preference; while the gate is off the client makes no request at all ([ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/)).
+
+Its calls deliberately **bypass the Torn rate governor**: FFScouter has separate limits and asks for aggressive caching, and folding them into the 15/min Torn budget would only add latency. The key is the user's own Torn key, registered at ffscouter.com — the app never ships or shares one.
+
+| Path | Purpose | Limit | Data lands in |
+|------|---------|-------|---------------|
+| `GET /api/v1/get-stats?targets=<ids>` | Battle-stat estimates (`fair_fight`, `bs_estimate_human`, source, and the premium distribution when present) for up to **205** player ids per request — one call covers both war rosters or a whole chain list. | 120/min per IP | In-memory only, **4-hour** TTL — not persisted |
+| `GET /api/v1/check-key` | Whether the stored key is registered at ffscouter.com and whether it is premium; drives the setup card instead of an error. | 20/min per IP | Not cached — read on the setup action |
+
+Rules this client must keep:
+
+- **Batch, never per player.** Callers hand over every id they have; `FfScouterRepository` chunks at 205 and coalesces concurrent callers onto one request.
+- **Four-hour cache.** FFScouter's guidance asks for at least one hour; battle stats move slowly enough that four hours stays accurate while cutting traffic further. There is no manual bypass yet.
+- **`premium_insights_available` is not a gate.** Verified live: a free key receives `true` there while `distribution` is `null`. Render premium fields only when the value itself is non-null.
+- **Failures are additive.** `KeyNotRegisteredException` (code 6) shows "register your key at ffscouter.com"; a rate limit (code 21) exposes `retry_after_seconds`; anything else hides the numbers and leaves the Torn data untouched.
+- **Attribution.** Surfaces that show the data link to FFScouter's data policy, as Torn's rules and FFScouter's guidance require.
+
+Spec version built against: **1.26.0** (2026-12-15), pinned in `FfScouterApiV1Test` so a later drift is visible.
+
 ## What is deliberately *not* called
 
 - No write endpoints exist in the app — the [read-only API premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/) means the client only ever issues `GET`-shaped reads (the v2 API key goes in the query string; there are no POSTs).
@@ -54,7 +75,7 @@ The forum is read-only and fully paged: nothing is stored locally, so lists are 
 
 ## Model files
 
-DTOs live next to the client in `core/api/model/` (`Models.kt`, `ForumModels.kt`) with pure DTO→domain mappers in `model/WarMappers.kt` and `core/data/mapper/Mappers.kt`. See the [code map](/torn-efficient/reference/code-map/) for the full file list.
+DTOs live next to the client in `core/api/model/` (`Models.kt`, `ForumModels.kt`, `FfScouterModels.kt`) with pure DTO→domain mappers in `model/WarMappers.kt`, `core/api/FfScouterApiV1.kt` and `core/data/mapper/Mappers.kt`. See the [code map](/torn-efficient/reference/code-map/) for the full file list.
 
 ---
 

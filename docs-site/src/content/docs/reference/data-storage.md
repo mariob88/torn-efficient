@@ -41,6 +41,7 @@ Profile pictures are **not** stored in Room — only their public URL is (`statu
 |------|------|---------|
 | `torn_settings` | `key_valid` (Boolean), `key_validated_at` (Long) | Last key-validation result. Absent = "never checked". Saving a fresh key *removes* both so an offline save is not mistaken for "rejected by Torn" after a restart. |
 | `torn_settings` | `chain_watch_faction_id` (Long), `chain_watch_interval_ms` (Long), `chain_watch_alert_fired` (Int bitmask), `chain_watch_last_chain_id` (Long) | Chain watcher settings: which faction to watch (0 = my faction), the poll interval, the fired-threshold bitmask, and the last chain id — so a restart mid-chain resumes the alert machine without double-alerting. Wiped by `clearKey()` (SEC-11). |
+| `torn_settings` | `ffscouter_enabled` (Boolean, default `false`) | Explicit opt-in for the third-party battle-stat estimates ([ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/)); read on every call, so flipping it takes effect immediately. |
 | `torn_notif` | `energy_full`, `nerve_full`, `travel_last` | Last-seen notification state, so local notifications fire on **transitions** (bar becoming full, travel starting), not every refresh. |
 | `torn_timers` | `armed_labels` | Labels of the timers armed by double-tap (clock-app timers and exact-alarm fallbacks) so removing the key can best-effort dismiss them (see [Notifications & background work](/torn-efficient/reference/notifications-background-work/)). |
 
@@ -56,12 +57,21 @@ Both `res/xml/backup_rules.xml` (legacy) and `res/xml/data_extraction_rules.xml`
 
 ## Wiping everything (`LocalDataPurger.kt`)
 
-Removing the API key triggers a full local wipe: Room tables, the plain prefs files, and any scheduled work are cleared in one call, so no trace of the previous player's data remains on the device (SEC-11).
+Removing the API key triggers a full local wipe: Room tables, the plain prefs files, the in-memory FFScouter estimates, and any scheduled work are cleared in one call, so no trace of the previous player's data remains on the device (SEC-11).
+
+## In-memory caches (nothing persisted)
+
+Two caches live only for the process lifetime and are deliberately **not** in Room, so they add no data at rest and no migration:
+
+| Cache | File | TTL | Why not persisted |
+|-------|------|-----|-------------------|
+| Faction-war detail + player scouts | `core/data/repo/FactionWarRepository.kt` | 5 min (scouts) | Only exists while the war window is open. |
+| FFScouter battle-stat estimates | `core/data/repo/FfScouterRepository.kt` | **4 h** | Third-party data (ADR-009); estimates move on a scale of days. Removing the key clears it through `LocalDataPurger`. |
 
 ---
 
 **Related**
-- [Reference → Torn endpoints used](/torn-efficient/reference/endpoints/)
+- [Reference → Endpoints used](/torn-efficient/reference/endpoints/)
 - [Architecture → Offline-first data flow](/torn-efficient/architecture/offline-first/)
 - [ADR-005 · Destructive Room migrations](/torn-efficient/project/decisions/adr-005-destructive-room-migrations/)
 - [ADR-008 · Torn image CDN](/torn-efficient/project/decisions/adr-008-torn-image-cdn/)
