@@ -47,7 +47,7 @@ Profile pictures are **not** stored in Room — only their public URL is (`statu
 
 ## Secure key store (`core/data/prefs/SecureKeyStore.kt`)
 
-The API key lives in `EncryptedSharedPreferences` (file `torn_secure_prefs`, key `torn_api_key`), encrypted with an Android Keystore master key (`AES256_GCM` scheme; keys `AES256_SIV`, values `AES256_GCM`). It is never written to plain prefs, never logged, and never appears in code.
+The API keys live in `EncryptedSharedPreferences` (file `torn_secure_prefs`; entries `torn_api_key` and `ffscouter_api_key`), encrypted with an Android Keystore master key (`AES256_GCM` scheme; keys `AES256_SIV`, values `AES256_GCM`). They are never written to plain prefs, never logged, and never appear in code. The two entries are independent: the FFScouter key is a **different credential** registered at ffscouter.com (two-key model, [ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/)); removing the Torn key clears the whole file, wiping both.
 
 Creation is **self-healing**: a Keystore-backed file can become unreadable after an OS update or backup restore (ciphertext survives, master key does not). In that case the store deletes the stale file *and* the Keystore entry together, then retries; if the Keystore itself is unusable, the app still starts and keeps the key **in memory for the session only** (`isAvailable` reports `false`, so the UI can warn that the key will not survive a restart).
 
