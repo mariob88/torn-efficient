@@ -11,20 +11,33 @@ import io.ktor.http.HttpStatusCode
  * Extracted HTTP request logic from [TornApiV2].
  *
  * Handles authentication, HTTP transport, error detection, and API error parsing.
- * Every forum API call goes through this + the [RateGovernor].
+ * Every forum API call goes through this + the [RateGovernor] (production passes
+ * a non-null [governor]; unit tests may omit it).
  */
 class TornRequester(
     private val keyProvider: suspend () -> String?,
     private val client: HttpClient,
+    private val governor: RateGovernor? = null,
 ) {
 
     /**
-     * Perform a GET request to the Torn API v2.
+     * Perform a GET request to the Torn API v2 through the [RateGovernor].
      * @param path the endpoint path (e.g. "forum/categories")
      * @param parameters query parameters (excluding the API key)
+     * @param priority governor queue priority; user-initiated reads use [ApiPriority.USER]
+     * @param coalesceKey when non-null, concurrent identical requests share one execution
      * @return the raw response body as a string
      */
-    suspend fun request(path: String, parameters: Map<String, String> = emptyMap()): String {
+    suspend fun request(
+        path: String,
+        parameters: Map<String, String> = emptyMap(),
+        priority: ApiPriority = ApiPriority.BACKGROUND,
+        coalesceKey: String? = null,
+    ): String = governor?.call(priority, coalesceKey) {
+        requestNow(path, parameters)
+    } ?: requestNow(path, parameters)
+
+    private suspend fun requestNow(path: String, parameters: Map<String, String>): String {
         val key = keyProvider() ?: throw InvalidKeyException("No API key configured")
         // Centralized URL construction (SEC-01): the key lives in the query
         // string, so the full URL is a secret — never log it raw.

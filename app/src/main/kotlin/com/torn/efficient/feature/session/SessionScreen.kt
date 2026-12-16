@@ -50,15 +50,18 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.browser.LocalGameLinks
 import com.torn.efficient.ui.browser.ProjectLinks
 import com.torn.efficient.ui.browser.openExternalUrl
 import com.torn.efficient.ui.components.GithubIcon
+import com.torn.efficient.ui.components.PlayerAvatar
 
 @Composable
 fun SessionScreen(
@@ -67,6 +70,7 @@ fun SessionScreen(
 ) {
     val vm: SessionViewModel = viewModel { SessionViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val player by vm.player.collectAsStateWithLifecycle()
     var input by remember { mutableStateOf("") }
     var confirmRemove by remember { mutableStateOf(false) }
 
@@ -103,6 +107,10 @@ fun SessionScreen(
                     modifier = Modifier.padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
+                    if (state.hasKey) {
+                        player?.let { PlayerHeader(player = it) }
+                    }
+
                     Header(hasKey = state.hasKey)
 
                     if (!state.hasKey) {
@@ -216,6 +224,37 @@ private fun ProjectFooter(modifier: Modifier = Modifier) {
             shape = RoundedCornerShape(50),
         ) {
             Text("Documentation")
+        }
+    }
+}
+
+/** Connected-view identity row: Torn avatar, name and level/rank. */
+@Composable
+private fun PlayerHeader(player: UserStatus) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        PlayerAvatar(
+            name = player.name,
+            imageUrl = player.avatarUrl,
+            size = 64.dp,
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = player.name,
+                style = MaterialTheme.typography.titleLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = buildString {
+                    append("Level ${player.level}")
+                    player.rank?.let { append(" · $it") }
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

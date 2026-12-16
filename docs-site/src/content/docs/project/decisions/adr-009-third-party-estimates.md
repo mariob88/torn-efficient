@@ -1,7 +1,7 @@
 ---
-title: 'Opt-in third-party estimates (ADR-008)'
+title: 'Opt-in third-party estimates (ADR-009)'
 description: Why the app talks to ffscouter.com, and the limits that keep it opt-in, additive and light.
-sidebar: { order: 8, label: 'ADR-008 · Opt-in third-party estimates' }
+sidebar: { order: 9, label: 'ADR-009 · Opt-in third-party estimates' }
 date: 2026-12-15
 status: proposed
 ---
@@ -10,7 +10,7 @@ status: proposed
 
 The faction war window lists both rosters, but Torn's API exposes **no battle stats for other players** — only your own. Choosing a war target therefore relies on memorised knowledge or a browser tab. [FFScouter](https://ffscouter.com/) is a long-running community tool that estimates battle stats from public BSS and attack data and exposes them through a public API (`get-stats`, up to **205 players per request**).
 
-ADRs [001–003](/torn-efficient/project/decisions/) and [007](/torn-efficient/project/decisions/adr-007-read-only-api-premise/) keep the core free of third parties: until now the app contacted exactly one host, `api.torn.com`. Adding FFScouter changes that premise, so it needs a recorded decision rather than a silent dependency.
+ADRs [001–003](/torn-efficient/project/decisions/) and [007](/torn-efficient/project/decisions/adr-007-read-only-api-premise/) keep the core free of third parties: until now the app contacted only Torn's own hosts — `api.torn.com` and, since [ADR-008](/torn-efficient/project/decisions/adr-008-torn-image-cdn/), the image CDN. Adding FFScouter changes that premise, so it needs a recorded decision rather than a silent dependency.
 
 ## Decision
 
@@ -25,7 +25,7 @@ Battle-stat estimates are an **optional enrichment**, never a second source of t
 
 ## Consequences
 
-- A **second egress host** (`ffscouter.com`) exists in the network security config and on the [Endpoints used](/torn-efficient/reference/endpoints/) page. It is HTTPS-only with platform trust anchors, like Torn.
+- A **third egress host** (`ffscouter.com`, after `api.torn.com` and the image CDN of [ADR-008](/torn-efficient/project/decisions/adr-008-torn-image-cdn/)) exists in the network security config and on the [Endpoints used](/torn-efficient/reference/endpoints/) page. It is HTTPS-only with platform trust anchors, like Torn.
 - The user's Torn key is sent to a third party **only after an explicit opt-in**, and `check-key` is the first call so a setup card can say "not registered yet" instead of surfacing an error.
 - The feature can be deleted without touching the war window's data flow, the chain schema or any Torn client.
 - Premium fields are rendered **only when the API actually returns them**. Verified live: a free key receives `premium_insights_available: true` while `distribution` is `null`, so that boolean must never gate UI.

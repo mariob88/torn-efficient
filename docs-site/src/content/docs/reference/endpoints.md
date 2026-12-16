@@ -12,7 +12,7 @@ The app models only the handful of endpoints it actually uses (performance rule 
 
 | Path | Purpose | Priority | Coalescing key | Data lands in |
 |------|---------|----------|----------------|---------------|
-| `user?selections=basic,bars,travel,job,money,jobpoints,workstats,cooldowns,education,battlestats,organizedcrimes,faction,hof` | The combined status snapshot — every selection the status screen renders, in one call. | `USER` | `status` | Room `status` table (singleton row) |
+| `user?selections=basic,bars,travel,job,money,jobpoints,workstats,cooldowns,education,battlestats,organizedcrimes,faction,hof,profile` | The combined status snapshot — every selection the status screen renders, in one call. `profile` rides along at zero extra cost and supplies the avatar URL (`profile.image`). | `USER` | `status` | Room `status` table (singleton row) |
 | `faction?id=&selections=rankedwars,members,chain,basic` | Merged faction-war bundle for the player's own faction. If the merged shape ever fails to parse, falls back to per-selection calls below (session-scoped, logged once). | `COOLDOWN` (own) / `BACKGROUND` (enemy) | `faction:own:<id>` / `faction:enemy:<id>` | In-memory only, while the war window is open — **not persisted** |
 | `faction/{id}/{basic,members,chain,rankedwars}` | Per-selection fallback for the bundle above. | `BACKGROUND` | `faction:<id>:<selection>` | Same as above |
 | `faction?selections=rankedwars` | The next ranked war for the player's faction (separate enrichment call after the snapshot): filters out finished wars (`end == 0`) and picks the one with the earliest start. Best-effort — on failure the status refresh still succeeds without the war card. | `COOLDOWN` | `rankedwar:<id>` | Room `status` table (war fields of the singleton row) |
@@ -43,11 +43,13 @@ The app models only the handful of endpoints it actually uses (performance rule 
 | `user?selections=forumthreads&limit=` | Threads the player has posted in. | Not cached |
 | `user?selections=forumposts&limit=&to=` | Posts the player has made, cursor-paged. | Not cached |
 
+Forum traffic uses the same governor as every other endpoint: user-initiated reads (opening a category, a thread, or the next page of posts) run at `USER` priority with coalescing keys (`forum:thread:<id>`, `forum:posts:<id>:<offset>`), while ambient feeds (latest threads, subscribed threads, forum feed, own threads/posts) run at `BACKGROUND`.
+
 The forum is read-only and fully paged: nothing is stored locally, so lists are rebuilt from the API each time they are opened. This keeps the cache surface (and the destructive-migration blast radius) small.
 
 ## FFScouter endpoints (`FfScouterApiV1.kt`)
 
-FFScouter is an **optional third-party** source of battle-stat estimates — the war window and the chain list show its numbers next to the players Torn's API cannot score. It is **off by default** and gated by the `ffscouter_enabled` preference; while the gate is off the client makes no request at all ([ADR-008](/torn-efficient/project/decisions/adr-008-third-party-estimates/)).
+FFScouter is an **optional third-party** source of battle-stat estimates — the war window and the chain list show its numbers next to the players Torn's API cannot score. It is **off by default** and gated by the `ffscouter_enabled` preference; while the gate is off the client makes no request at all ([ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/)).
 
 Its calls deliberately **bypass the Torn rate governor**: FFScouter has separate limits and asks for aggressive caching, and folding them into the 15/min Torn budget would only add latency. The key is the user's own Torn key, registered at ffscouter.com — the app never ships or shares one.
 

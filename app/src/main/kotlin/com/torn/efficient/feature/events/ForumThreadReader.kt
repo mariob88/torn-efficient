@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -287,6 +286,8 @@ private fun ThreadContent(thread: ForumThreadExtended, nowMs: Long) {
             time = thread.firstPostTime,
             nowMs = nowMs,
             isTopic = true,
+            likes = null,
+            dislikes = null,
         )
         thread.content?.takeIf { it.isNotBlank() }?.let { content ->
             Text(
@@ -323,6 +324,8 @@ private fun PostBlock(post: ForumPost, nowMs: Long) {
             time = post.createdTime,
             nowMs = nowMs,
             isTopic = false,
+            likes = post.likes,
+            dislikes = post.dislikes,
         )
         post.content?.takeIf { it.isNotBlank() }?.let { content ->
             Text(
@@ -334,25 +337,25 @@ private fun PostBlock(post: ForumPost, nowMs: Long) {
     }
 }
 
-/** Author avatar + name + creation date + optional topic flag. */
+/**
+ * Author name + creation date + optional topic flag, with the post's
+ * like/dislike counts on the trailing edge (the forum payload carries no
+ * author image, so there is deliberately no avatar slot).
+ */
 @Composable
 private fun PostHeader(
     username: String?,
     time: Long?,
     nowMs: Long,
     isTopic: Boolean,
+    likes: Int?,
+    dislikes: Int?,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Icon(
-            imageVector = Icons.Filled.Person,
-            contentDescription = null,
-            modifier = Modifier.size(24.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(
+            modifier = Modifier.weight(1f),
+            verticalArrangement = Arrangement.spacedBy(1.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = username ?: "Unknown",
@@ -374,5 +377,29 @@ private fun PostHeader(
                 )
             }
         }
+        ReactionCounts(likes = likes, dislikes = dislikes)
     }
+}
+
+/** Compact `▲ n` / `▼ n` reaction column. */
+@Composable
+private fun ReactionCounts(likes: Int?, dislikes: Int?) {
+    Column(horizontalAlignment = Alignment.End) {
+        ReactionLine(glyph = "▲", count = likes, positive = true)
+        ReactionLine(glyph = "▼", count = dislikes, positive = false)
+    }
+}
+
+@Composable
+private fun ReactionLine(glyph: String, count: Int?, positive: Boolean) {
+    val value = count ?: 0
+    Text(
+        text = "$glyph $value",
+        style = MaterialTheme.typography.labelSmall,
+        color = if (positive && value > 0) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+    )
 }

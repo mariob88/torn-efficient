@@ -34,7 +34,7 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 | `ErrorMessages.kt` | Centralized, safe UI error strings — no internal detail leaks. |
 | `ForumApi.kt` / `ForumApiV2.kt` | Forum API interface + HTTP→DTO mapper (categories, threads, posts, feed). |
 | `FfScouterApi.kt` / `FfScouterApiV1.kt` | Opt-in FFScouter client (battle-stat estimates, key check) with its own error mapping. |
-| `FfScouterUrl.kt` | URL building + redaction for the second host, so the key never leaks into logs. |
+| `FfScouterUrl.kt` | URL building + redaction for the third-party host, so the key never leaks into logs. |
 | `model/Models.kt`, `model/ForumModels.kt`, `model/FfScouterModels.kt` | API DTOs. |
 | `model/WarMappers.kt` | Pure DTO→domain mapping for faction war (unit-testable). |
 
@@ -42,7 +42,7 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 
 | File | Purpose |
 |------|---------|
-| `db/TornDatabase.kt` | The Room database (v4) and its DAOs. Uses `fallbackToDestructiveMigration()`. |
+| `db/TornDatabase.kt` | The Room database (v6) and its DAOs. Uses `fallbackToDestructiveMigration()`. |
 | `db/Entities.kt`, `EventEntity.kt`, `ChainEntities.kt` + DAOs | Room entities for status, events, and chain. |
 | `mapper/Mappers.kt` | Entity ↔ domain mappers; complex columns JSON-encoded, corrupt values degrade to empty. |
 | `prefs/SettingsRepository.kt` | Non-secret settings (key validity flags, the opt-in FFScouter toggle). |

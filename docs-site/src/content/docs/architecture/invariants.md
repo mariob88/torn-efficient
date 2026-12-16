@@ -25,7 +25,7 @@ The app talks only to Torn (and at most well-known public game-data APIs). There
 
 ## One Room store, with destructive migrations
 
-There is a single local database (`TornDatabase`, v4) — no second cache layer. Schema changes in v0 use `fallbackToDestructiveMigration()`: on an unmigrated version bump the tables are dropped and recreated rather than migrated row-by-row. Cached data is disposable (it refetches), so this trades a possible cache wipe for cheap, crash-free schema evolution.
+There is a single local database (`TornDatabase`, v6) — no second *data* cache layer (Coil's bounded image cache holds avatar bytes only, see [ADR-008](/torn-efficient/project/decisions/adr-008-torn-image-cdn/)). Schema changes in v0 use `fallbackToDestructiveMigration()`: on an unmigrated version bump the tables are dropped and recreated rather than migrated row-by-row. Cached data is disposable (it refetches), so this trades a possible cache wipe for cheap, crash-free schema evolution.
 → [ADR-005 · Destructive Room migrations](/torn-efficient/project/decisions/adr-005-destructive-room-migrations/)
 
 ## Manual dependency injection in v0
