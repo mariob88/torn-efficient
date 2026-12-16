@@ -43,6 +43,8 @@ data class ProfileDto(
     val level: Int? = null,
     val gender: String? = null,
     val status: PlayerStatusDto? = null,
+    /** Profile picture URL; only present when the `profile` selection is requested. */
+    val image: String? = null,
 )
 
 /** Player status block (`profile.status`): "OK", "Traveling from …", "Jailed", … */

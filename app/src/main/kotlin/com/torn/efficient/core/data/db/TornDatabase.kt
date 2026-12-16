@@ -14,7 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ChainTargetEntity::class,
         ChainStateEntity::class,
     ],
-    version = 5,
+    version = 6,
     exportSchema = true,
 )
 abstract class TornDatabase : RoomDatabase() {
@@ -24,8 +24,8 @@ abstract class TornDatabase : RoomDatabase() {
 
     companion object {
         // Migrations for historical schema versions (v1 at bc29a3e, v2 at a3cd6e8,
-        // v3 at 90acb3c, v4 at 01986a7, v5 = chain watcher). All changes are
-        // additive columns; no table is dropped or recreated.
+        // v3 at 90acb3c, v4 at 01986a7, v5 = chain watcher, v6 = avatar URL).
+        // All changes are additive columns; no table is dropped or recreated.
         //
         // IMPORTANT: every statement is its own execSQL call. Android's
         // SQLiteDatabase.execSQL() executes only the FIRST statement of a
@@ -137,9 +137,22 @@ abstract class TornDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // v5 -> v6: avatar URL from Torn's image CDN.
+                db.execSQL("ALTER TABLE status ADD COLUMN profileImageUrl TEXT")
+            }
+        }
+
         fun build(context: Context): TornDatabase =
             Room.databaseBuilder(context, TornDatabase::class.java, "torn.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(
+                    MIGRATION_1_2,
+                    MIGRATION_2_3,
+                    MIGRATION_3_4,
+                    MIGRATION_4_5,
+                    MIGRATION_5_6,
+                )
                 // Destructive fallback retained for debug builds only; release
                 // builds must use the explicit migrations above.
                 .fallbackToDestructiveMigration(dropAllTables = true)

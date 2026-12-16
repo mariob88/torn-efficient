@@ -90,7 +90,19 @@ well-known public game-data APIs). Keep the dependency list short and justify ev
 in the PR (this is already in AGENTS.md §4). Offline-first with a single local store
 (Room) instead of three.
 
-### 6. Feature sprawl as background cost
+### 6. Unbounded image downloads
+Torn serves profile pictures from a CDN with **no thumbnail endpoint** (all `_100`, `.webp`,
+`?w=` variants 404), and source pictures can be several megabytes. Downloading originals into a
+list or keeping decoded bitmaps around is a direct path to jank, memory pressure and bandwidth
+waste.
+
+**Rule for us:** images are requested **only for a rendered, visible avatar**, sized to the
+composable (`size()`-targeted downsampling), with WebP content negotiation (122 KB → 20 KB
+measured), a bounded disk cache (50 MB) and a memory cache at 10 % of available RAM. No
+prefetch, no background image sync, no animated decoders in lists. See
+[ADR-008](https://mariob88.github.io/torn-efficient/project/decisions/adr-008-torn-image-cdn/).
+
+### 7. Feature sprawl as background cost
 The PDA ships: profile, chaining, war, travel, foreign stocks, chat, crimes, friends,
 awards, trades, city, vault, loot, NPC alerts, FFScooter flights, stakeouts, spies,
 userscripts, home-screen widgets, PiP, dark mode… Each feature adds timers, providers,

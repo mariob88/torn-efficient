@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
@@ -43,7 +42,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -64,6 +62,7 @@ import com.torn.efficient.ui.browser.GameLinkHandler
 import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.browser.LocalGameLinks
 import com.torn.efficient.ui.components.EmptyState
+import com.torn.efficient.ui.components.PlayerAvatar
 import com.torn.efficient.ui.components.SectionHeader
 import com.torn.efficient.ui.components.StatBar
 import com.torn.efficient.ui.components.gameLink
@@ -290,19 +289,11 @@ private fun StatusHeader(
         ) {
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            status.name.take(1).uppercase(),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    }
+                    PlayerAvatar(
+                        name = status.name,
+                        imageUrl = status.avatarUrl,
+                        size = 56.dp,
+                    )
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(

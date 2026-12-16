@@ -5,10 +5,13 @@ import androidx.lifecycle.viewModelScope
 import com.torn.efficient.core.api.ErrorMessages
 import com.torn.efficient.core.api.NetworkException
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.core.notif.RefreshScheduler
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -27,6 +30,13 @@ class SessionViewModel(
 ) : ViewModel() {
 
     private val settings = container.settingsRepository()
+
+    /**
+     * Cached status snapshot, used for the connected-view identity row
+     * (avatar, name, level/rank). Null until a refresh has written the row.
+     */
+    val player: StateFlow<UserStatus?> = container.statusRepository().observe()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // Application context (from ServiceContainer) — safe to hold in a ViewModel.
     @Suppress("StaticFieldLeak")

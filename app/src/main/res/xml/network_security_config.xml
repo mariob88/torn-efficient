@@ -2,10 +2,12 @@
 <!--
   SEC-03: TLS hardening and explicit cleartext policy.
 
-  The app talks to exactly one host, https://api.torn.com, over TLS. This
-  configuration documents that intent and keeps it enforced even if a future
-  change (a new client, a redirect, a WebView, a debug build) would otherwise
-  fall back to platform defaults:
+  The app talks to two hosts over TLS: https://api.torn.com for data and
+  https://profileimages.torn.com for player pictures. The image host never
+  receives the API key — image URLs come from the API response and carry no
+  credentials. This configuration documents that intent and keeps it enforced
+  even if a future change (a new client, a redirect, a WebView, a debug build)
+  would otherwise fall back to platform defaults:
 
   - cleartextTrafficPermitted="false" for every destination, so an accidental
     http:// URL fails closed instead of silently sending the API key in the
@@ -30,6 +32,14 @@
     <!-- Torn API: HTTPS only, platform trust anchors, no user CAs. -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="false">api.torn.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+
+    <!-- Torn image CDN: profile pictures. No API key is ever sent here. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">profileimages.torn.com</domain>
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

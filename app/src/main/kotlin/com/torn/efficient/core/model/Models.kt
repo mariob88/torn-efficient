@@ -10,6 +10,8 @@ data class UserStatus(
     val name: String,
     val level: Int,
     val rank: String?,
+    /** Profile picture URL from Torn's image CDN. Null when the player has no custom picture. */
+    val avatarUrl: String? = null,
     val status: String?,
     val energy: Int,
     val nerve: Int,

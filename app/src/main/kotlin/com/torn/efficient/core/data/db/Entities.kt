@@ -11,6 +11,8 @@ data class StatusEntity(
     val name: String,
     val level: Int,
     val rank: String?,
+    /** Torn profile picture URL; null = no custom picture, render the letter fallback. */
+    val profileImageUrl: String? = null,
     val status: String?,
     val energy: Int,
     val nerve: Int,
