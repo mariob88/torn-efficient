@@ -15,6 +15,8 @@ All Torn traffic goes through one hardened Ktor client (OkHttp engine) and one `
 - Timeouts: 10 s connect, 20 s read/write.
 - `expectSuccess = false` — the client never throws on non-2xx, so error handling is explicit in `TornRequester.kt` rather than hidden in Ktor.
 
+Avatar pictures use a **separate** Coil/OkHttp stack (`ServiceContainer.imageLoader`), configured only for `profileimages.torn.com` URLs handed over by the API. Keeping it separate means the API key can never be attached to an image request — the Ktor client injects the key only for `api.torn.com` (see [ADR-008](/torn-efficient/project/decisions/adr-008-torn-image-cdn/)).
+
 ## The rate governor (`core/api/RateGovernor.kt`)
 
 A single worker coroutine drains a **priority queue** and paces calls with a token-bucket-style interval. It implements three of the performance non-negotiables at once (no head-of-line blocking, in-flight coalescing, a hard rate cap).

@@ -170,6 +170,13 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
 
+    // Coil: avatar rendering. Justified in the PR — WebP negotiation
+    // (122 KB PNG -> 20 KB), size()-targeted downsampling (no thumbnail
+    // endpoint exists), and reuse of the OkHttp stack already shipped.
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp)
+    implementation(libs.coil.network.cache.control)
+
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)

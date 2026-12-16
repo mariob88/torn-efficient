@@ -7,6 +7,13 @@ import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import coil3.ImageLoader
+import coil3.annotation.ExperimentalCoilApi
+import coil3.disk.DiskCache
+import coil3.disk.directory
+import coil3.memory.MemoryCache
+import coil3.network.cachecontrol.CacheControlCacheStrategy
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import com.torn.efficient.core.api.RateGovernor
 import com.torn.efficient.core.api.TornApi
 import com.torn.efficient.core.api.TornApiV2
@@ -52,6 +59,40 @@ class ServiceContainer(context: Context) {
 
     /** SEC-07: one hardened client shared by status and forum traffic. */
     private val httpClient: HttpClient = TornHttp.client()
+
+    /**
+     * Avatar image pipeline. Separate OkHttp stack from [httpClient]: the Ktor
+     * client injects the API key into `api.torn.com` URLs, while this one only
+     * ever sees public `profileimages.torn.com` URLs handed over by the API.
+     *
+     * The CDN serves content-addressed pictures with
+     * `Cache-Control: public, max-age=2678400, immutable`, so the cache-control
+     * strategy keeps them for the header lifetime; Coil sizes each request from
+     * the modifier and downsamples at decode time.
+     */
+    @OptIn(ExperimentalCoilApi::class)
+    val imageLoader: ImageLoader by lazy {
+        ImageLoader.Builder(appContext)
+            .components {
+                add(
+                    OkHttpNetworkFetcherFactory(
+                        cacheStrategy = { CacheControlCacheStrategy() },
+                    ),
+                )
+            }
+            .memoryCache {
+                MemoryCache.Builder()
+                    .maxSizePercent(appContext, 0.10)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(appContext.cacheDir.resolve("avatar_cache"))
+                    .maxSizeBytes(50L * 1024 * 1024)
+                    .build()
+            }
+            .build()
+    }
 
     private val api: TornApi = TornApiV2(
         keyProvider = { settings.apiKey() },
@@ -139,6 +180,10 @@ class ServiceContainer(context: Context) {
         clearNotifications = { notificationScheduler.clearState() },
         cancelTimers = { timerService.cancelAll() },
         stopChainWatch = { ChainWatchService.stop(appContext) },
+        clearAvatars = {
+            imageLoader.memoryCache?.clear()
+            imageLoader.diskCache?.clear()
+        },
     )
 
     // Public accessors ------------------------------------------------------

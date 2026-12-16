@@ -12,7 +12,7 @@ Torn is a browser game with a read-centric API, and the reference client (Torn P
 
 ## Decision
 
-v0 is approach **A**: a native Kotlin client that talks only to `api.torn.com` and renders every screen from the local Room cache. A single on-demand WebView is allowed from v1 onward, but it never enters the startup path or the core loop.
+v0 is approach **A**: a native Kotlin client that talks only to `api.torn.com` for data (and to `profileimages.torn.com` for player pictures — see [ADR-008](/torn-efficient/project/decisions/adr-008-torn-image-cdn/)) and renders every screen from the local Room cache. A single on-demand WebView is allowed from v1 onward, but it never enters the startup path or the core loop.
 
 ## Consequences
 

@@ -396,6 +396,7 @@ class TornApiV2(
             level = level,
             // v2 `profile` has no rank field; the closest is the job position.
             rank = jobInfo?.position,
+            avatarUrl = profile.image?.takeIf { it.isNotBlank() },
             status = profile.status?.description,
             energy = bars.energy?.current ?: 0,
             nerve = bars.nerve?.current ?: 0,
@@ -555,6 +556,6 @@ class TornApiV2(
         /** Every `user` selection the status screen renders, in one request. */
         internal const val STATUS_SELECTIONS =
             "basic,bars,travel,job,money,jobpoints,workstats,cooldowns," +
-                "education,battlestats,organizedcrimes,faction,hof"
+                "education,battlestats,organizedcrimes,faction,hof,profile"
     }
 }

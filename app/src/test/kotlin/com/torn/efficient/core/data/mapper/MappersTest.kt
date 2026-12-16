@@ -30,6 +30,7 @@ class MappersTest {
             name = "Zoe",
             level = 12,
             rank = "Private",
+            avatarUrl = "https://profileimages.torn.com/abc-7.png",
             status = "OK",
             energy = 5,
             nerve = 2,
@@ -105,6 +106,7 @@ class MappersTest {
         val entity = status.toEntity()
         assertEquals(7L, entity.playerId)
         assertEquals("Zoe", entity.name)
+        assertEquals("https://profileimages.torn.com/abc-7.png", entity.profileImageUrl)
         assertEquals("Courier", entity.jobName)
         assertEquals("Los Santos", entity.travelDestination)
         assertEquals(12, entity.jobPoints)
@@ -150,9 +152,11 @@ class MappersTest {
             job = null, travel = null, lastUpdated = 1,
         )
         val entity = status.toEntity()
+        assertNull(entity.profileImageUrl)
         assertNull(entity.jobName)
         assertNull(entity.travelDestination)
         val roundTrip = entity.toDomain()
+        assertNull(roundTrip.avatarUrl)
         assertNull(roundTrip.job)
         assertNull(roundTrip.travel)
         assertNull(roundTrip.cooldowns)
