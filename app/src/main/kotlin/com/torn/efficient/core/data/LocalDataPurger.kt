@@ -17,6 +17,7 @@ class LocalDataPurger(
     private val clearStatus: suspend () -> Unit,
     private val clearEvents: suspend () -> Unit,
     private val clearChain: suspend () -> Unit,
+    private val clearFfScouter: () -> Unit,
     private val cancelRefresh: () -> Unit,
     private val clearNotifications: () -> Unit,
     private val cancelTimers: () -> Unit,
@@ -37,5 +38,6 @@ class LocalDataPurger(
         clearStatus()
         clearEvents()
         clearChain()
+        clearFfScouter()
     }
 }

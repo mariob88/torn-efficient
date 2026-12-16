@@ -34,4 +34,16 @@
             <certificates src="system" />
         </trust-anchors>
     </domain-config>
+
+    <!--
+      FFScouter (opt-in battle-stat estimates): HTTPS only, same policy as the
+      Torn host. Declared explicitly so the "one host" intent of this file stays
+      accurate and the second egress destination is auditable in one place.
+    -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">ffscouter.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>

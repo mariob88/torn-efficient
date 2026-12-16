@@ -6,7 +6,9 @@ sidebar:
   order: 0
 ---
 
-All Torn traffic goes through one hardened Ktor client (OkHttp engine) and one `RateGovernor`. There is no Retrofit — requests are built by hand so the key, URL, and error handling stay centralized. The full endpoint list is on [Torn endpoints used](/torn-efficient/reference/endpoints/).
+All Torn traffic goes through one hardened Ktor client (OkHttp engine) and one `RateGovernor`. There is no Retrofit — requests are built by hand so the key, URL, and error handling stay centralized. The full endpoint list is on [Endpoints used](/torn-efficient/reference/endpoints/).
+
+The opt-in FFScouter client shares that same Ktor transport (User-Agent, timeouts, lenient JSON) but **not** the governor: FFScouter has its own limits and its own 4-hour cache, so it never competes with the Torn budget. See [ADR-008](/torn-efficient/project/decisions/adr-008-third-party-estimates/).
 
 ## The transport (`core/api/TornHttp.kt`)
 
@@ -60,6 +62,6 @@ There is **no automatic retry/backoff** in the governor — deliberately. A serv
 
 **Related**
 - [Architecture → Overview](/torn-efficient/architecture/overview/)
-- [Reference → Torn endpoints used](/torn-efficient/reference/endpoints/)
+- [Reference → Endpoints used](/torn-efficient/reference/endpoints/)
 - [Project → Decisions (ADR)](/torn-efficient/project/decisions/)
 - [ADR-007 · Read-only API premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/)

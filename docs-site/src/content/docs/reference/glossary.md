@@ -50,4 +50,4 @@ A quick reference for the game terms that appear throughout the docs and the UI.
 
 **Related**
 - [Reference → Game rules](/torn-efficient/reference/game-rules/)
-- [Reference → Torn endpoints used](/torn-efficient/reference/endpoints/)
+- [Reference → Endpoints used](/torn-efficient/reference/endpoints/)

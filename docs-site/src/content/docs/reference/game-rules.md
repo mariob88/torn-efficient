@@ -51,5 +51,5 @@ The API reports travel as start/arrival timestamps; the app derives the countdow
 
 **Related**
 - [Reference → UI & theme](/torn-efficient/reference/ui-theme/)
-- [Reference → Torn endpoints used](/torn-efficient/reference/endpoints/)
+- [Reference → Endpoints used](/torn-efficient/reference/endpoints/)
 - [Development → Testing](/torn-efficient/development/testing/)
