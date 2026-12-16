@@ -29,6 +29,11 @@ private val FfGreen = Color(0xFF66BB6A)
 private val FfOrange = Color(0xFFFFA000)
 private val FfRed = Color(0xFFEF5350)
 
+// Near-black ink for the badge label. White text on the vivid mid-tone band
+// colors above is low-contrast (~2.6:1 on blue); dark ink keeps every band
+// at 6:1+ against the label.
+private val FfInk = Color(0xFF14161A)
+
 // Two entries per band: Brush.linearGradient requires at least two colors,
 // so the solid bands repeat their single color.
 private fun FfBand.gradient(): List<Color> = when (this) {
@@ -69,7 +74,7 @@ fun FfBadge(estimate: PlayerEstimate?, modifier: Modifier = Modifier) {
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = Color.White,
+            color = FfInk,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
         )
