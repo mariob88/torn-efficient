@@ -8,8 +8,8 @@ import com.torn.efficient.core.model.ForumThread
 import com.torn.efficient.core.model.ForumThreadExtended
 
 /**
- * Forum API surface — all forum reads go through the [RateGovernor]
- * inside the implementation (priority + coalescing + rate limit).
+ * Forum API surface — all forum reads are routed through the shared
+ * [RateGovernor] by [ForumApiV2] (priority class + coalescing key per call).
  *
  * **Read-only.** No posting, replying, liking, subscribing, editing or moderation.
  */

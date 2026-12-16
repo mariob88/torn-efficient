@@ -2,6 +2,7 @@ package com.torn.efficient.core.data.repo
 
 import com.torn.efficient.core.api.ForumApi
 import com.torn.efficient.core.api.ForumApiV2
+import com.torn.efficient.core.api.RateGovernor
 import com.torn.efficient.core.api.TornRequester
 import com.torn.efficient.core.model.ForumCategory
 import com.torn.efficient.core.model.ForumFeedEntry
@@ -13,18 +14,16 @@ import com.torn.efficient.core.model.ForumThreadExtended
 /**
  * Forum repository — the single access point for all forum data.
  *
- * Combines API calls through [ForumApi] with local caching (Room, Phase 2+).
- * For now, it delegates directly to the API; the caching layer is added when
- * the database schema is ready.
+ * Delegates directly to [ForumApi]; nothing is cached locally (lists are
+ * rebuilt from the API each time a screen opens). All requests are paced by
+ * the shared [com.torn.efficient.core.api.RateGovernor] through
+ * [com.torn.efficient.core.api.TornRequester].
  */
 class ForumRepository(
     private val forumApi: ForumApi,
 ) {
 
-    /**
-     * List all forum categories.
-     * Static list — cached in-memory after first call.
-     */
+    /** List all forum categories (static list, re-fetched per screen open). */
     suspend fun getCategories(): List<ForumCategory> = forumApi.getCategories()
 
     /**
@@ -117,11 +116,16 @@ class ForumRepository(
          * Factory for creating a ForumRepository with the correct dependencies.
          * Called from [com.torn.efficient.core.di.ServiceContainer].
          */
+        /**
+         * @param governor shared rate governor; production passes the container's
+         *   instance, tests may omit it (null = ungoverned mock transport).
+         */
         fun create(
             keyProvider: suspend () -> String?,
             defaultClient: () -> io.ktor.client.HttpClient,
+            governor: RateGovernor? = null,
         ): ForumRepository {
-            val requester = TornRequester(keyProvider, defaultClient())
+            val requester = TornRequester(keyProvider, defaultClient(), governor)
             val forumApi = ForumApiV2(requester)
             return ForumRepository(forumApi)
         }
