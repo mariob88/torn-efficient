@@ -71,6 +71,25 @@ class FormattingTest {
     }
 
     @Test
+    fun `abbreviateStats compacts battle-stat counts`() {
+        assertEquals("0", Formatting.abbreviateStats(0))
+        assertEquals("999", Formatting.abbreviateStats(999))
+        assertEquals("1k", Formatting.abbreviateStats(1_000))
+        assertEquals("12.3k", Formatting.abbreviateStats(12_345))
+        assertEquals("237k", Formatting.abbreviateStats(237_000))
+        assertEquals("1.4M", Formatting.abbreviateStats(1_400_000))
+        assertEquals("568M", Formatting.abbreviateStats(568_000_000))
+        assertEquals("2.3B", Formatting.abbreviateStats(2_300_000_000))
+        assertEquals("1T", Formatting.abbreviateStats(1_000_000_000_000L))
+    }
+
+    @Test
+    fun `abbreviateStats promotes values that would round to 1000`() {
+        assertEquals("1M", Formatting.abbreviateStats(999_600))
+        assertEquals("999k", Formatting.abbreviateStats(999_400))
+    }
+
+    @Test
     fun `dateTime names the day relative to now`() {
         val now = local(2026, Calendar.DECEMBER, 2, 12, 0) * 1000L
         assertEquals("Today 03:44", Formatting.dateTime(local(2026, Calendar.DECEMBER, 2, 3, 44), now))

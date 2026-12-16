@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -80,11 +81,11 @@ import com.torn.efficient.ui.Formatting
 import com.torn.efficient.ui.browser.GameLinkHandler
 import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.components.EmptyState
+import com.torn.efficient.ui.components.FfBadge
 import com.torn.efficient.ui.components.SectionCard
 import com.torn.efficient.ui.rememberClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import java.util.Locale
 import kotlin.math.roundToInt
 import kotlin.math.sign
 
@@ -117,12 +118,23 @@ fun ChainScreen(
     var enemyFaction by remember { mutableStateOf<Pair<Long, String?>?>(null) }
     var linkTarget by remember { mutableStateOf<ChainPlayer?>(null) }
     var unavailableExpanded by remember { mutableStateOf(false) }
+    // Stats-sort mode for the READY list (ADR-009): orders rows by the
+    // third-party battle-stat estimate instead of the manual drag order.
+    var readyStatsSort by rememberSaveable { mutableStateOf(false) }
 
     // Grouped lists recomputed from the observed entities on each emission.
     val ready = vm.readyTargets()
     val unavailable = vm.unavailableTargets()
     val unlinked = vm.unlinkedTargets()
     val currentReady by rememberUpdatedState(ready)
+    // Stats mode re-orders the display only; the manual order stays intact.
+    val readyDisplay = if (readyStatsSort) {
+        ready.sortedByDescending { state.ffEstimates[it.playerId?.toLong()]?.bsEstimate ?: Long.MIN_VALUE }
+    } else {
+        ready
+    }
+    // The sort chip only makes sense while estimates carry a stat number.
+    val readyHasStats = ready.any { state.ffEstimates[it.playerId?.toLong()]?.bsEstimate != null }
 
     // 1 Hz local clock for the `until` countdowns (no API traffic).
     val nowMs = rememberClock(state.targets.isNotEmpty())
@@ -215,9 +227,15 @@ fun ChainScreen(
                                 title = "Ready (${ready.size})",
                                 trailingLabel = "${ready.size + unavailable.size}/${ChainRepository.MAX_TARGETS}",
                                 onDeleteAll = { confirmDeleteAll = true },
+                                sortToggle = if (readyHasStats) {{
+                                    SortToggleChip(
+                                        selected = readyStatsSort,
+                                        onClick = { readyStatsSort = !readyStatsSort },
+                                    )
+                                }} else null,
                             )
                         }
-                        items(ready, key = { it.targetId }) { player ->
+                        items(readyDisplay, key = { it.targetId }) { player ->
                             val isDragging = dragTargetId == player.targetId
                             val rowModifier = if (isDragging) {
                                 Modifier
@@ -233,6 +251,7 @@ fun ChainScreen(
                                 ffEstimate = player.playerId?.let { state.ffEstimates[it.toLong()] },
                                 modifier = rowModifier,
                                 isDragging = isDragging,
+                                showDragHandle = !readyStatsSort,
                                 onRowClick = {
                                     val pid = player.playerId
                                     if (pid != null) links.open(GameTarget.Attack(pid)) else linkTarget = player
@@ -402,6 +421,7 @@ private fun SectionHeader(
     title: String,
     onDeleteAll: (() -> Unit)? = null,
     trailingLabel: String? = null,
+    sortToggle: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
@@ -422,6 +442,9 @@ private fun SectionHeader(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(end = 8.dp),
             )
+        }
+        if (sortToggle != null) {
+            Box(modifier = Modifier.padding(end = 8.dp)) { sortToggle() }
         }
         if (onDeleteAll != null) {
             TextButton(onClick = onDeleteAll) {
@@ -445,6 +468,7 @@ private fun ChainPlayerRow(
     ffEstimate: PlayerEstimate? = null,
     modifier: Modifier = Modifier,
     isDragging: Boolean,
+    showDragHandle: Boolean = true,
     onRowClick: () -> Unit,
     onProfile: () -> Unit,
     onDelete: () -> Unit,
@@ -465,7 +489,7 @@ private fun ChainPlayerRow(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (group == ChainGroup.READY) {
+            if (group == ChainGroup.READY && showDragHandle) {
                 Box(
                     modifier = Modifier
                         .size(36.dp)
@@ -509,19 +533,26 @@ private fun ChainPlayerRow(
                         )
                     }
                 }
-                val sub = chainPlayerSubLine(player, ffEstimate, nowMs)
-                if (sub.isNotEmpty()) {
-                    Text(
-                        text = sub,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (group == ChainGroup.UNAVAILABLE) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                val sub = chainPlayerSubLine(player, nowMs)
+                if (sub.isNotEmpty() || ffEstimate?.fairFight != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (sub.isNotEmpty()) {
+                            Text(
+                                text = sub,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (group == ChainGroup.UNAVAILABLE) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        ffEstimate?.let { estimate ->
+                            FfBadge(estimate, modifier = Modifier.padding(start = 6.dp))
+                        }
+                    }
                 }
                 val lastAction = listOfNotNull(
                     player.lastActionStatus,
@@ -566,16 +597,15 @@ private fun ChainPlayerRow(
 }
 
 /**
- * The row's secondary line: cached status, faction and free-in countdown,
- * plus an optional third-party FairFight estimate ("FF 1.42", ADR-009).
- * Internal for unit tests.
+ * The row's secondary line: cached status, faction and free-in countdown.
+ * The third-party FairFight estimate renders as the [FfBadge] box next to it
+ * (ADR-009), not as text here. Internal for unit tests.
  */
-internal fun chainPlayerSubLine(player: ChainPlayer, ffEstimate: PlayerEstimate?, nowMs: Long): String =
+internal fun chainPlayerSubLine(player: ChainPlayer, nowMs: Long): String =
     buildList {
         player.state?.let { add(it) }
         player.factionId?.let { add("Faction #$it") }
         Formatting.countdownFrom(player.until, nowMs)?.let { add("free in $it") }
-        ffEstimate?.fairFight?.let { add(String.format(Locale.US, "FF %.2f", it)) }
     }.joinToString(" · ")
 
 @Composable
@@ -804,4 +834,14 @@ private fun IntervalChips(selectedMs: Long, onSelect: (Long) -> Unit) {
             )
         }
     }
+}
+
+/** Toggles the READY list between manual drag order and stats-desc order. */
+@Composable
+private fun SortToggleChip(selected: Boolean, onClick: () -> Unit) {
+    FilterChip(
+        selected = selected,
+        onClick = onClick,
+        label = { Text("By stats") },
+    )
 }
