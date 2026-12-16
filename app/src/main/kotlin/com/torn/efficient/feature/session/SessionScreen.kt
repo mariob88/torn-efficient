@@ -29,11 +29,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -56,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.UserStatus
+import com.torn.efficient.ui.browser.FfScouterLinks
 import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.browser.LocalGameLinks
 import com.torn.efficient.ui.browser.ProjectLinks
@@ -124,6 +127,14 @@ fun SessionScreen(
                             state = state,
                             onValidate = vm::validate,
                             onRemove = { confirmRemove = true },
+                        )
+
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                        FfScouterSection(
+                            state = state,
+                            onToggle = vm::setFfScouterEnabled,
+                            onSaveKey = vm::saveFfScouterKey,
+                            onCheckKey = vm::checkFfScouterKey,
                         )
                     }
 
@@ -384,6 +395,101 @@ private fun KeyContent(
             modifier = Modifier.align(Alignment.CenterHorizontally),
         ) {
             Text("Remove key & local data")
+        }
+    }
+}
+
+/**
+ * Opt-in third-party battle-stat estimates (ADR-009): toggle, the *second*
+ * (FFScouter) key box and the check-key status line. Shown only with the main
+ * Torn key connected; the FFScouter key is an independent encrypted entry.
+ */
+@Composable
+private fun FfScouterSection(
+    state: SessionUiState,
+    onToggle: (Boolean) -> Unit,
+    onSaveKey: (String) -> Unit,
+    onCheckKey: () -> Unit,
+) {
+    val context = LocalContext.current
+    var ffInput by remember { mutableStateOf("") }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    "Battle-stat estimates",
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    "Third-party data from ffscouter.com — off by default",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Switch(checked = state.ffScouterEnabled, onCheckedChange = onToggle)
+        }
+
+        if (state.ffScouterEnabled) {
+            Text(
+                "When on, estimated battle stats are fetched from ffscouter.com for " +
+                    "faction-war members and shown next to their names. This is " +
+                    "third-party data, not Torn data, and it needs its own FFScouter key.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            if (!state.ffScouterHasKey) {
+                OutlinedTextField(
+                    value = ffInput,
+                    onValueChange = { ffInput = it },
+                    label = { Text("FFScouter key") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        autoCorrectEnabled = false,
+                    ),
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                PrimaryButton(
+                    text = "Save FFScouter key",
+                    loading = false,
+                    enabled = ffInput.isNotBlank(),
+                    onClick = { onSaveKey(ffInput); ffInput = "" },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                Text(
+                    text = ffScouterStatusLine(
+                        hasKey = state.ffScouterHasKey,
+                        status = state.ffScouterStatus,
+                        error = state.ffScouterError,
+                        checkedAtMs = state.ffScouterCheckedAt,
+                        nowMs = System.currentTimeMillis(),
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+                TextButton(
+                    onClick = onCheckKey,
+                    enabled = !state.ffScouterChecking,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) {
+                    Text(if (state.ffScouterChecking) "Checking…" else "Check key")
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = { openExternalUrl(context, FfScouterLinks.REGISTER) }) {
+                    Text("Register at ffscouter.com")
+                }
+                TextButton(onClick = { openExternalUrl(context, FfScouterLinks.PRIVACY) }) {
+                    Text("Data policy")
+                }
+            }
         }
     }
 }

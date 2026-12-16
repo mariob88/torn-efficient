@@ -17,6 +17,16 @@ object ProjectLinks {
 }
 
 /**
+ * FFScouter pages linked from the Account tab's opt-in section (ADR-009).
+ * Sign-up is the homepage's "get started" form; privacy is the data policy
+ * the opt-in disclosure points at.
+ */
+object FfScouterLinks {
+    const val REGISTER = "https://ffscouter.com/#get-started"
+    const val PRIVACY = "https://ffscouter.com/privacy"
+}
+
+/**
  * Hands a non-Torn URL to the system browser.
  *
  * A device without a browser (Waydroid) throws [ActivityNotFoundException]; it
