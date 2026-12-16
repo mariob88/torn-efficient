@@ -56,6 +56,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -66,8 +67,10 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.core.model.EstimateSource
 import com.torn.efficient.core.model.FactionInfo
 import com.torn.efficient.core.model.MemberStatusKind
+import com.torn.efficient.core.model.PlayerEstimate
 import com.torn.efficient.core.model.PlayerScout
 import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.core.model.WarChain
@@ -79,6 +82,7 @@ import com.torn.efficient.core.model.scoreFraction
 import com.torn.efficient.core.model.statusKind
 import com.torn.efficient.core.model.warSorted
 import com.torn.efficient.ui.Formatting
+import com.torn.efficient.ui.browser.openExternalUrl
 import com.torn.efficient.ui.rememberAnimationsEnabled
 import com.torn.efficient.ui.theme.EnemyFactionColor
 import com.torn.efficient.ui.theme.FactionColor
@@ -194,6 +198,7 @@ fun FactionWarWindow(
                             nowMs = nowMs,
                             onMemberClick = vm::scout,
                             onRetry = vm::refresh,
+                            ffEstimates = state.ffEstimates,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
@@ -203,6 +208,7 @@ fun FactionWarWindow(
                             detail = detail,
                             nowMs = nowMs,
                             onMemberClick = vm::scout,
+                            ffEstimates = state.ffEstimates,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .weight(1f),
@@ -226,6 +232,7 @@ fun FactionWarWindow(
             loading = state.scoutLoading,
             error = state.scoutError,
             factionLabel = factionTag(faction),
+            ffEstimate = state.ffEstimates[member.id],
             nowMs = nowMs,
             onRetry = vm::retryScout,
             onClose = vm::dismissScout,
@@ -597,6 +604,7 @@ private fun WarMemberColumns(
     nowMs: Long,
     onMemberClick: (WarMember) -> Unit,
     onRetry: () -> Unit,
+    ffEstimates: Map<Long, PlayerEstimate> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
     val ourTag = detail.ourSide.tag ?: "Us"
@@ -609,6 +617,7 @@ private fun WarMemberColumns(
             showLevel = false,
             accent = FactionColor,
             nowMs = nowMs,
+            ffEstimates = ffEstimates,
             onMemberClick = onMemberClick,
             modifier = Modifier
                 .weight(1f)
@@ -625,6 +634,7 @@ private fun WarMemberColumns(
                 showLevel = false,
                 accent = EnemyFactionColor,
                 nowMs = nowMs,
+                ffEstimates = ffEstimates,
                 onMemberClick = onMemberClick,
                 modifier = Modifier
                     .weight(1f)
@@ -639,6 +649,7 @@ private fun SingleMemberColumn(
     detail: WarDetail,
     nowMs: Long,
     onMemberClick: (WarMember) -> Unit,
+    ffEstimates: Map<Long, PlayerEstimate> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
     val tag = detail.ourSide.tag ?: "Faction"
@@ -649,6 +660,7 @@ private fun SingleMemberColumn(
         showLevel = true,
         accent = FactionColor,
         nowMs = nowMs,
+        ffEstimates = ffEstimates,
         onMemberClick = onMemberClick,
         modifier = modifier.fillMaxHeight(),
     )
@@ -662,6 +674,7 @@ private fun MemberColumn(
     accent: Color,
     nowMs: Long,
     onMemberClick: (WarMember) -> Unit,
+    ffEstimates: Map<Long, PlayerEstimate> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
     val sorted = remember(members) { members.warSorted() }
@@ -692,6 +705,7 @@ private fun MemberColumn(
                     MemberRow(
                         member = member,
                         showLevel = showLevel,
+                        ffEstimate = ffEstimates[member.id],
                         nowMs = nowMs,
                         onClick = onMemberClick,
                     )
@@ -717,6 +731,7 @@ private fun EnemyUnavailable(onRetry: () -> Unit, modifier: Modifier = Modifier)
 private fun MemberRow(
     member: WarMember,
     showLevel: Boolean,
+    ffEstimate: PlayerEstimate?,
     nowMs: Long,
     onClick: (WarMember) -> Unit,
 ) {
@@ -750,7 +765,7 @@ private fun MemberRow(
                 }
             }
             Text(
-                memberSecondLine(member, showLevel, nowMs),
+                memberSecondLine(member, showLevel, ffEstimate, nowMs),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
@@ -815,18 +830,31 @@ private fun statusDot(member: WarMember, nowMs: Long): Pair<Color, String> =
         MemberStatusKind.OTHER -> SystemColor to (member.statusState ?: "Unknown")
     }
 
-private fun memberSecondLine(member: WarMember, showLevel: Boolean, nowMs: Long): String {
+/**
+ * Second line of a member row: status/level/position/last action, plus an
+ * optional third-party FairFight estimate ("· FF 1.42") when the opt-in
+ * feature returned one for this player (ADR-009). Internal for unit tests.
+ */
+internal fun memberSecondLine(
+    member: WarMember,
+    showLevel: Boolean,
+    ffEstimate: PlayerEstimate?,
+    nowMs: Long,
+): String {
     val status = statusShort(member, nowMs)
     val last = lastAction(member, nowMs)
+    val ff = ffEstimate?.fairFight
+        ?.let { String.format(Locale.US, " · FF %.2f", it) }
+        .orEmpty()
     return if (showLevel) {
         val level = member.level?.let { "Lvl $it" } ?: "Lvl —"
         if (member.statusKind() == MemberStatusKind.HOSPITAL) {
-            "$level · $status"
+            "$level · $status$ff"
         } else {
-            "$level · ${member.position ?: "Member"} · $last"
+            "$level · ${member.position ?: "Member"} · $last$ff"
         }
     } else {
-        "$status · $last"
+        "$status · $last$ff"
     }
 }
 
@@ -856,10 +884,12 @@ private fun PlayerScoutDialog(
     loading: Boolean,
     error: String?,
     factionLabel: String,
+    ffEstimate: PlayerEstimate?,
     nowMs: Long,
     onRetry: () -> Unit,
     onClose: () -> Unit,
 ) {
+    val context = LocalContext.current
     Dialog(onDismissRequest = onClose) {
         Surface(
             modifier = Modifier
@@ -937,6 +967,42 @@ private fun PlayerScoutDialog(
                         "—"
                     },
                 )
+
+                // Third-party battle-stat estimates (ADR-009). Only present after
+                // the opt-in; blank entries are hidden rather than shown as dashes.
+                ffEstimate?.takeIf { !it.isBlank }?.let { ff ->
+                    Spacer(Modifier.height(10.dp))
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "FFScouter estimates · ffscouter.com",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
+                            .clickable { openExternalUrl(context, "https://ffscouter.com") }
+                            .padding(vertical = 2.dp),
+                    )
+                    ScoutRow(
+                        "Battle stat",
+                        ff.bsEstimateHuman
+                            ?: ff.bsEstimate?.let { Formatting.number(it) }
+                            ?: "—",
+                    )
+                    ScoutRow(
+                        "FairFight",
+                        ff.fairFight?.let { String.format(Locale.US, "%.2f", it) } ?: "—",
+                    )
+                    if (ff.source != EstimateSource.UNKNOWN) {
+                        ScoutRow("Source", ff.source.label)
+                    }
+                    ff.updatedAt?.let {
+                        ScoutRow("Updated", Formatting.relative(it, nowMs))
+                    }
+                    ff.distributionHuman?.let { ScoutRow("Distribution", it) }
+                }
 
                 if (loading) {
                     Spacer(Modifier.height(12.dp))

@@ -8,6 +8,7 @@ import com.torn.efficient.core.api.ErrorMessages
 import com.torn.efficient.core.api.InvalidKeyException
 import com.torn.efficient.core.api.NetworkException
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.core.model.PlayerEstimate
 import com.torn.efficient.core.model.PlayerScout
 import com.torn.efficient.core.model.WarDetail
 import com.torn.efficient.core.model.WarInfo
@@ -30,6 +31,12 @@ data class FactionWarUiState(
     val scout: PlayerScout? = null,
     val scoutLoading: Boolean = false,
     val scoutError: String? = null,
+    /**
+     * Best-effort third-party battle-stat estimates (ADR-009), keyed by player
+     * id. Empty unless the user opted in; a missing entry means the UI renders
+     * nothing extra. Never a source of truth for any Torn fact.
+     */
+    val ffEstimates: Map<Long, PlayerEstimate> = emptyMap(),
 ) {
     val war: WarInfo? get() = detail?.war
 }
@@ -46,6 +53,7 @@ class FactionWarViewModel(
 ) : ViewModel() {
 
     private val repo = container.factionWarRepository()
+    private val ffScouter = container.ffScouterRepository()
 
     private val _state = MutableStateFlow(FactionWarUiState())
     val state: StateFlow<FactionWarUiState> = _state.asStateFlow()
@@ -54,12 +62,17 @@ class FactionWarViewModel(
     private var lastWar: WarInfo? = null
     private var pollJob: Job? = null
     private var scoutJob: Job? = null
+    private var ffJob: Job? = null
+
+    /** Member-id set the FFScouter estimates were last fetched for (ADR-009). */
+    private var ffIdsFetched: Set<Long>? = null
 
     init {
         viewModelScope.launch {
             repo.detail.collect { detail ->
                 lastWar = detail?.war
                 _state.update { it.copy(detail = detail) }
+                refreshFfEstimates(detail)
             }
         }
     }
@@ -69,6 +82,7 @@ class FactionWarViewModel(
         if (factionId != ourFactionId) {
             factionId = ourFactionId
             lastWar = war
+            ffIdsFetched = null
             _state.value = FactionWarUiState()
         } else if (war != null) {
             lastWar = war
@@ -172,10 +186,39 @@ class FactionWarViewModel(
         }
     }
 
+    /**
+     * Best-effort third-party estimate fetch (ADR-009). Never blocks or fails
+     * the war data: failures are swallowed and the last good numbers stay on
+     * screen. The id-set guard means polling does not refetch; a roster change
+     * does. When the feature is off the repository short-circuits to an empty
+     * map, so nothing touches the network.
+     */
+    private fun refreshFfEstimates(detail: WarDetail?) {
+        val ids = detail?.let { d ->
+            buildSet {
+                d.ourMembers.forEach { add(it.id) }
+                d.enemyMembers.forEach { add(it.id) }
+            }
+        } ?: emptySet()
+        if (ids == ffIdsFetched) return
+        ffIdsFetched = ids
+        if (ids.isEmpty()) {
+            _state.update { it.copy(ffEstimates = emptyMap()) }
+            return
+        }
+        ffJob?.cancel()
+        ffJob = viewModelScope.launch {
+            val fetched = runCatching { ffScouter.estimates(ids) }.getOrNull()
+            if (fetched != null) _state.update { it.copy(ffEstimates = fetched) }
+        }
+    }
+
     /** Window closed: stop the poll immediately. Nothing runs in the background. */
     fun close() {
         pollJob?.cancel()
         pollJob = null
+        ffJob?.cancel()
+        ffJob = null
         dismissScout()
     }
 
