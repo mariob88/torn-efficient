@@ -118,14 +118,15 @@ class ServiceContainer(context: Context) {
     /**
      * FFScouter estimates: opt-in third-party data, batched and cached in memory
      * for [FfScouterRepository.DEFAULT_TTL_MS]. Nothing is persisted; the
-     * repository returns empty until [SettingsRepository.ffScouterEnabled].
+     * repository returns empty until the feature is enabled *and* an FFScouter
+     * key is stored (two-key model, ADR-009 — never the Torn key).
      */
     private val ffScouterRepository = FfScouterRepository(
         api = FfScouterApiV1(
-            keyProvider = { settings.apiKey() },
+            keyProvider = { settings.ffScouterKey },
             client = httpClient,
         ),
-        enabled = { settings.ffScouterEnabled },
+        enabled = { settings.ffScouterEnabled && !settings.ffScouterKey.isNullOrBlank() },
     )
 
     private val notificationScheduler = NotificationScheduler(appContext)

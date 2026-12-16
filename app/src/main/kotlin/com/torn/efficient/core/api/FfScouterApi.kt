@@ -6,9 +6,10 @@ import com.torn.efficient.core.model.PlayerEstimate
 /**
  * The FFScouter API surface used by the app.
  *
- * FFScouter is a **third-party** community tool, not affiliated with Torn. The
- * user's own registered Torn key authenticates every call, so the app never
- * holds a shared key (see [FFScouter guidance](https://ffscouter.com/api-docs/guidance)).
+ * FFScouter is a **third-party** community tool, not affiliated with Torn. A
+ * dedicated FFScouter key — separate from the Torn API key, registered at
+ * ffscouter.com — authenticates every call, so the app never holds a shared
+ * key (see [FFScouter guidance](https://ffscouter.com/api-docs/guidance)).
  * Only these two read-only endpoints are modelled:
  *
  * | Path | Purpose | Spec | Limit |

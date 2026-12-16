@@ -86,14 +86,26 @@ class SettingsRepository(
 
     /**
      * Opt-in for the FFScouter estimates (third-party data). **False by
-     * default**: enabling it sends the stored Torn key to ffscouter.com, so the
-     * user must ask for it. Read on every FFScouter call
+     * default**: enabling it also requires an FFScouter key ([ffScouterKey]),
+     * so the user must ask for it. Read on every FFScouter call
      * ([com.torn.efficient.core.data.repo.FfScouterRepository]) so flipping it
      * takes effect immediately.
      */
     var ffScouterEnabled: Boolean
         get() = plain.getBoolean(FFSCOUTER_ENABLED, false)
         set(value) = plain.edit().putBoolean(FFSCOUTER_ENABLED, value).apply()
+
+    /**
+     * The FFScouter key — a credential *separate* from the Torn API key
+     * (two-key model, ADR-009): registered at ffscouter.com, stored as its
+     * own encrypted entry. Null/blank until the user pastes one in the
+     * account tab; the estimates stay off without it.
+     */
+    var ffScouterKey: String?
+        get() = secure.ffScouterKey
+        set(value) {
+            secure.ffScouterKey = value
+        }
 
     /**
      * Validate the stored key against the API, cache the result.

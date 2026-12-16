@@ -33,7 +33,7 @@ sidebar:
 > - **"Torn"** and related marks are trademarks of their respective owners.
 > - This app uses the **official Torn API** under its [Terms of Service](https://api.torn.com/tos/).
 > - Your **API key never leaves your device**. It is stored in `EncryptedSharedPreferences` backed by the Android Keystore.
-> - No analytics, no crash reporting, no backend, no third-party data collection. The one opt-in third-party call (FFScouter battle-stat estimates) sends the user's own key and can be switched off; see [ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/).
+> - No analytics, no crash reporting, no backend, no third-party data collection. The one opt-in third-party call (FFScouter battle-stat estimates) uses a separate FFScouter key you register yourself, and can be switched off; see [ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/).
 
 ## API compliance
 

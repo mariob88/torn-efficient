@@ -51,7 +51,7 @@ The forum is read-only and fully paged: nothing is stored locally, so lists are 
 
 FFScouter is an **optional third-party** source of battle-stat estimates — the war window and the chain list show its numbers next to the players Torn's API cannot score. It is **off by default** and gated by the `ffscouter_enabled` preference; while the gate is off the client makes no request at all ([ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/)).
 
-Its calls deliberately **bypass the Torn rate governor**: FFScouter has separate limits and asks for aggressive caching, and folding them into the 15/min Torn budget would only add latency. The key is the user's own Torn key, registered at ffscouter.com — the app never ships or shares one.
+Its calls deliberately **bypass the Torn rate governor**: FFScouter has separate limits and asks for aggressive caching, and folding them into the 15/min Torn budget would only add latency. The key is a **separate FFScouter key** the user registers at ffscouter.com (two-key model — the Torn key is never sent to a third party); the app never ships or shares one.
 
 | Path | Purpose | Limit | Data lands in |
 |------|---------|-------|---------------|
