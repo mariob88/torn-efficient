@@ -110,11 +110,15 @@ fun SessionScreen(
                     modifier = Modifier.padding(24.dp),
                     verticalArrangement = Arrangement.spacedBy(20.dp),
                 ) {
-                    if (state.hasKey) {
-                        player?.let { PlayerHeader(player = it) }
+                    // Issue #96: render exactly one identity row — the player
+                    // header once the status has loaded, the generic header
+                    // while connecting or loading.
+                    val currentPlayer = player
+                    if (state.hasKey && currentPlayer != null) {
+                        PlayerHeader(player = currentPlayer)
+                    } else {
+                        Header(hasKey = state.hasKey)
                     }
-
-                    Header(hasKey = state.hasKey)
 
                     if (!state.hasKey) {
                         ConnectContent(
