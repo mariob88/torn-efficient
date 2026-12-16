@@ -77,12 +77,15 @@ import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.ChainGroup
 import com.torn.efficient.core.model.ChainPlayer
 import com.torn.efficient.core.model.PlayerEstimate
+import com.torn.efficient.core.model.StatsSortMode
+import com.torn.efficient.core.model.next
 import com.torn.efficient.ui.Formatting
 import com.torn.efficient.ui.browser.GameLinkHandler
 import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.components.EmptyState
 import com.torn.efficient.ui.components.FfBadge
 import com.torn.efficient.ui.components.SectionCard
+import com.torn.efficient.ui.components.StatsSortChip
 import com.torn.efficient.ui.rememberClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -120,7 +123,7 @@ fun ChainScreen(
     var unavailableExpanded by remember { mutableStateOf(false) }
     // Stats-sort mode for the READY list (ADR-009): orders rows by the
     // third-party battle-stat estimate instead of the manual drag order.
-    var readyStatsSort by rememberSaveable { mutableStateOf(false) }
+    var readyStatsMode by rememberSaveable { mutableStateOf(StatsSortMode.OFF) }
 
     // Grouped lists recomputed from the observed entities on each emission.
     val ready = vm.readyTargets()
@@ -128,10 +131,14 @@ fun ChainScreen(
     val unlinked = vm.unlinkedTargets()
     val currentReady by rememberUpdatedState(ready)
     // Stats mode re-orders the display only; the manual order stays intact.
-    val readyDisplay = if (readyStatsSort) {
-        ready.sortedByDescending { state.ffEstimates[it.playerId?.toLong()]?.bsEstimate ?: Long.MIN_VALUE }
-    } else {
-        ready
+    val readyDisplay = when (readyStatsMode) {
+        StatsSortMode.DESC -> ready.sortedByDescending {
+            state.ffEstimates[it.playerId?.toLong()]?.bsEstimate ?: Long.MIN_VALUE
+        }
+        StatsSortMode.ASC -> ready.sortedBy {
+            state.ffEstimates[it.playerId?.toLong()]?.bsEstimate ?: Long.MAX_VALUE
+        }
+        StatsSortMode.OFF -> ready
     }
     // The sort chip only makes sense while estimates carry a stat number.
     val readyHasStats = ready.any { state.ffEstimates[it.playerId?.toLong()]?.bsEstimate != null }
@@ -228,9 +235,9 @@ fun ChainScreen(
                                 trailingLabel = "${ready.size + unavailable.size}/${ChainRepository.MAX_TARGETS}",
                                 onDeleteAll = { confirmDeleteAll = true },
                                 sortToggle = if (readyHasStats) {{
-                                    SortToggleChip(
-                                        selected = readyStatsSort,
-                                        onClick = { readyStatsSort = !readyStatsSort },
+                                    StatsSortChip(
+                                        mode = readyStatsMode,
+                                        onCycle = { readyStatsMode = readyStatsMode.next() },
                                     )
                                 }} else null,
                             )
@@ -251,7 +258,7 @@ fun ChainScreen(
                                 ffEstimate = player.playerId?.let { state.ffEstimates[it.toLong()] },
                                 modifier = rowModifier,
                                 isDragging = isDragging,
-                                showDragHandle = !readyStatsSort,
+                                showDragHandle = readyStatsMode == StatsSortMode.OFF,
                                 onRowClick = {
                                     val pid = player.playerId
                                     if (pid != null) links.open(GameTarget.Attack(pid)) else linkTarget = player
@@ -836,12 +843,3 @@ private fun IntervalChips(selectedMs: Long, onSelect: (Long) -> Unit) {
     }
 }
 
-/** Toggles the READY list between manual drag order and stats-desc order. */
-@Composable
-private fun SortToggleChip(selected: Boolean, onClick: () -> Unit) {
-    FilterChip(
-        selected = selected,
-        onClick = onClick,
-        label = { Text("By stats") },
-    )
-}

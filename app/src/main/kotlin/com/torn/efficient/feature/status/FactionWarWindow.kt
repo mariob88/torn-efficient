@@ -35,7 +35,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -76,6 +75,8 @@ import com.torn.efficient.core.model.FactionInfo
 import com.torn.efficient.core.model.MemberStatusKind
 import com.torn.efficient.core.model.PlayerEstimate
 import com.torn.efficient.core.model.PlayerScout
+import com.torn.efficient.core.model.StatsSortMode
+import com.torn.efficient.core.model.next
 import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.core.model.WarChain
 import com.torn.efficient.core.model.WarDetail
@@ -88,6 +89,7 @@ import com.torn.efficient.core.model.warSorted
 import com.torn.efficient.ui.Formatting
 import com.torn.efficient.ui.browser.openExternalUrl
 import com.torn.efficient.ui.components.FfBadge
+import com.torn.efficient.ui.components.StatsSortChip
 import com.torn.efficient.ui.rememberAnimationsEnabled
 import com.torn.efficient.ui.theme.EnemyFactionColor
 import com.torn.efficient.ui.theme.FactionColor
@@ -683,8 +685,8 @@ private fun MemberColumn(
     modifier: Modifier = Modifier,
 ) {
     // Stats-sort mode (ADR-009): order by the third-party battle-stat
-    // estimate (desc) instead of the status ranking. Per-column state.
-    var statsSort by rememberSaveable { mutableStateOf(false) }
+    // estimate instead of the status ranking. Per-column state.
+    var statsSort by rememberSaveable { mutableStateOf(StatsSortMode.OFF) }
     val sorted = remember(members, statsSort, ffEstimates) {
         members.warSorted(
             statsSort = statsSort,
@@ -703,11 +705,7 @@ private fun MemberColumn(
                 modifier = Modifier.weight(1f),
             )
             if (members.any { ffEstimates[it.id]?.bsEstimate != null }) {
-                FilterChip(
-                    selected = statsSort,
-                    onClick = { statsSort = !statsSort },
-                    label = { Text("By stats", style = MaterialTheme.typography.labelSmall) },
-                )
+                StatsSortChip(mode = statsSort, onCycle = { statsSort = statsSort.next() })
             }
         }
         Spacer(Modifier.height(4.dp))

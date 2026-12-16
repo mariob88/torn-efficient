@@ -37,24 +37,33 @@ private fun MemberStatusKind.sortRank(): Int = when (this) {
 }
 
 /**
+ * The "By stats" chip cycle (ADR-009): OFF → DESC → ASC → OFF. Unknown
+ * estimates always sort last, whichever direction is active.
+ */
+enum class StatsSortMode { OFF, DESC, ASC }
+
+/** Next state of the [StatsSortMode] cycle. */
+fun StatsSortMode.next(): StatsSortMode = when (this) {
+    StatsSortMode.OFF -> StatsSortMode.DESC
+    StatsSortMode.DESC -> StatsSortMode.ASC
+    StatsSortMode.ASC -> StatsSortMode.OFF
+}
+
+/**
  * Display order for a member column: Okay first (online → idle → offline), then
  * hospital (soonest release first), traveling, jail, and finally the
  * awoken/dormant/fallen states. Ties break by level (desc) and name.
  *
- * With [statsSort] the column instead orders purely by the third-party battle
- * stat estimate from [statsOf] (desc — biggest first), unknown estimates last
- * and name breaking ties; the status ranking is ignored (ADR-009).
+ * With [statsSort] active the column instead orders purely by the third-party
+ * battle stat estimate from [statsOf] (DESC biggest first, ASC smallest first,
+ * unknown estimates last and name breaking ties); the status ranking is
+ * ignored (ADR-009).
  */
 fun List<WarMember>.warSorted(
-    statsSort: Boolean = false,
+    statsSort: StatsSortMode = StatsSortMode.OFF,
     statsOf: (WarMember) -> Long? = { null },
-): List<WarMember> = if (statsSort) {
-    sortedWith(
-        compareByDescending<WarMember> { statsOf(it) ?: Long.MIN_VALUE }
-            .thenBy { it.name.lowercase() },
-    )
-} else {
-    sortedWith(
+): List<WarMember> = when (statsSort) {
+    StatsSortMode.OFF -> sortedWith(
         compareBy<WarMember> { it.statusKind().sortRank() }
             .thenBy {
                 if (it.statusKind() == MemberStatusKind.HOSPITAL) {
@@ -64,6 +73,14 @@ fun List<WarMember>.warSorted(
                 }
             }
             .thenByDescending { it.level ?: 0 }
+            .thenBy { it.name.lowercase() },
+    )
+    StatsSortMode.DESC -> sortedWith(
+        compareByDescending<WarMember> { statsOf(it) ?: Long.MIN_VALUE }
+            .thenBy { it.name.lowercase() },
+    )
+    StatsSortMode.ASC -> sortedWith(
+        compareBy<WarMember> { statsOf(it) ?: Long.MAX_VALUE }
             .thenBy { it.name.lowercase() },
     )
 }

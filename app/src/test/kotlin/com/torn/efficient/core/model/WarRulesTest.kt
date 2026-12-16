@@ -97,17 +97,42 @@ class WarRulesTest {
             small.id to 237_000L,
         )
         val sorted = listOf(unknown, small, big, mid).warSorted(
-            statsSort = true,
+            statsSort = StatsSortMode.DESC,
             statsOf = { stats[it.id] },
         )
         assertEquals(listOf("big", "mid", "small", "unknown"), sorted.map { it.name })
     }
 
     @Test
+    fun `war sorted stats mode orders by estimate asc, unknowns last`() {
+        val big = member(1, "big", level = 1)
+        val mid = member(2, "mid", level = 99)
+        val small = member(3, "small", level = 50)
+        val unknown = member(4, "unknown", lastAction = "Online")
+        val stats = mapOf(
+            big.id to 5_000_000L,
+            mid.id to 1_400_000L,
+            small.id to 237_000L,
+        )
+        val sorted = listOf(unknown, small, big, mid).warSorted(
+            statsSort = StatsSortMode.ASC,
+            statsOf = { stats[it.id] },
+        )
+        assertEquals(listOf("small", "mid", "big", "unknown"), sorted.map { it.name })
+    }
+
+    @Test
+    fun `stats sort cycle goes off desc asc off`() {
+        assertEquals(StatsSortMode.DESC, StatsSortMode.OFF.next())
+        assertEquals(StatsSortMode.ASC, StatsSortMode.DESC.next())
+        assertEquals(StatsSortMode.OFF, StatsSortMode.ASC.next())
+    }
+
+    @Test
     fun `war sorted stats mode breaks estimate ties by name`() {
         val b = member(1, "b")
         val a = member(2, "a")
-        val sorted = listOf(b, a).warSorted(statsSort = true, statsOf = { 100L })
+        val sorted = listOf(b, a).warSorted(statsSort = StatsSortMode.DESC, statsOf = { 100L })
         assertEquals(listOf("a", "b"), sorted.map { it.name })
     }
 
