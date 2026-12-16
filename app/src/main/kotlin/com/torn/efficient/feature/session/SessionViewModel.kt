@@ -5,8 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.torn.efficient.core.api.ErrorMessages
 import com.torn.efficient.core.api.NetworkException
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.core.model.FfScouterKeyStatus
 import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.core.notif.RefreshScheduler
+import com.torn.efficient.ui.Formatting
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,6 +25,13 @@ data class SessionUiState(
     val lastValidatedAt: Long = 0,
     val message: String? = null,
     val secureStorageAvailable: Boolean = true,
+    // --- FFScouter opt-in (ADR-009, two-key model) ---
+    val ffScouterEnabled: Boolean = false,
+    val ffScouterHasKey: Boolean = false,
+    val ffScouterChecking: Boolean = false,
+    val ffScouterStatus: FfScouterKeyStatus? = null,   // last successful check-key
+    val ffScouterCheckedAt: Long = 0,                  // epoch ms; 0 = never
+    val ffScouterError: String? = null,
 )
 
 class SessionViewModel(
@@ -47,6 +56,11 @@ class SessionViewModel(
 
     init {
         refreshLocal()
+        // The opt-in is on and a key is stored: refresh the check-key status
+        // line on entry (one lightweight call, well inside FFScouter's 20/min).
+        if (settings.ffScouterEnabled && !settings.ffScouterKey.isNullOrBlank()) {
+            checkFfScouterKey()
+        }
     }
 
     private fun refreshLocal() {
@@ -57,6 +71,9 @@ class SessionViewModel(
                 validity = settings.keyValid,
                 lastValidatedAt = settings.lastValidatedAt,
                 secureStorageAvailable = settings.secureStorageAvailable,
+                ffScouterEnabled = settings.ffScouterEnabled,
+                ffScouterHasKey = !settings.ffScouterKey.isNullOrBlank(),
+                ffScouterCheckedAt = settings.ffScouterCheckedAt,
             )
         }
     }
@@ -86,6 +103,15 @@ class SessionViewModel(
                 validating = false,
                 lastValidatedAt = 0,
                 message = null,
+                // SEC-11: "Remove key" wipes the whole encrypted file — both
+                // keys — and the plain prefs, so the FFScouter opt-in state
+                // (toggle, checked-at) is gone with them.
+                ffScouterEnabled = false,
+                ffScouterHasKey = false,
+                ffScouterStatus = null,
+                ffScouterChecking = false,
+                ffScouterCheckedAt = 0,
+                ffScouterError = null,
             )
         }
         // The purge runs on the application scope, not viewModelScope: leaving
@@ -101,6 +127,67 @@ class SessionViewModel(
             } catch (_: Exception) {
                 _state.update {
                     it.copy(message = "Key removed. Some cached data could not be deleted.")
+                }
+            }
+            refreshLocal()
+        }
+    }
+
+    // --- FFScouter opt-in (ADR-009) ---------------------------------------
+
+    /**
+     * Flip the third-party estimates opt-in. Turning it on with a key already
+     * stored immediately refreshes the check-key status line; turning it off
+     * only gates the estimates (the stored key stays, so re-enabling is
+     * friction-free — "Remove key & local data" is what wipes everything).
+     */
+    fun setFfScouterEnabled(enabled: Boolean) {
+        settings.ffScouterEnabled = enabled
+        _state.update { it.copy(ffScouterStatus = null, ffScouterError = null) }
+        refreshLocal()
+        if (enabled) checkFfScouterKey()
+    }
+
+    /** Store the user's FFScouter key (a credential *separate* from the Torn one) and check it. */
+    fun saveFfScouterKey(key: String) {
+        val trimmed = key.trim()
+        settings.ffScouterKey = trimmed.ifEmpty { null }
+        _state.update { it.copy(ffScouterError = null) }
+        refreshLocal()
+        if (trimmed.isNotEmpty()) checkFfScouterKey()
+    }
+
+    /**
+     * Run `/check-key` against the stored FFScouter key and update the status
+     * line. Never throws out of the coroutine: FFScouter failures read as a
+     * status-line message ([ErrorMessages.forFfScouter]), never as a crash.
+     */
+    fun checkFfScouterKey() {
+        if (!settings.ffScouterEnabled || settings.ffScouterKey.isNullOrBlank()) return
+        _state.update { it.copy(ffScouterChecking = true) }
+        viewModelScope.launch {
+            try {
+                val status = container.ffScouterRepository().keyStatus()
+                if (status == null) {
+                    // Feature gated off between the guard and the call; nothing to show.
+                    _state.update { it.copy(ffScouterChecking = false) }
+                } else {
+                    val now = System.currentTimeMillis()
+                    settings.ffScouterCheckedAt = now
+                    _state.update {
+                        it.copy(
+                            ffScouterChecking = false,
+                            ffScouterStatus = status,
+                            ffScouterCheckedAt = now,
+                            ffScouterError = null,
+                        )
+                    }
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                _state.update {
+                    it.copy(ffScouterChecking = false, ffScouterError = ErrorMessages.forFfScouter(error))
                 }
             }
         }
@@ -143,4 +230,35 @@ class SessionViewModel(
         // SEC-13: fixed 16-char mask regardless of real length.
         return "\u2022".repeat(16)
     }
+}
+
+/**
+ * The one-line FFScouter status on the Account tab: what the last check-key
+ * said, plus when it was checked. Pure so it is unit-testable
+ * (`FfScouterStatusLineTest`); [Formatting] handles the relative time.
+ */
+internal fun ffScouterStatusLine(
+    hasKey: Boolean,
+    status: FfScouterKeyStatus?,
+    error: String?,
+    checkedAtMs: Long,
+    nowMs: Long,
+): String {
+    // A failed check reads as its own message (see ErrorMessages.forFfScouter);
+    // no timestamp is appended, the old one would contradict it.
+    error?.let { return it }
+    val base = when {
+        !hasKey -> "No FFScouter key stored yet."
+        status == null -> "Not checked yet."
+        !status.registered -> "Not registered with FFScouter yet."
+        status.premium -> {
+            val until = status.premiumExpiresAt
+                ?.takeIf { it > 0 }
+                ?.let { " until ${Formatting.dateTime(it, nowMs)}" }
+                ?: ""
+            "Registered · Premium$until"
+        }
+        else -> "Registered · Free"
+    }
+    return if (checkedAtMs > 0) "$base · checked ${Formatting.relative(checkedAtMs / 1000, nowMs)}" else base
 }

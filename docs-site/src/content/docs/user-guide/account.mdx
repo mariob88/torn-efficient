@@ -7,7 +7,7 @@ sidebar:
 enUpdated: '2026-12-16'
 ---
 
-The **Account** tab (bottom-right icon) is where you connect your Torn API key and manage it. It has two states: the **connect screen** (no key set) and the **connected view** (key present). There is no other settings in the app — everything else lives on the [Status](/torn-efficient/user-guide/status-tab/) tab and below.
+The **Account** tab (bottom-right icon) is where you connect your Torn API key and manage it. It has two states: the **connect screen** (no key set) and the **connected view** (key present). The connected view also carries the opt-in [FFScouter estimates](#battle-stat-estimates-ffscouter-opt-in) section; everything else lives on the [Status](/torn-efficient/user-guide/status-tab/) tab and below.
 
 ## Connect screen (no key)
 
@@ -27,6 +27,17 @@ With a valid key stored, the tab shows:
 - **Re-validate** button — re-checks the key against the API and updates the status badge and "last validated" time.
 - **Remove key & local data** button (destructive) — opens a confirmation dialog ("This will delete your API key and all locally stored Torn data on this device.") with **Cancel** / **Remove data**. Confirming deletes the encrypted key, purges every locally cached table (status, events, chain targets) and clears the avatar cache, so the next launch starts from the connect screen.
 - **Key details card** — key status, when it was last validated, and whether local data has been cleared.
+
+## Battle-stat estimates (FFScouter, opt-in)
+
+Below the key controls, the connected view carries an opt-in section for [FFScouter](https://ffscouter.com/) battle-stat estimates ([ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/)). FFScouter is a **third party**: it estimates battle stats for any player from public data, which Torn's API does not expose for other players.
+
+- **Toggle** — "Battle-stat estimates", **off by default**. While it is off the app never contacts ffscouter.com, and no estimate is rendered anywhere.
+- **FFScouter key** — a *second* key, independent of your Torn API key (two-key model). You register it yourself at [ffscouter.com](https://ffscouter.com/#get-started); the app never ships or shares a key. It is stored as its own encrypted entry, and **your Torn key is never sent to a third party**.
+- **Status line** — the result of the last successful `check-key` call: whether your key is registered, free or premium (with the expiry), and when it was checked. **Check key** re-runs it.
+- **Links** — "Register at ffscouter.com" and "Data policy" open the FFScouter sign-up form and privacy page in the system browser.
+
+When the toggle is on and a key is registered, estimated battle stats appear next to faction-war members in the [Faction war window](/torn-efficient/user-guide/faction-war-window/). Estimates are **additive**: coverage is not 100%, values move on a scale of days, and every failure (not registered, rate limited, banned, offline) renders a dash and never blocks the rest of the app. Turning the toggle off stops all requests; **Remove key & local data** wipes both keys and the opt-in together with everything else.
 
 ## Project footer
 

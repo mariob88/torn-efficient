@@ -108,6 +108,15 @@ class SettingsRepository(
         }
 
     /**
+     * Epoch ms of the last successful FFScouter check-key (account tab's
+     * status line); 0 = never checked. Plain pref, so "Remove key" wipes it
+     * together with [ffScouterEnabled].
+     */
+    var ffScouterCheckedAt: Long
+        get() = plain.getLong(FFSCOUTER_CHECKED_AT, 0L)
+        set(value) = plain.edit().putLong(FFSCOUTER_CHECKED_AT, value).apply()
+
+    /**
      * Validate the stored key against the API, cache the result.
      * Returns true when valid. Cheap: one `basic` call through the governor.
      */
@@ -127,5 +136,6 @@ class SettingsRepository(
         private const val KEY_WATCH_LAST_CHAIN_ID = "chain_watch_last_chain_id"
         private const val KEY_LAST_SEARCH_FILTERS = "chain_last_search_filters"
         private const val FFSCOUTER_ENABLED = "ffscouter_enabled"
+        private const val FFSCOUTER_CHECKED_AT = "ffscouter_checked_at"
     }
 }

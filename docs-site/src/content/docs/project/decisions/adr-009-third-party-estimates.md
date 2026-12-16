@@ -3,7 +3,7 @@ title: 'Opt-in third-party estimates (ADR-009)'
 description: Why the app talks to ffscouter.com, and the limits that keep it opt-in, additive and light.
 sidebar: { order: 9, label: 'ADR-009 · Opt-in third-party estimates' }
 date: 2026-12-15
-status: proposed
+status: accepted
 ---
 
 ## Context
