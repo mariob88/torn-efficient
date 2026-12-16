@@ -43,6 +43,8 @@ The app models only the handful of endpoints it actually uses (performance rule 
 | `user?selections=forumthreads&limit=` | Threads the player has posted in. | Not cached |
 | `user?selections=forumposts&limit=&to=` | Posts the player has made, cursor-paged. | Not cached |
 
+Forum traffic uses the same governor as every other endpoint: user-initiated reads (opening a category, a thread, or the next page of posts) run at `USER` priority with coalescing keys (`forum:thread:<id>`, `forum:posts:<id>:<offset>`), while ambient feeds (latest threads, subscribed threads, forum feed, own threads/posts) run at `BACKGROUND`.
+
 The forum is read-only and fully paged: nothing is stored locally, so lists are rebuilt from the API each time they are opened. This keeps the cache surface (and the destructive-migration blast radius) small.
 
 ## What is deliberately *not* called

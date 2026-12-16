@@ -69,6 +69,7 @@ class ServiceContainer(context: Context) {
     private val forumRepository = ForumRepository.create(
         keyProvider = { settings.apiKey() },
         defaultClient = { httpClient },
+        governor = governor,
     )
 
     private val notificationScheduler = NotificationScheduler(appContext)

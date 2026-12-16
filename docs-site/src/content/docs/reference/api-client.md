@@ -42,6 +42,12 @@ A single worker coroutine drains a **priority queue** and paces calls with a tok
 
 Concurrent calls that share a coalescing `key` (e.g. `"status"`, `"rankedwar:<id>"`) collapse into a single execution: the first caller runs, the rest await its result via a `CompletableDeferred`. This means a user pull and the background refresh firing at the same instant cost one API call, not two.
 
+### Forum traffic
+
+Forum reads are paced by the same governor. `ForumApiV2` assigns a priority class per call: opening a category, a thread, or a page of posts is `USER`, while ambient feeds (latest threads, subscribed threads, the forum feed, own threads/posts) are `BACKGROUND`. Likely repeats carry coalescing keys (`forum:thread:<id>`, `forum:posts:<id>:<offset>`), so a thread opened twice in quick succession still costs one API call.
+
+This is a deliberate change: forum traffic previously constructed its own `TornRequester` without a governor and was limited only by HTTP timeouts. Browsing is now paced at the global ~30 calls/minute cap, and a status refresh still overtakes queued forum work.
+
 ### What happens on a 429
 
 There is **no automatic retry/backoff** in the governor — deliberately. A server `429` surfaces as `RateLimitException` to the caller (mapped in `TornRequester.kt`), and the caller decides what to do. The only rate control is client-side pacing plus priority ordering; this keeps the app a well-behaved consumer rather than something that hammers a limit it has just hit.
