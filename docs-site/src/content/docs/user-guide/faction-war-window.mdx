@@ -4,7 +4,7 @@ description: 'The floating faction-war window opened from the Faction card: scor
 sidebar:
   label: 'Faction war window'
   order: 2
-enUpdated: '2026-12-10'
+enUpdated: '2026-12-16'
 ---
 
 import Screenshot from '../../../components/Screenshot.astro';
@@ -43,9 +43,13 @@ The lower half lists members, sorted by status:
 
 Each row has a coloured **status dot** (online, idle, hospital, jail, travelling), the member's name, and a second line with level/position and last-action time. Badges appear where relevant: a heart icon for **revivable** members and an "ED" pill for **early discharge**.
 
+If you have enabled the opt-in [FFScouter estimates](/torn-efficient/project/decisions/adr-009-third-party-estimates/), the second line also ends with a third-party FairFight number — e.g. `· FF 1.42` — for members the service covers. It is absent for everyone else, so the row layout never changes; with the feature off it never appears at all.
+
 ## Player scout
 
 Tapping any member opens a small **player scout** dialog on top of the window: name, rank/title, level, live status, days in faction, age, whether they are revivable, life (current/max), awards, and friends/enemies counts. It loads instantly from the cached war data and then enriches with a profile fetch (a progress bar shows while that is in flight).
+
+When FFScouter estimates are enabled and the service has numbers for that player, the dialog adds an **FFScouter estimates** block: battle-stat estimate, FairFight, source (BSS, Premium or Spies), and when the estimate was last updated. A premium FFScouter key also shows the stat distribution — free keys and uncovered players simply see no block. Tap the block title to open [ffscouter.com](https://ffscouter.com/).
 
 ---
 
