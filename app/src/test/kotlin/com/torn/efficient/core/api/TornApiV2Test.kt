@@ -209,6 +209,21 @@ class TornApiV2Test {
           ]
         }
     """.trimIndent()
+    private fun statusJsonWithDonatorStatus(donatorStatus: String?): String {
+        val field = donatorStatus?.let { ", \"donator_status\": \"$it\"" } ?: ""
+        return """{"profile":{"id":1,"name":"tester","level":10$field},"bars":{"energy":{"current":1,"maximum":10,"increment":5,"interval":600}}}"""
+    }
+
+    private suspend fun energyPaceOf(json: String, scope: kotlinx.coroutines.CoroutineScope, governor: RateGovernor): Int {
+        val api = TornApiV2(
+            keyProvider = { "secret-key" },
+            governor = governor,
+            scope = scope,
+            client = mockClient(json),
+        )
+        return api.getStatus().energySecondsPerPoint
+    }
+
     private fun newGovernor(scope: kotlinx.coroutines.CoroutineScope) =
         RateGovernor(callsPerMinute = 600, scope = scope, clock = { 0L })
 
@@ -242,11 +257,32 @@ class TornApiV2Test {
             assertEquals(45, status.maxNerve)
             assertEquals(1575, status.maxHealth)
             assertEquals(5025, status.maxHappy)
-            assertEquals(120, status.energySecondsPerPoint) // 600s / 5 pts
+            // Issue #92: the energy pace is derived from donator status, not
+            // from the bar's interval/increment. This payload has no
+            // donator_status → free-user pace (5 energy / 15 min = 180 s/pt).
+            assertEquals(180, status.energySecondsPerPoint)
             assertEquals(300, status.nerveSecondsPerPoint) // 300s / 1 pt
             assertEquals("Army", status.job?.name)
             assertEquals("Major", status.job?.position)
             assertEquals("UAE", status.travel?.destination)
+        } finally {
+            governor.stop()
+        }
+    }
+
+    @Test
+    fun `energy recovery pace follows donator status`() = runTest {
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        try {
+            // Issue #92: donators recover 5 energy per 10 min → 120 s/point.
+            assertEquals(120, energyPaceOf(statusJsonWithDonatorStatus("Donator"), scope, governor))
+            // "Subscriber" is a donator tier too.
+            assertEquals(120, energyPaceOf(statusJsonWithDonatorStatus("Subscriber"), scope, governor))
+            // Free users (and payloads without the field) → 5 energy per 15 min.
+            assertEquals(180, energyPaceOf(statusJsonWithDonatorStatus(null), scope, governor))
+            assertEquals(180, energyPaceOf(statusJsonWithDonatorStatus(""), scope, governor))
         } finally {
             governor.stop()
         }

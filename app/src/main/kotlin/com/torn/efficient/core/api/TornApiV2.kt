@@ -408,7 +408,7 @@ class TornApiV2(
             maxNerve = bars.nerve?.maximum ?: GameRules.maxNerve(level),
             maxHealth = bars.life?.maximum ?: GameRules.MAX_HEALTH,
             maxHappy = bars.happy?.maximum ?: GameRules.MAX_HAPPY,
-            energySecondsPerPoint = secondsPerPoint(bars.energy) ?: GameRules.ENERGY_REGEN_SECONDS,
+            energySecondsPerPoint = energyPaceSecondsPerPoint(profile.donator_status),
             nerveSecondsPerPoint = secondsPerPoint(bars.nerve) ?: GameRules.NERVE_REGEN_SECONDS,
             job = jobInfo,
             travel = travel?.toDomain(),
@@ -435,6 +435,22 @@ class TornApiV2(
         val interval = bar?.interval ?: return null
         if (increment <= 0) return null
         return interval / increment
+    }
+
+    /**
+     * Energy recovery pace (issue #92): fixed by donator status — donators
+     * recover 5 energy per 10 minutes (120 s/point), everyone else 5 per 15
+     * minutes (180 s/point). The bar's own `interval`/`increment` is
+     * deliberately not used here; Torn's published rule is the source of truth.
+     */
+    private fun energyPaceSecondsPerPoint(donatorStatus: String?): Int {
+        val isDonator = donatorStatus.equals("Donator", ignoreCase = true) ||
+            donatorStatus.equals("Subscriber", ignoreCase = true)
+        return if (isDonator) {
+            GameRules.ENERGY_REGEN_SECONDS_DONATOR
+        } else {
+            GameRules.ENERGY_REGEN_SECONDS_FREE
+        }
     }
 
     private fun JobDto.toDomain(points: Int?, workStats: WorkStats?): JobInfo? {

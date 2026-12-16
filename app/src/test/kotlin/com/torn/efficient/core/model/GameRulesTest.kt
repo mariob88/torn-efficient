@@ -22,7 +22,11 @@ class GameRulesTest {
 
     @Test
     fun `regen constants are positive seconds`() {
-        assertTrue(GameRules.ENERGY_REGEN_SECONDS > 0)
+        // Issue #92: energy pace is fixed by donator status — donators regen
+        // faster (120 s/pt) than free users (180 s/pt); nerve keeps its fallback.
+        assertTrue(GameRules.ENERGY_REGEN_SECONDS_DONATOR > 0)
+        assertTrue(GameRules.ENERGY_REGEN_SECONDS_FREE > 0)
+        assertTrue(GameRules.ENERGY_REGEN_SECONDS_DONATOR < GameRules.ENERGY_REGEN_SECONDS_FREE)
         assertTrue(GameRules.NERVE_REGEN_SECONDS > 0)
     }
 }
