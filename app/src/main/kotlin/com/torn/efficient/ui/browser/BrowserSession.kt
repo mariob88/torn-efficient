@@ -105,6 +105,9 @@ class BrowserSession(private val context: Context) {
     private var fileChooserHandler: ((Intent) -> Unit)? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
+    /** Cached source of the city-map overlay script (see [injectMapOverlay]). */
+    private var mapOverlayScript: String? = null
+
     /** The OAuth popup (`window.open`), shown in its own dialog. */
     private var popupView: WebView? = null
     private var popupDialog: Dialog? = null
@@ -426,6 +429,32 @@ class BrowserSession(private val context: Context) {
         }
         syncHistory()
         if (BuildConfig.DEBUG) Log.d(TAG, "finished $url (title=$title)")
+        // The city-map item overlay (issue #108) is injected only on Torn's
+        // city page; every other page is left untouched.
+        if (TornUrls.isCityMap(url)) injectMapOverlay()
+    }
+
+    /**
+     * Injects the highlight-only city-map overlay ([assets]/map_overlay.js)
+     * into the finished page. Fail-safe: a missing or unreadable asset, or a
+     * dead renderer, logs at debug level and does nothing else — the overlay
+     * must never break browsing. The page itself stays read-only: the script
+     * only reads data Torn's own page loaded and draws markers; it never
+     * requests anything and never picks items up.
+     */
+    private fun injectMapOverlay() {
+        val view = webView ?: return
+        try {
+            val script = mapOverlayScript
+                ?: context.assets.open(MAP_OVERLAY_ASSET)
+                    .bufferedReader()
+                    .use { it.readText() }
+                    .also { mapOverlayScript = it }
+            view.evaluateJavascript(script, null)
+            if (BuildConfig.DEBUG) Log.d(TAG, "map overlay injected")
+        } catch (e: Exception) {
+            if (BuildConfig.DEBUG) Log.d(TAG, "map overlay skipped: ${e.message}")
+        }
     }
 
     internal fun onTitleChanged(value: String?) {
@@ -584,6 +613,7 @@ class BrowserSession(private val context: Context) {
     private companion object {
         const val TAG = "GameBrowser"
         const val IDLE_DESTROY_MS = 5 * 60 * 1000L
+        const val MAP_OVERLAY_ASSET = "map_overlay.js"
 
         /**
          * A current mobile Chrome UA with the WebView markers removed.

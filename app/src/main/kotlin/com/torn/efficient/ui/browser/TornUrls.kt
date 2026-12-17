@@ -65,6 +65,17 @@ object TornUrls {
     }
 
     /**
+     * True when [url] is Torn's city page — the page the in-app map overlay
+     * (issue #108) enhances. Pure string matching: no `android.*` imports, so
+     * the guard stays unit-testable on the JVM.
+     */
+    fun isCityMap(url: String?): Boolean {
+        if (url == null || !url.startsWith(BASE)) return false
+        val rest = url.substring(BASE.length)
+        return rest == "city.php" || rest.startsWith("city.php?") || rest.startsWith("city.php#")
+    }
+
+    /**
      * True when [url] belongs to Torn and must stay inside the in-app browser.
      * Everything else is handed to the system browser (and silently ignored
      * when no browser is installed, as on Waydroid).

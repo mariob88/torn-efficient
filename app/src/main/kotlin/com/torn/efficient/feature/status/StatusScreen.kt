@@ -345,6 +345,9 @@ private fun StatusHeader(
                         }
                     }
                     if (status.chain > 0) Pill("Chain ×${status.chain}", EnergyColor, { links.open(GameTarget.FactionChain) }, "Open faction chain")
+                    // City map entry point (#108): opens the city page in the
+                    // in-app browser, where the overlay highlights spawned items.
+                    Pill("Map", MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.City) }, "Open city map")
                     status.status?.let { Pill(it, MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.HospitalView) }, "Open hospital") }
                 }
 
