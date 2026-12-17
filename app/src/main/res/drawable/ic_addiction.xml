@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Two-tone capsule ("pill") used by the drug-addiction status pill (#107).
+  The whole drawable is tinted by the caller; the left half keeps full alpha
+  and the right half is translucent so the capsule reads at 12dp.
+-->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:pivotX="12"
+        android:pivotY="12"
+        android:rotation="-45">
+        <!-- Full capsule, translucent half. -->
+        <path
+            android:fillAlpha="0.35"
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M7,9h10a3,3 0 0 1 0,6h-10a3,3 0 0 1 0,-6z" />
+        <!-- Solid left half. -->
+        <path
+            android:fillAlpha="1"
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M7,9h5v6h-5a3,3 0 0 1 0,-6z" />
+    </group>
+</vector>

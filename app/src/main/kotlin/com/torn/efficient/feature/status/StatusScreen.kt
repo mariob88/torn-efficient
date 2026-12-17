@@ -74,6 +74,9 @@ import com.torn.efficient.ui.theme.FactionColor
 import com.torn.efficient.ui.theme.HappyColor
 import com.torn.efficient.ui.theme.HealthColor
 import com.torn.efficient.ui.theme.NerveColor
+import com.torn.efficient.R
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -345,6 +348,15 @@ private fun StatusHeader(
                         }
                     }
                     if (status.chain > 0) Pill("Chain ×${status.chain}", EnergyColor, { links.open(GameTarget.FactionChain) }, "Open faction chain")
+                    status.addictionPercent?.takeIf { it > 0 }?.let { pct ->
+                        Pill(
+                            "$pct% addiction",
+                            MaterialTheme.colorScheme.error,
+                            { links.open(GameTarget.Travel) },
+                            "Open travel page",
+                            icon = ImageVector.vectorResource(R.drawable.ic_addiction),
+                        )
+                    }
                     // City map entry point (#108): opens the city page in the
                     // in-app browser, where the overlay highlights spawned items.
                     Pill("Map", MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.City) }, "Open city map")
@@ -381,6 +393,7 @@ private fun Pill(
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onClick: (() -> Unit)? = null,
     onClickLabel: String = "",
+    icon: ImageVector? = null,
 ) {
     val pillShape = RoundedCornerShape(50)
     val backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
@@ -389,13 +402,26 @@ private fun Pill(
             .background(backgroundColor, pillShape)
             .gameLink(onClick, onClickLabel, minTouchTarget = 0.dp, shape = pillShape),
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = color,
-            maxLines = 1,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-        )
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(12.dp),
+                )
+                Spacer(Modifier.width(3.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                color = color,
+                maxLines = 1,
+            )
+        }
     }
 }
 
