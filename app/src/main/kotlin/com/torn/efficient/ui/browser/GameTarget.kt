@@ -89,6 +89,13 @@ sealed interface GameTarget {
         override val refresh get() = setOf(RefreshScope.STATUS)
     }
 
+    /** The player's current job page (`jobs.php`), not the job listings. */
+    data object Jobs : GameTarget {
+        override val key = "job.current"
+        override val title = "Job"
+        override val refresh get() = setOf(RefreshScope.STATUS)
+    }
+
     data object Faction : GameTarget {
         override val key = "faction"
         override val title = "Faction"
@@ -228,7 +235,7 @@ sealed interface GameTarget {
         val fixedTargets: List<GameTarget> by lazy {
             listOf(
                 Gym, Crimes, Hospital, Items, Travel, Home, Bank, Education, JobList,
-                Faction, FactionChain, FactionCrimes, Forums, Messages, Events, City,
+                Jobs, Faction, FactionChain, FactionCrimes, Forums, Messages, Events, City,
                 Casino, Properties, StockMarket, Racing, Awards, HallOfFame, Missions,
                 HospitalView, JailView, ApiKeyPage,
             )

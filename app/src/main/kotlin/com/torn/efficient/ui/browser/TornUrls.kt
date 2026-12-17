@@ -31,6 +31,7 @@ object TornUrls {
         GameTarget.Bank -> BASE + "bank.php"
         GameTarget.Education -> BASE + "education.php"
         GameTarget.JobList -> BASE + "joblist.php"
+        GameTarget.Jobs -> BASE + "jobs.php"
         GameTarget.Faction -> BASE + "factions.php?step=profile"
         GameTarget.FactionChain -> BASE + "factions.php?step=your#/tab=chain"
         GameTarget.FactionCrimes -> BASE + "factions.php?step=your#/tab=crimes"
