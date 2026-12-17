@@ -38,6 +38,7 @@ class MappersTest {
             happy = 70,
             money = 999,
             points = 4321,
+            addictionPercent = 7,
             chain = 1,
             maxEnergy = 12,
             maxNerve = 10,
@@ -107,6 +108,7 @@ class MappersTest {
         val entity = status.toEntity()
         assertEquals(7L, entity.playerId)
         assertEquals("Zoe", entity.name)
+        assertEquals(7, entity.addictionPercent)
         assertEquals("https://profileimages.torn.com/abc-7.png", entity.profileImageUrl)
         assertEquals("Courier", entity.jobName)
         assertEquals("Los Santos", entity.travelDestination)
@@ -159,6 +161,7 @@ class MappersTest {
         assertNull(entity.travelDestination)
         val roundTrip = entity.toDomain()
         assertNull(roundTrip.avatarUrl)
+        assertNull(roundTrip.addictionPercent)
         assertNull(roundTrip.job)
         assertNull(roundTrip.travel)
         assertNull(roundTrip.cooldowns)

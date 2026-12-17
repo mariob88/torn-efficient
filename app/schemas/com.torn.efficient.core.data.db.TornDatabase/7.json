@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 7,
-    "identityHash": "f0dcf591ded4ba6d30a9c22957535c76",
+    "identityHash": "7d0389a3088d13d20ef9f7b9edb8cd97",
     "entities": [
       {
         "tableName": "status",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `playerId` INTEGER NOT NULL, `name` TEXT NOT NULL, `level` INTEGER NOT NULL, `rank` TEXT, `profileImageUrl` TEXT, `status` TEXT, `energy` INTEGER NOT NULL, `nerve` INTEGER NOT NULL, `health` INTEGER NOT NULL, `happy` INTEGER NOT NULL, `money` INTEGER NOT NULL, `points` INTEGER NOT NULL, `chain` INTEGER NOT NULL, `maxEnergy` INTEGER NOT NULL, `maxNerve` INTEGER NOT NULL, `maxHealth` INTEGER NOT NULL, `maxHappy` INTEGER NOT NULL, `energySecondsPerPoint` INTEGER NOT NULL, `nerveSecondsPerPoint` INTEGER NOT NULL, `jobName` TEXT, `jobPosition` TEXT, `travelDestination` TEXT, `travelDeparted` INTEGER, `travelArrived` INTEGER, `lastUpdated` INTEGER NOT NULL, `jobPoints` INTEGER, `workEndurance` INTEGER, `workIntelligence` INTEGER, `workManualLabor` INTEGER, `workTotal` INTEGER, `drugUntil` INTEGER, `medicalUntil` INTEGER, `boosterUntil` INTEGER, `educationCourseId` INTEGER, `educationCourseName` TEXT, `educationUntil` INTEGER, `battleStrength` INTEGER, `battleStrengthModifier` INTEGER, `battleDefense` INTEGER, `battleDefenseModifier` INTEGER, `battleSpeed` INTEGER, `battleSpeedModifier` INTEGER, `battleDexterity` INTEGER, `battleDexterityModifier` INTEGER, `battleTotal` INTEGER, `ocName` TEXT, `ocDifficulty` INTEGER, `ocStatus` TEXT, `ocReadyAt` INTEGER, `ocExpiresAt` INTEGER, `factionId` INTEGER, `factionName` TEXT, `factionTag` TEXT, `factionPosition` TEXT, `warOpponent` TEXT, `warMode` TEXT, `warOurScore` INTEGER, `warTheirScore` INTEGER, `warTarget` INTEGER, `warStart` INTEGER, `warEnd` INTEGER, `warId` INTEGER, `warOpponentId` INTEGER, `warOpponentTag` TEXT, `warRules` TEXT, `warOurChain` INTEGER NOT NULL, `warTheirChain` INTEGER NOT NULL, `warWinnerId` INTEGER, `bankAmount` INTEGER, `bankProfit` INTEGER, `bankUntil` INTEGER, `bankRate` REAL, `hofAttacks` INTEGER, `hofDefends` INTEGER, `hofBattleStatsPosition` INTEGER, `hofRankPosition` INTEGER, `hofLevelPosition` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `playerId` INTEGER NOT NULL, `name` TEXT NOT NULL, `level` INTEGER NOT NULL, `rank` TEXT, `profileImageUrl` TEXT, `status` TEXT, `energy` INTEGER NOT NULL, `nerve` INTEGER NOT NULL, `health` INTEGER NOT NULL, `happy` INTEGER NOT NULL, `money` INTEGER NOT NULL, `chain` INTEGER NOT NULL, `maxEnergy` INTEGER NOT NULL, `maxNerve` INTEGER NOT NULL, `maxHealth` INTEGER NOT NULL, `maxHappy` INTEGER NOT NULL, `energySecondsPerPoint` INTEGER NOT NULL, `nerveSecondsPerPoint` INTEGER NOT NULL, `addictionPercent` INTEGER, `jobName` TEXT, `jobPosition` TEXT, `travelDestination` TEXT, `travelDeparted` INTEGER, `travelArrived` INTEGER, `lastUpdated` INTEGER NOT NULL, `jobPoints` INTEGER, `workEndurance` INTEGER, `workIntelligence` INTEGER, `workManualLabor` INTEGER, `workTotal` INTEGER, `drugUntil` INTEGER, `medicalUntil` INTEGER, `boosterUntil` INTEGER, `educationCourseId` INTEGER, `educationCourseName` TEXT, `educationUntil` INTEGER, `battleStrength` INTEGER, `battleStrengthModifier` INTEGER, `battleDefense` INTEGER, `battleDefenseModifier` INTEGER, `battleSpeed` INTEGER, `battleSpeedModifier` INTEGER, `battleDexterity` INTEGER, `battleDexterityModifier` INTEGER, `battleTotal` INTEGER, `ocName` TEXT, `ocDifficulty` INTEGER, `ocStatus` TEXT, `ocReadyAt` INTEGER, `ocExpiresAt` INTEGER, `factionId` INTEGER, `factionName` TEXT, `factionTag` TEXT, `factionPosition` TEXT, `warOpponent` TEXT, `warMode` TEXT, `warOurScore` INTEGER, `warTheirScore` INTEGER, `warTarget` INTEGER, `warStart` INTEGER, `warEnd` INTEGER, `warId` INTEGER, `warOpponentId` INTEGER, `warOpponentTag` TEXT, `warRules` TEXT, `warOurChain` INTEGER NOT NULL, `warTheirChain` INTEGER NOT NULL, `warWinnerId` INTEGER, `bankAmount` INTEGER, `bankProfit` INTEGER, `bankUntil` INTEGER, `bankRate` REAL, `hofAttacks` INTEGER, `hofDefends` INTEGER, `hofBattleStatsPosition` INTEGER, `hofRankPosition` INTEGER, `hofLevelPosition` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -78,12 +78,6 @@
             "notNull": true
           },
           {
-            "fieldPath": "points",
-            "columnName": "points",
-            "affinity": "INTEGER",
-            "notNull": true
-          },
-          {
             "fieldPath": "chain",
             "columnName": "chain",
             "affinity": "INTEGER",
@@ -124,6 +118,11 @@
             "columnName": "nerveSecondsPerPoint",
             "affinity": "INTEGER",
             "notNull": true
+          },
+          {
+            "fieldPath": "addictionPercent",
+            "columnName": "addictionPercent",
+            "affinity": "INTEGER"
           },
           {
             "fieldPath": "jobName",
@@ -656,7 +655,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f0dcf591ded4ba6d30a9c22957535c76')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '7d0389a3088d13d20ef9f7b9edb8cd97')"
     ]
   }
 }

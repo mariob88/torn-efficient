@@ -102,6 +102,13 @@ sealed interface GameTarget {
         override val refresh get() = setOf(RefreshScope.STATUS)
     }
 
+    /** The player's current job page (`jobs.php`), not the job listings. */
+    data object Jobs : GameTarget {
+        override val key = "job.current"
+        override val title = "Job"
+        override val refresh get() = setOf(RefreshScope.STATUS)
+    }
+
     data object Faction : GameTarget {
         override val key = "faction"
         override val title = "Faction"
@@ -230,13 +237,22 @@ sealed interface GameTarget {
     }
 
     companion object {
-        /** Every [GameTarget] that carries no argument (used by tests and the preview). */
-        val fixedTargets: List<GameTarget> = listOf(
-            Gym, Crimes, Hospital, Items, Travel, Home, Bank, Education, JobList,
-            Faction, FactionChain, FactionCrimes, Forums, Messages, Events, City,
-            Casino, Properties, StockMarket, Racing, Awards, HallOfFame, Missions,
-            HospitalView, JailView, ApiKeyPage, PointsStore, PointsMarket,
-        )
+        /**
+         * Every [GameTarget] that carries no argument (used by tests and the preview).
+         *
+         * Lazy on purpose: eager initialization runs from `GameTarget.<clinit>`,
+         * which can be triggered by initialising any nested object first. That
+         * leaves the object currently being initialised null in the list, and
+         * [fromKey] would later crash on it.
+         */
+        val fixedTargets: List<GameTarget> by lazy {
+            listOf(
+                Gym, Crimes, Hospital, Items, Travel, Home, Bank, Education, JobList,
+                Jobs, Faction, FactionChain, FactionCrimes, Forums, Messages, Events, City,
+                Casino, Properties, StockMarket, Racing, Awards, HallOfFame, Missions,
+                HospitalView, JailView, ApiKeyPage, PointsStore, PointsMarket,
+            )
+        }
 
         /**
          * Parses a key produced by [key]; returns `null` for anything unknown.

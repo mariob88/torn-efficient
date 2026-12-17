@@ -139,7 +139,8 @@ class SessionViewModel(
      * Flip the third-party estimates opt-in. Turning it on with a key already
      * stored immediately refreshes the check-key status line; turning it off
      * only gates the estimates (the stored key stays, so re-enabling is
-     * friction-free — "Remove key & local data" is what wipes everything).
+     * friction-free — use [clearFfScouterKey] to remove it, or "Remove key &
+     * local data" to wipe the Torn key and everything else too).
      */
     fun setFfScouterEnabled(enabled: Boolean) {
         settings.ffScouterEnabled = enabled
@@ -151,10 +152,39 @@ class SessionViewModel(
     /** Store the user's FFScouter key (a credential *separate* from the Torn one) and check it. */
     fun saveFfScouterKey(key: String) {
         val trimmed = key.trim()
-        settings.ffScouterKey = trimmed.ifEmpty { null }
-        _state.update { it.copy(ffScouterError = null) }
+        if (trimmed.isEmpty()) {
+            clearFfScouterKey()
+            return
+        }
+        // Replacing a key invalidates the old check result and cached estimates.
+        settings.clearFfScouterKey()
+        settings.ffScouterKey = trimmed
+        container.ffScouterRepository().clear()
+        _state.update {
+            it.copy(
+                ffScouterStatus = null,
+                ffScouterCheckedAt = 0,
+                ffScouterError = null,
+            )
+        }
         refreshLocal()
-        if (trimmed.isNotEmpty()) checkFfScouterKey()
+        checkFfScouterKey()
+    }
+
+    /** Remove the stored FFScouter key without touching the Torn key or local Torn data. */
+    fun clearFfScouterKey() {
+        settings.clearFfScouterKey()
+        container.ffScouterRepository().clear()
+        _state.update {
+            it.copy(
+                ffScouterHasKey = false,
+                ffScouterStatus = null,
+                ffScouterChecking = false,
+                ffScouterCheckedAt = 0,
+                ffScouterError = null,
+            )
+        }
+        refreshLocal()
     }
 
     /**

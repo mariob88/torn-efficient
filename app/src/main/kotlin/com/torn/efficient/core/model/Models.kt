@@ -33,6 +33,11 @@ data class UserStatus(
     val energyRegenChunkSeconds: Int,
     /** Local seconds-per-point regen (API `interval/increment`); GameRules fallback if absent. */
     val nerveSecondsPerPoint: Int,
+    /**
+     * Drug-addiction percentage shown by Torn's brain icon (v2 `icons`), or
+     * null when the player has no addiction icon (the pill hides then).
+     */
+    val addictionPercent: Int? = null,
     val job: JobInfo?,
     val travel: TravelInfo?,
     /** All optional blocks are null when the key lacks access or the API omits them. */
