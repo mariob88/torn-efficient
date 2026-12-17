@@ -4,7 +4,12 @@ description: 'Las constantes de reglas del juego y las funciones auxiliares pura
 sidebar:
   label: 'Reglas del juego'
   order: 5
+enUpdated: '2026-12-17'
 ---
+
+import TranslationNotice from '../../../../components/TranslationNotice.astro';
+
+<TranslationNotice enUpdated="2026-12-17" />
 
 Todo lo que hay en `core/model/` es **independiente de Android** (sin importaciones de Android ni Compose), así que cada regla aquí se ejecuta en pruebas unitarias JVM puras. Lo primero que hay que entender: la app **no** implementa la lógica del juego de Torn — la API reporta los valores autoritativos, y el código de abajo solo rellena huecos y formatea resultados.
 

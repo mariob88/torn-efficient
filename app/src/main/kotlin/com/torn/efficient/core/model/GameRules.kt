@@ -24,13 +24,16 @@ object GameRules {
     const val NERVE_REGEN_SECONDS = 1800
 
     /**
-     * Energy recovery pace by donator status (issue #92): donators recover
-     * 5 energy per 10 minutes (120 s/point), everyone else 5 per 15 minutes
-     * (180 s/point). Derived from `profile.donator_status`, not from the
-     * bar's `interval`/`increment`.
+     * Energy recovery arrives in fixed chunks (issue #92): Torn adds the
+     * whole chunk at once, never point by point. Chunk size is 5 for
+     * everyone; the interval between chunks depends on donator status —
+     * donators get +5 every 10 minutes, free players +5 every 15 minutes.
+     * Derived from `profile.donator_status`, not from the bar's
+     * `interval`/`increment`.
      */
-    const val ENERGY_REGEN_SECONDS_DONATOR = 120
-    const val ENERGY_REGEN_SECONDS_FREE = 180
+    const val ENERGY_REGEN_CHUNK = 5
+    const val ENERGY_REGEN_CHUNK_SECONDS_DONATOR = 600
+    const val ENERGY_REGEN_CHUNK_SECONDS_FREE = 900
 
     /** Fallback max energy: roughly tracks the player's level. */
     fun maxEnergy(level: Int): Int = level.coerceAtLeast(1)

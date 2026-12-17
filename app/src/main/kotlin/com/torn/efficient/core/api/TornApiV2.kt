@@ -408,7 +408,7 @@ class TornApiV2(
             maxNerve = bars.nerve?.maximum ?: GameRules.maxNerve(level),
             maxHealth = bars.life?.maximum ?: GameRules.MAX_HEALTH,
             maxHappy = bars.happy?.maximum ?: GameRules.MAX_HAPPY,
-            energySecondsPerPoint = energyPaceSecondsPerPoint(profile.donator_status),
+            energyRegenChunkSeconds = chunkSecondsForDonator(profile.donator_status),
             nerveSecondsPerPoint = secondsPerPoint(bars.nerve) ?: GameRules.NERVE_REGEN_SECONDS,
             job = jobInfo,
             travel = travel?.toDomain(),
@@ -438,18 +438,19 @@ class TornApiV2(
     }
 
     /**
-     * Energy recovery pace (issue #92): fixed by donator status — donators
-     * recover 5 energy per 10 minutes (120 s/point), everyone else 5 per 15
-     * minutes (180 s/point). The bar's own `interval`/`increment` is
+     * Seconds between energy regen chunks (issue #92): fixed by donator
+     * status — donators recover [GameRules.ENERGY_REGEN_CHUNK] energy every
+     * 10 minutes, everyone else every 15 minutes. Torn adds the chunk in one
+     * go, never point by point. The bar's own `interval`/`increment` is
      * deliberately not used here; Torn's published rule is the source of truth.
      */
-    private fun energyPaceSecondsPerPoint(donatorStatus: String?): Int {
+    private fun chunkSecondsForDonator(donatorStatus: String?): Int {
         val isDonator = donatorStatus.equals("Donator", ignoreCase = true) ||
             donatorStatus.equals("Subscriber", ignoreCase = true)
         return if (isDonator) {
-            GameRules.ENERGY_REGEN_SECONDS_DONATOR
+            GameRules.ENERGY_REGEN_CHUNK_SECONDS_DONATOR
         } else {
-            GameRules.ENERGY_REGEN_SECONDS_FREE
+            GameRules.ENERGY_REGEN_CHUNK_SECONDS_FREE
         }
     }
 
