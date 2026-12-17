@@ -15,11 +15,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Refresh
@@ -38,6 +44,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -347,14 +354,21 @@ private fun StatusHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gameLink({ links.open(GameTarget.Bank) }, "Open bank", minTouchTarget = 0.dp, shape = RoundedCornerShape(12.dp))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Text(
                         Formatting.money(status.money),
                         style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.gameLink(
+                            { links.open(GameTarget.Bank) },
+                            "Open bank",
+                            minTouchTarget = 0.dp,
+                            shape = RoundedCornerShape(12.dp),
+                        ),
                     )
                     Spacer(Modifier.weight(1f))
+                    PointsElement(status.points, links)
+                    Spacer(Modifier.width(8.dp))
                     Text(
                         "Updated ${Formatting.relative(status.lastUpdated / 1000L, nowMs)}",
                         style = MaterialTheme.typography.labelSmall,
@@ -363,6 +377,51 @@ private fun StatusHeader(
                 }
             }
         }
+    }
+}
+
+/**
+ * The points balance in the status main card (#104): single tap opens the
+ * Points Store, double tap the Points Market. One [pointerInput] drives both
+ * gestures (a stacked clickable would swallow the first tap of a double tap,
+ * see the TimerLine comment); [rememberUpdatedState] keeps the handler fresh
+ * across recompositions. Accessibility exposes the single tap as the click
+ * action and the double tap as a custom action.
+ */
+@Composable
+private fun PointsElement(points: Long, links: GameLinkHandler) {
+    val linksState = rememberUpdatedState(links)
+    Box(
+        modifier = Modifier
+            .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onTap = { linksState.value.open(GameTarget.PointsStore) },
+                    onDoubleTap = { linksState.value.open(GameTarget.PointsMarket) },
+                )
+            }
+            .semantics {
+                onClick(label = "Open points store") {
+                    links.open(GameTarget.PointsStore)
+                    true
+                }
+                customActions = listOf(
+                    CustomAccessibilityAction("Open points market") {
+                        links.open(GameTarget.PointsMarket)
+                        true
+                    },
+                )
+            }
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "${Formatting.number(points)} points",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+        )
     }
 }
 

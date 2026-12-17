@@ -403,6 +403,7 @@ class TornApiV2(
             health = bars.life?.current ?: 0,
             happy = bars.happy?.current ?: 0,
             money = money?.wallet ?: 0L,
+            points = money?.points?.toLong() ?: 0L,
             chain = bars.chain?.current ?: 0,
             maxEnergy = bars.energy?.maximum ?: GameRules.maxEnergy(level),
             maxNerve = bars.nerve?.maximum ?: GameRules.maxNerve(level),

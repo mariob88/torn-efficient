@@ -20,6 +20,8 @@ data class StatusEntity(
     val health: Int,
     val happy: Int,
     val money: Long,
+    /** Torn points balance (v2 `money.points`); 0 for legacy rows. */
+    val points: Long = 0L,
     val chain: Int,
     val maxEnergy: Int,
     val maxNerve: Int,

@@ -77,6 +77,19 @@ sealed interface GameTarget {
         override val refresh get() = setOf(RefreshScope.STATUS)
     }
 
+    /** Points Store (`points.php`) — buy points with cash (money → points). */
+    data object PointsStore : GameTarget {
+        override val key = "points.store"
+        override val title = "Points store"
+        override val refresh get() = setOf(RefreshScope.STATUS)
+    }
+
+    /** Points Market (`pmarket.php`) — trade points with other players. */
+    data object PointsMarket : GameTarget {
+        override val key = "points.market"
+        override val title = "Points market"
+    }
+
     data object Education : GameTarget {
         override val key = "education"
         override val title = "Education"
@@ -222,7 +235,7 @@ sealed interface GameTarget {
             Gym, Crimes, Hospital, Items, Travel, Home, Bank, Education, JobList,
             Faction, FactionChain, FactionCrimes, Forums, Messages, Events, City,
             Casino, Properties, StockMarket, Racing, Awards, HallOfFame, Missions,
-            HospitalView, JailView, ApiKeyPage,
+            HospitalView, JailView, ApiKeyPage, PointsStore, PointsMarket,
         )
 
         /**

@@ -37,6 +37,7 @@ class MappersTest {
             health = 90,
             happy = 70,
             money = 999,
+            points = 4321,
             chain = 1,
             maxEnergy = 12,
             maxNerve = 10,
@@ -124,6 +125,7 @@ class MappersTest {
         assertEquals(12, entity.warOurChain)
         assertEquals(31, entity.warTheirChain)
         assertTrue(entity.warRules!!.contains("Day War"))
+        assertEquals(4321L, entity.points)
         assertEquals(1000L, entity.bankAmount)
         assertEquals(1131L, entity.hofAttacks)
         assertEquals(92224L, entity.hofBattleStatsPosition)

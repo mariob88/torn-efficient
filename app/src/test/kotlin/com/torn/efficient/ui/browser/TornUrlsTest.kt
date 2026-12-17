@@ -19,6 +19,8 @@ class TornUrlsTest {
         GameTarget.Travel to "https://www.torn.com/page.php?sid=travel",
         GameTarget.Home to "https://www.torn.com/index.php",
         GameTarget.Bank to "https://www.torn.com/bank.php",
+        GameTarget.PointsStore to "https://www.torn.com/page.php?sid=points",
+        GameTarget.PointsMarket to "https://www.torn.com/pmarket.php",
         GameTarget.Education to "https://www.torn.com/education.php",
         GameTarget.JobList to "https://www.torn.com/joblist.php",
         GameTarget.Faction to "https://www.torn.com/factions.php?step=profile",

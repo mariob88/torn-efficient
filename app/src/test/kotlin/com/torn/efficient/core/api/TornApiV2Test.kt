@@ -251,6 +251,7 @@ class TornApiV2Test {
             assertEquals(1575, status.health) // v2 `bars.life`
             assertEquals(5025, status.happy)
             assertEquals(4572930L, status.money) // v2 `money.wallet`
+            assertEquals(903129L, status.points) // v2 `money.points`
             assertEquals(10, status.chain)
             // caps and regen come from the live API, not GameRules.
             assertEquals(150, status.maxEnergy)
