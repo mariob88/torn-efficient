@@ -117,6 +117,16 @@ class SettingsRepository(
         set(value) = plain.edit().putLong(FFSCOUTER_CHECKED_AT, value).apply()
 
     /**
+     * Explicitly remove the stored FFScouter key and its check timestamp.
+     * Leaves [ffScouterEnabled] and the Torn API key/data untouched; callers
+     * also drop cached estimates through `FfScouterRepository.clear()`.
+     */
+    fun clearFfScouterKey() {
+        secure.ffScouterKey = null
+        plain.edit().remove(FFSCOUTER_CHECKED_AT).apply()
+    }
+
+    /**
      * Validate the stored key against the API, cache the result.
      * Returns true when valid. Cheap: one `basic` call through the governor.
      */

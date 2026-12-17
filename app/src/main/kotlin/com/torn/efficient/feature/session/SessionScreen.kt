@@ -65,6 +65,7 @@ import com.torn.efficient.ui.browser.ProjectLinks
 import com.torn.efficient.ui.browser.openExternalUrl
 import com.torn.efficient.ui.components.GithubIcon
 import com.torn.efficient.ui.components.PlayerAvatar
+import com.torn.efficient.ui.components.gameLink
 
 @Composable
 fun SessionScreen(
@@ -139,6 +140,7 @@ fun SessionScreen(
                             onToggle = vm::setFfScouterEnabled,
                             onSaveKey = vm::saveFfScouterKey,
                             onCheckKey = vm::checkFfScouterKey,
+                            onRemoveKey = vm::clearFfScouterKey,
                         )
                     }
 
@@ -246,6 +248,7 @@ private fun ProjectFooter(modifier: Modifier = Modifier) {
 /** Connected-view identity row: Torn avatar, name and level/rank. */
 @Composable
 private fun PlayerHeader(player: UserStatus) {
+    val links = LocalGameLinks.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -254,6 +257,11 @@ private fun PlayerHeader(player: UserStatus) {
             name = player.name,
             imageUrl = player.avatarUrl,
             size = 64.dp,
+            modifier = Modifier.gameLink(
+                onClick = { links.open(GameTarget.Profile(player.playerId.toInt())) },
+                onClickLabel = "Open Torn profile",
+                shape = CircleShape,
+            ),
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
@@ -414,9 +422,12 @@ private fun FfScouterSection(
     onToggle: (Boolean) -> Unit,
     onSaveKey: (String) -> Unit,
     onCheckKey: () -> Unit,
+    onRemoveKey: () -> Unit,
 ) {
     val context = LocalContext.current
     var ffInput by remember { mutableStateOf("") }
+    var editingKey by remember { mutableStateOf(false) }
+    var confirmRemoveKey by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
@@ -445,29 +456,47 @@ private fun FfScouterSection(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+        }
 
-            if (!state.ffScouterHasKey) {
-                OutlinedTextField(
-                    value = ffInput,
-                    onValueChange = { ffInput = it },
-                    label = { Text("FFScouter key") },
-                    singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Password,
-                        autoCorrectEnabled = false,
-                    ),
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                PrimaryButton(
-                    text = "Save FFScouter key",
-                    loading = false,
-                    enabled = ffInput.isNotBlank(),
-                    onClick = { onSaveKey(ffInput); ffInput = "" },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            } else {
+        val showEditor = editingKey || (state.ffScouterEnabled && !state.ffScouterHasKey)
+        if (showEditor) {
+            OutlinedTextField(
+                value = ffInput,
+                onValueChange = { ffInput = it },
+                label = { Text(if (editingKey) "New FFScouter key" else "FFScouter key") },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    autoCorrectEnabled = false,
+                ),
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            PrimaryButton(
+                text = if (editingKey) "Save new key" else "Save FFScouter key",
+                loading = false,
+                enabled = ffInput.isNotBlank(),
+                onClick = {
+                    onSaveKey(ffInput)
+                    ffInput = ""
+                    editingKey = false
+                },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (editingKey) {
+                TextButton(
+                    onClick = {
+                        editingKey = false
+                        ffInput = ""
+                    },
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                ) {
+                    Text("Cancel")
+                }
+            }
+        } else if (state.ffScouterHasKey) {
+            if (state.ffScouterEnabled) {
                 Text(
                     text = ffScouterStatusLine(
                         hasKey = state.ffScouterHasKey,
@@ -485,8 +514,34 @@ private fun FfScouterSection(
                 ) {
                     Text(if (state.ffScouterChecking) "Checking…" else "Check key")
                 }
+            } else {
+                Text(
+                    "FFScouter key stored",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
             }
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                TextButton(onClick = {
+                    ffInput = ""
+                    editingKey = true
+                }) {
+                    Text("Change key")
+                }
+                TextButton(
+                    onClick = { confirmRemoveKey = true },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                ) {
+                    Text("Remove key")
+                }
+            }
+        }
 
+        if (state.ffScouterEnabled) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton(onClick = { openExternalUrl(context, FfScouterLinks.REGISTER) }) {
                     Text("Register at ffscouter.com")
@@ -496,6 +551,40 @@ private fun FfScouterSection(
                 }
             }
         }
+    }
+
+    if (confirmRemoveKey) {
+        AlertDialog(
+            onDismissRequest = { confirmRemoveKey = false },
+            title = { Text("Remove FFScouter key?") },
+            text = {
+                Text(
+                    "Estimated battle stats will stop working until a new FFScouter key " +
+                        "is added. The stored key and its check status will be deleted. " +
+                        "Your Torn API key and local Torn data are not affected."
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        onRemoveKey()
+                        confirmRemoveKey = false
+                        editingKey = false
+                        ffInput = ""
+                    },
+                    colors = ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.error,
+                    ),
+                ) {
+                    Text("Remove")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRemoveKey = false }) {
+                    Text("Cancel")
+                }
+            },
+        )
     }
 }
 
