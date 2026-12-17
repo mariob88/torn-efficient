@@ -363,15 +363,9 @@ private fun StatusHeader(
                             icon = ImageVector.vectorResource(R.drawable.ic_addiction),
                         )
                     }
-                    // Points pill (#104): single tap buys points, double tap trades them.
-                    Pill(
-                        "${Formatting.number(status.points)} points",
-                        MaterialTheme.colorScheme.onSurfaceVariant,
-                        { links.open(GameTarget.PointsStore) },
-                        "Open points store",
-                        onDoubleTap = { links.open(GameTarget.PointsMarket) },
-                        onDoubleTapLabel = "Open points market",
-                    )
+                    // City map entry point (#108): opens the city page in the
+                    // in-app browser, where the overlay highlights spawned items.
+                    Pill("Map", MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.City) }, "Open city map")
                     status.status?.let {
                         val target = statusPillTarget(status, nowMs)
                         val actionLabel = when (target) {

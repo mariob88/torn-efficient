@@ -32,7 +32,7 @@ torn-efficient was built to be the **native companion** you'd expect:
 ## What we deliberately don't do
 
 - ❌ **No automation** — no auto-train, auto-crime, auto-hospital
-- ❌ **No DOM reading** — the on-demand browser is a *viewer*, not a scraper
+- ❌ **No DOM reading** — the on-demand browser is a *viewer*, not a scraper. The one scoped exception is the city-map overlay: a local, highlight-only script that reads data Torn's own city page already loaded (its in-page model / mapData response) to mark spawned items. It makes no requests, collects nothing, and no app screen depends on it — every native screen still renders purely from the official API and the Room cache.
 - ❌ **No backend** — your data stays on your device
 - ❌ **No inventory/bazaar/mail** — scope is intentionally narrow (v0)
 
