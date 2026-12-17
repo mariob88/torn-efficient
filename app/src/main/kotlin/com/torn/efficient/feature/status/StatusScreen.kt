@@ -2,6 +2,7 @@ package com.torn.efficient.feature.status
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -45,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -56,6 +58,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.DetentionInfo
@@ -426,16 +430,27 @@ private fun StatusHeader(
 @Composable
 private fun PointsPill(points: Long, links: GameLinkHandler) {
     val linksState = rememberUpdatedState(links)
+    val scope = rememberCoroutineScope()
+    // Press feedback like the other pills' highlight: a tint while held AND a
+    // short flash after release, so a quick tap is visibly acknowledged too
+    // (a hold-only tint vanishes before the eye catches it). A real ripple is
+    // not reachable here: the double-tap gesture needs a single pointerInput,
+    // and a stacked clickable would swallow the first tap.
     var pressed by remember { mutableStateOf(false) }
+    var flash by remember { mutableStateOf(false) }
     val pillShape = RoundedCornerShape(50)
+    val backgroundColor by animateColorAsState(
+        targetValue = if (pressed || flash) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
+        } else {
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+        },
+        label = "pointsPillBackground",
+    )
     Box(
         modifier = Modifier
             .clip(pillShape)
-            .background(
-                if (pressed) MaterialTheme.colorScheme.surfaceVariant
-                else MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
-                pillShape,
-            )
+            .background(backgroundColor, pillShape)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
@@ -443,8 +458,22 @@ private fun PointsPill(points: Long, links: GameLinkHandler) {
                         tryAwaitRelease()
                         pressed = false
                     },
-                    onTap = { linksState.value.open(GameTarget.PointsStore) },
-                    onDoubleTap = { linksState.value.open(GameTarget.PointsMarket) },
+                    onTap = {
+                        linksState.value.open(GameTarget.PointsStore)
+                        flash = true
+                        scope.launch {
+                            delay(FLASH_MS)
+                            flash = false
+                        }
+                    },
+                    onDoubleTap = {
+                        linksState.value.open(GameTarget.PointsMarket)
+                        flash = true
+                        scope.launch {
+                            delay(FLASH_MS)
+                            flash = false
+                        }
+                    },
                 )
             }
             .semantics {
@@ -468,6 +497,8 @@ private fun PointsPill(points: Long, links: GameLinkHandler) {
         )
     }
 }
+
+private const val FLASH_MS = 250L
 
 @Composable
 private fun Pill(
