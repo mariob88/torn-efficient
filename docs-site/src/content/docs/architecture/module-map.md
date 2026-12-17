@@ -60,7 +60,7 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 | File | Purpose |
 |------|---------|
 | `Models.kt`, `Forum.kt`, `WarDetail.kt`, `FfScouter.kt` | Domain types (no Android imports → unit-testable). |
-| `GameRules.kt` | Fallback caps/regen used only when the API omits a bar. |
+| `GameRules.kt` | Fallback caps/regen + the fixed donator/free energy pace (5 energy / 10 min vs / 15 min). |
 | `WarRules.kt` | Pure faction-war helpers (sorting, score fraction, online counts). |
 | `Detention.kt` | Keyword classification of hospital/jail from the status string. |
 

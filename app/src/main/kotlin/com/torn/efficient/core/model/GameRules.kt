@@ -20,11 +20,20 @@ object GameRules {
     /** Fallback max nerve (real cap from `bars.nerve.maximum`). */
     const val BASE_MAX_NERVE = 10
 
-    /** Fallback seconds per energy point (real value from `interval/increment`). */
-    const val ENERGY_REGEN_SECONDS = 300
-
     /** Fallback seconds per nerve point (real value from `interval/increment`). */
     const val NERVE_REGEN_SECONDS = 1800
+
+    /**
+     * Energy recovery arrives in fixed chunks (issue #92): Torn adds the
+     * whole chunk at once, never point by point. Chunk size is 5 for
+     * everyone; the interval between chunks depends on donator status —
+     * donators get +5 every 10 minutes, free players +5 every 15 minutes.
+     * Derived from `profile.donator_status`, not from the bar's
+     * `interval`/`increment`.
+     */
+    const val ENERGY_REGEN_CHUNK = 5
+    const val ENERGY_REGEN_CHUNK_SECONDS_DONATOR = 600
+    const val ENERGY_REGEN_CHUNK_SECONDS_FREE = 900
 
     /** Fallback max energy: roughly tracks the player's level. */
     fun maxEnergy(level: Int): Int = level.coerceAtLeast(1)

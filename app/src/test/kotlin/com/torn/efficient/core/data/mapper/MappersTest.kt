@@ -42,7 +42,7 @@ class MappersTest {
             maxNerve = 10,
             maxHealth = 100,
             maxHappy = 100,
-            energySecondsPerPoint = 300,
+            energyRegenChunkSeconds = 600,
             nerveSecondsPerPoint = 1800,
             job = JobInfo(
                 name = "Courier",
@@ -148,7 +148,7 @@ class MappersTest {
             playerId = 1, name = "n", level = 1, rank = null, status = null,
             energy = 0, nerve = 0, health = 0, happy = 0, money = 0, chain = 0,
             maxEnergy = 1, maxNerve = 1, maxHealth = 1, maxHappy = 1,
-            energySecondsPerPoint = 300, nerveSecondsPerPoint = 1800,
+            energyRegenChunkSeconds = 600, nerveSecondsPerPoint = 1800,
             job = null, travel = null, lastUpdated = 1,
         )
         val entity = status.toEntity()

@@ -59,6 +59,37 @@ class TimerServiceTest {
         assertEquals(50, TimerService.projected(50, 100, 0, 1000))
     }
 
+    // --- chunked regen (energy) ------------------------------------------------
+
+    @Test
+    fun `projectedChunks gains a whole chunk per interval, never point by point`() {
+        // Issue #92 review: energy arrives +5 at once every chunkSeconds.
+        assertEquals(90, TimerService.projectedChunks(90, 100, 5, 600, 599))   // not yet a chunk
+        assertEquals(95, TimerService.projectedChunks(90, 100, 5, 600, 600))  // first chunk lands
+        assertEquals(100, TimerService.projectedChunks(90, 100, 5, 600, 1200)) // clamped at max
+        assertEquals(90, TimerService.projectedChunks(90, 100, 5, 600, 0))
+    }
+
+    @Test
+    fun `projectedChunks returns the input unchanged when full or degenerate`() {
+        assertEquals(100, TimerService.projectedChunks(100, 100, 5, 600, 1000))
+        assertEquals(50, TimerService.projectedChunks(50, 0, 5, 600, 1000))
+        assertEquals(50, TimerService.projectedChunks(50, 100, 0, 600, 1000))
+        assertEquals(50, TimerService.projectedChunks(50, 100, 5, 0, 1000))
+    }
+
+    @Test
+    fun `fillAtChunks fills in whole chunks`() {
+        // 90/100, chunks of 5 every 600s -> one chunk (missing 10 = 2 chunks).
+        assertEquals(lastUpdatedMs / 1000L + 1200, TimerService.fillAtChunks(lastUpdatedMs, 90, 100, 5, 600))
+        // Missing not a multiple of the chunk still rounds up to whole chunks.
+        assertEquals(lastUpdatedMs / 1000L + 600, TimerService.fillAtChunks(lastUpdatedMs, 98, 100, 5, 600))
+        assertNull(TimerService.fillAtChunks(lastUpdatedMs, 100, 100, 5, 600))
+        assertNull(TimerService.fillAtChunks(lastUpdatedMs, 50, 0, 5, 600))
+        assertNull(TimerService.fillAtChunks(lastUpdatedMs, 50, 100, 0, 600))
+        assertNull(TimerService.fillAtChunks(lastUpdatedMs, 50, 100, 5, 0))
+    }
+
     // --- timerLengthSeconds -------------------------------------------------
 
     @Test

@@ -37,7 +37,7 @@ internal fun StatusEntity.toDomain(): UserStatus = UserStatus(
     maxNerve = maxNerve,
     maxHealth = maxHealth,
     maxHappy = maxHappy,
-    energySecondsPerPoint = energySecondsPerPoint,
+    energyRegenChunkSeconds = energyRegenChunkSeconds,
     nerveSecondsPerPoint = nerveSecondsPerPoint,
     job = toJobInfo(),
     travel = if (travelDestination != null || travelDeparted != null || travelArrived != null) TravelInfo(
@@ -147,7 +147,7 @@ internal fun UserStatus.toEntity(): StatusEntity = StatusEntity(
     maxNerve = maxNerve,
     maxHealth = maxHealth,
     maxHappy = maxHappy,
-    energySecondsPerPoint = energySecondsPerPoint,
+    energyRegenChunkSeconds = energyRegenChunkSeconds,
     nerveSecondsPerPoint = nerveSecondsPerPoint,
     jobName = job?.name,
     jobPosition = job?.position,

@@ -22,7 +22,13 @@ class GameRulesTest {
 
     @Test
     fun `regen constants are positive seconds`() {
-        assertTrue(GameRules.ENERGY_REGEN_SECONDS > 0)
+        // Issue #92: energy arrives in chunks of 5; the chunk interval is fixed
+        // by donator status — donators get one every 10 min (600 s), free users
+        // every 15 min (900 s); nerve keeps its per-point fallback.
+        assertEquals(5, GameRules.ENERGY_REGEN_CHUNK)
+        assertEquals(600, GameRules.ENERGY_REGEN_CHUNK_SECONDS_DONATOR)
+        assertEquals(900, GameRules.ENERGY_REGEN_CHUNK_SECONDS_FREE)
+        assertTrue(GameRules.ENERGY_REGEN_CHUNK_SECONDS_DONATOR < GameRules.ENERGY_REGEN_CHUNK_SECONDS_FREE)
         assertTrue(GameRules.NERVE_REGEN_SECONDS > 0)
     }
 }

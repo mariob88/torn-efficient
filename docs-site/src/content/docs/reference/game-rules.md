@@ -8,21 +8,23 @@ sidebar:
 
 Everything in `core/model/` is **Android-free** (no Android or Compose imports), so every rule here runs in plain JVM unit tests. The first thing to understand: the app does **not** implement Torn's game logic — the API reports authoritative values, and the code below only fills gaps and formats results.
 
-## Bar caps & regen (`GameRules.kt`) — fallbacks only
+## Bar caps & regen (`GameRules.kt`)
 
-> ⚠️ **The API is the source of truth.** Real bar caps depend on level, donator status, property, and per-bar modifiers; Torn reports them in `bars.*.maximum` with regen in `interval/increment`. The constants below are used **only when the API omits a bar**, so the UI still has something to render (countdowns computed locally = zero extra API spend).
+> ⚠️ **The API is the source of truth — except for the energy pace.** Real bar caps depend on level, donator status, property, and per-bar modifiers; Torn reports them in `bars.*.maximum` with regen in `interval/increment`. The cap/nerve constants below are used **only when the API omits a bar**, so the UI still has something to render (countdowns computed locally = zero extra API spend). The energy recovery is the exception: it arrives in fixed chunks of 5 derived from `profile.donator_status` (donators get +5 every 10 min, everyone else +5 every 15 min), so `TornApiV2` never uses the energy bar's `interval/increment` for it.
 
 | Constant / function | Value | Meaning |
 |---------------------|-------|---------|
 | `MAX_HEALTH` | 100 | Fallback max health. |
 | `MAX_HAPPY` | 100 | Fallback max happy. |
 | `BASE_MAX_NERVE` | 10 | Fallback max nerve. |
-| `ENERGY_REGEN_SECONDS` | 300 | Fallback seconds per energy point (5 min). |
+| `ENERGY_REGEN_CHUNK` | 5 | Energy arrives in chunks of 5 — Torn adds the whole chunk at once, never point by point. |
+| `ENERGY_REGEN_CHUNK_SECONDS_DONATOR` | 600 | Seconds between energy chunks for donators (+5 every 10 min). Fixed by donator status. |
+| `ENERGY_REGEN_CHUNK_SECONDS_FREE` | 900 | Seconds between energy chunks for free players (+5 every 15 min). Fixed by donator status. |
 | `NERVE_REGEN_SECONDS` | 1800 | Fallback seconds per nerve point (30 min). |
 | `maxEnergy(level)` | `level.coerceAtLeast(1)` | Fallback max energy — roughly tracks level. |
 | `maxNerve(level)` | 10 | Fallback max nerve (level-independent). |
 
-**Example.** A level-5 player whose API response omits the energy bar renders a meter with cap 5 and a 5-minute-per-point regen countdown; if the API *does* report `bars.energy.maximum = 6` (e.g. from a property), that value wins. Torn balances change — these numbers are isolated in one object so tuning is a one-line change.
+**Example.** A level-5 player whose API response omits the energy bar renders a meter with cap 5 and the donator/free energy chunk countdown (+5 every 600 s or 900 s); if the API *does* report `bars.energy.maximum = 6` (e.g. from a property), that value wins. Torn balances change — these numbers are isolated in one object so tuning is a one-line change.
 
 ## Hospital & jail (`Detention.kt`)
 

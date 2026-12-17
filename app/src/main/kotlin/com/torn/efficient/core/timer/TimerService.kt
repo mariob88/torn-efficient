@@ -239,6 +239,41 @@ class TimerService(private val context: Context) {
         }
 
         /**
+         * Chunked regen projection (energy): Torn adds [chunk] points at once
+         * every [chunkSeconds], so the projected value jumps in steps of
+         * [chunk] at chunk boundaries — never point by point.
+         */
+        fun projectedChunks(
+            value: Int,
+            max: Int,
+            chunk: Int,
+            chunkSeconds: Int,
+            elapsedSeconds: Long,
+        ): Int {
+            if (max <= 0 || value >= max || chunk <= 0 || chunkSeconds <= 0) return value
+            val gainedChunks = elapsedSeconds / chunkSeconds
+            return (value + gainedChunks.toLong() * chunk).coerceAtMost(max.toLong()).toInt()
+        }
+
+        /**
+         * Epoch seconds when a chunked bar fills: [chunk] points land every
+         * [chunkSeconds], so the bar fills in whole chunks
+         * (`ceil(missing / chunk)` of them), anchored to the snapshot.
+         */
+        fun fillAtChunks(
+            lastUpdatedMs: Long,
+            value: Int,
+            max: Int,
+            chunk: Int,
+            chunkSeconds: Int,
+        ): Long? {
+            if (max <= 0 || value >= max || chunk <= 0 || chunkSeconds <= 0) return null
+            val missing = max - value
+            val chunks = (missing + chunk - 1) / chunk
+            return lastUpdatedMs / 1000L + chunks.toLong() * chunkSeconds
+        }
+
+        /**
          * Whole seconds between [nowMs] and [atMs], clamped to a non-negative
          * [Int] — the shape [AlarmClock.EXTRA_LENGTH] expects.
          */

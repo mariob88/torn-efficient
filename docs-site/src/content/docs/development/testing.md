@@ -22,7 +22,7 @@ All tests are **plain JVM unit tests** under `app/src/test/` (JUnit 4 + coroutin
 | `core/data/mapper/MappersTest.kt` | Entity ↔ domain round-trips; corrupt JSON degrades to empty instead of throwing. |
 | `core/data/repo/ForumRepositoryTest.kt` | Repository delegation to the forum API (MockEngine). |
 | `core/model/DetentionTest.kt` | Hospital/jail keyword classification, including free-form status strings. |
-| `core/model/GameRulesTest.kt` | Fallback caps/regen formulas. |
+| `core/model/GameRulesTest.kt` | Fallback caps/regen formulas + the donator/free energy pace. |
 | `core/model/WarRulesTest.kt` | Member classification/sorting, score fraction, online counts. |
 | `core/timer/TimerServiceTest.kt` | Pure deadline math: fill times, projection, timer length and notification ids. Scheduling itself is device-verified. |
 | `feature/events/EventFormattingTest.kt` | Event text cleanup/formatting (HTML → plain). |

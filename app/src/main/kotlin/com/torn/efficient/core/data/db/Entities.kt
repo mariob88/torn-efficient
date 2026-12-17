@@ -1,5 +1,6 @@
 package com.torn.efficient.core.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -24,7 +25,13 @@ data class StatusEntity(
     val maxNerve: Int,
     val maxHealth: Int,
     val maxHappy: Int,
-    val energySecondsPerPoint: Int,
+    /**
+     * Seconds between energy regen chunks (chunk = [com.torn.efficient.core.model.GameRules.ENERGY_REGEN_CHUNK]
+     * energy). The column keeps its legacy name so no DB migration is needed;
+     * the domain field is [com.torn.efficient.core.model.UserStatus.energyRegenChunkSeconds].
+     */
+    @ColumnInfo(name = "energySecondsPerPoint")
+    val energyRegenChunkSeconds: Int,
     val nerveSecondsPerPoint: Int,
     val jobName: String?,
     val jobPosition: String?,

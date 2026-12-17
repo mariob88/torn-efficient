@@ -1870,7 +1870,7 @@ private fun TravelCardPreview() {
                 maxNerve = 100,
                 maxHealth = 100,
                 maxHappy = 100,
-                energySecondsPerPoint = 2,
+                energyRegenChunkSeconds = 2,
                 nerveSecondsPerPoint = 3,
                 job = null,
                 travel = TravelInfo("Japan", departed, arrived),
