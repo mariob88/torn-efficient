@@ -368,9 +368,6 @@ private fun StatusHeader(
                             icon = ImageVector.vectorResource(R.drawable.ic_addiction),
                         )
                     }
-                    // City map entry point (#108): opens the city page in the
-                    // in-app browser, where the overlay highlights spawned items.
-                    Pill("Map", MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.City) }, "Open city map")
                     status.status?.let {
                         val target = statusPillTarget(status, nowMs)
                         val actionLabel = when (target) {
@@ -405,7 +402,7 @@ private fun StatusHeader(
                             shape = RoundedCornerShape(12.dp),
                         ),
                     )
-                    Spacer(Modifier.width(10.dp))
+                    Spacer(Modifier.width(8.dp))
                     PointsPill(status.points, links)
                     Spacer(Modifier.weight(1f))
                     Text(
@@ -413,6 +410,23 @@ private fun StatusHeader(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Spacer(Modifier.width(16.dp))
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_map),
+                        contentDescription = "Open city map",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .gameLink({ links.open(GameTarget.City) }, "Open city map"),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    IconButton(onClick = onRefresh) {
+                        Icon(
+                            imageVector = Icons.Filled.Refresh,
+                            contentDescription = "Refresh",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }
@@ -488,11 +502,11 @@ private fun PointsPill(points: Long, links: GameLinkHandler) {
                     },
                 )
             }
-            .padding(horizontal = 10.dp, vertical = 4.dp),
+            .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
         Text(
             "${Formatting.number(points)} points",
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.bodyLarge,
             maxLines = 1,
         )
     }
