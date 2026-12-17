@@ -360,7 +360,21 @@ private fun StatusHeader(
                     // City map entry point (#108): opens the city page in the
                     // in-app browser, where the overlay highlights spawned items.
                     Pill("Map", MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.City) }, "Open city map")
-                    status.status?.let { Pill(it, MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.HospitalView) }, "Open hospital") }
+                    status.status?.let {
+                        val target = statusPillTarget(status, nowMs)
+                        val actionLabel = when (target) {
+                            GameTarget.Home, GameTarget.Travel -> "Open travel"
+                            GameTarget.HospitalView -> "Open hospital"
+                            GameTarget.JailView -> "Open jail"
+                            else -> ""
+                        }
+                        Pill(
+                            it,
+                            MaterialTheme.colorScheme.onSurfaceVariant,
+                            target?.let { resolved -> { links.open(resolved) } },
+                            actionLabel,
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(14.dp))

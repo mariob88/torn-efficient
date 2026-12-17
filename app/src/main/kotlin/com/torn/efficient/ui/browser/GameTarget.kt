@@ -224,13 +224,22 @@ sealed interface GameTarget {
     }
 
     companion object {
-        /** Every [GameTarget] that carries no argument (used by tests and the preview). */
-        val fixedTargets: List<GameTarget> = listOf(
-            Gym, Crimes, Hospital, Items, Travel, Home, Bank, Education, JobList, Jobs,
-            Faction, FactionChain, FactionCrimes, Forums, Messages, Events, City,
-            Casino, Properties, StockMarket, Racing, Awards, HallOfFame, Missions,
-            HospitalView, JailView, ApiKeyPage,
-        )
+        /**
+         * Every [GameTarget] that carries no argument (used by tests and the preview).
+         *
+         * Lazy on purpose: eager initialization runs from `GameTarget.<clinit>`,
+         * which can be triggered by initialising any nested object first. That
+         * leaves the object currently being initialised null in the list, and
+         * [fromKey] would later crash on it.
+         */
+        val fixedTargets: List<GameTarget> by lazy {
+            listOf(
+                Gym, Crimes, Hospital, Items, Travel, Home, Bank, Education, JobList,
+                Jobs, Faction, FactionChain, FactionCrimes, Forums, Messages, Events, City,
+                Casino, Properties, StockMarket, Racing, Awards, HallOfFame, Missions,
+                HospitalView, JailView, ApiKeyPage,
+            )
+        }
 
         /**
          * Parses a key produced by [key]; returns `null` for anything unknown.
