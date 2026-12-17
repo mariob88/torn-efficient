@@ -319,7 +319,7 @@ private fun JobCard(job: JobInfo?, active: Boolean, links: GameLinkHandler) {
         icon = Icons.Filled.Build,
         tint = JobColor,
         backdrop = { JobBriefcaseBackdrop(active = active) },
-        onClick = { links.open(GameTarget.JobList) },
+        onClick = { links.open(GameTarget.Jobs) },
     ) {
         if (job?.name == null) {
             Text("No job", style = MaterialTheme.typography.headlineSmall)
