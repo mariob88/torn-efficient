@@ -339,7 +339,21 @@ private fun StatusHeader(
                         }
                     }
                     if (status.chain > 0) Pill("Chain ×${status.chain}", EnergyColor, { links.open(GameTarget.FactionChain) }, "Open faction chain")
-                    status.status?.let { Pill(it, MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.HospitalView) }, "Open hospital") }
+                    status.status?.let {
+                        val target = statusPillTarget(status, nowMs)
+                        val actionLabel = when (target) {
+                            GameTarget.Home, GameTarget.Travel -> "Open travel"
+                            GameTarget.HospitalView -> "Open hospital"
+                            GameTarget.JailView -> "Open jail"
+                            else -> ""
+                        }
+                        Pill(
+                            it,
+                            MaterialTheme.colorScheme.onSurfaceVariant,
+                            target?.let { resolved -> { links.open(resolved) } },
+                            actionLabel,
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(14.dp))
