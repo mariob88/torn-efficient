@@ -8,6 +8,16 @@ sidebar:
 
 Curado a mano, del más reciente al más antiguo. Los releases de la app se cortan desde `main` (etiquetados `vX.Y.Z`); cada entrada enlaza los PRs que la entregaron. Los cambios solo de documentación y CI se listan brevemente — ver el [flujo de releases](/torn-efficient/es/development/release-flow/) para cómo se cortan las versiones.
 
+## v0.5.0 — 2026-12-17
+
+Estimates de battle stats de FFScouter (opt-in), avatares de jugador y correcciones de la pestaña de cuenta.
+
+- **Estimates de FFScouter** — estimates de battle stats de un tercero ([ffscouter.com](https://ffscouter.com/), opt-in): una insignia degradada teñida por la ratio de FairFight aparece junto a los miembros de la guerra de facción y a las filas de objetivos de la cadena (ambas listas ordenables por la estimate), y el diálogo de exploración de jugador gana un bloque completo de estimates; la pestaña de cuenta lleva el interruptor, la clave y la línea de estado, todo detrás de un modelo de dos claves — tu clave de Torn nunca se envía a un tercero ([#95](https://github.com/mariob88/torn-efficient/pull/95), [#97](https://github.com/mariob88/torn-efficient/pull/97), [#98](https://github.com/mariob88/torn-efficient/pull/98), [#99](https://github.com/mariob88/torn-efficient/pull/99), [#100](https://github.com/mariob88/torn-efficient/pull/100))
+- **Avatares de jugador** — fotos de perfil reales del CDN de imágenes de Torn en las pestañas Estado y Cuenta, con el círculo de letras como fallback permanente ([#94](https://github.com/mariob88/torn-efficient/pull/94))
+- **Governor de ritmo del foro** — las peticiones del foro ahora pasan por el governor de ritmo compartido, como cualquier otra llamada de API ([#93](https://github.com/mariob88/torn-efficient/pull/93))
+- **Correcciones de la cuenta** — una única fila de identidad sustituye al bloque de cabecera duplicado, y el ritmo de recuperación de energía sigue ahora el estado de donante ([#101](https://github.com/mariob88/torn-efficient/pull/101))
+- **Tooling** — Bouncy Castle 1.85 parcheado forzado para las herramientas de lint ([#91](https://github.com/mariob88/torn-efficient/pull/91))
+
 ## v0.4.0 — 2026-12-15
 
 El rediseño de la pestaña Cadena: watcher vía API, listas de objetivos y búsqueda avanzada.
