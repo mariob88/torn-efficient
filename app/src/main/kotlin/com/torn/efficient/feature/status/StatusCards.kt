@@ -377,11 +377,7 @@ private fun TravelCard(
         },
         // In Torn the card is the travel agency; abroad it opens the current
         // location's home page, whose shop is shown first.
-        onClick = if (travelling) {
-            { links.open(GameTarget.Home) }
-        } else {
-            { links.open(GameTarget.Travel) }
-        },
+        onClick = { links.open(travelTarget(status, nowMs)) },
         onDoubleTap = if (travelling) {
             {
                 arrival?.let {

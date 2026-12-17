@@ -357,7 +357,21 @@ private fun StatusHeader(
                             icon = ImageVector.vectorResource(R.drawable.ic_addiction),
                         )
                     }
-                    status.status?.let { Pill(it, MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.HospitalView) }, "Open hospital") }
+                    status.status?.let {
+                        val target = statusPillTarget(status, nowMs)
+                        val actionLabel = when (target) {
+                            GameTarget.Home, GameTarget.Travel -> "Open travel"
+                            GameTarget.HospitalView -> "Open hospital"
+                            GameTarget.JailView -> "Open jail"
+                            else -> ""
+                        }
+                        Pill(
+                            it,
+                            MaterialTheme.colorScheme.onSurfaceVariant,
+                            target?.let { resolved -> { links.open(resolved) } },
+                            actionLabel,
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(14.dp))
