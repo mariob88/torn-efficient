@@ -357,6 +357,9 @@ private fun StatusHeader(
                             icon = ImageVector.vectorResource(R.drawable.ic_addiction),
                         )
                     }
+                    // City map entry point (#108): opens the city page in the
+                    // in-app browser, where the overlay highlights spawned items.
+                    Pill("Map", MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.City) }, "Open city map")
                     status.status?.let {
                         val target = statusPillTarget(status, nowMs)
                         val actionLabel = when (target) {

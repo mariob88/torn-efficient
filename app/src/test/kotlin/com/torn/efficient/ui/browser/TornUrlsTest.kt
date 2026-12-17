@@ -57,6 +57,18 @@ class TornUrlsTest {
     }
 
     @Test
+    fun `city map guard matches only torn's city page`() {
+        assertTrue(TornUrls.isCityMap("https://www.torn.com/city.php"))
+        assertTrue(TornUrls.isCityMap("https://www.torn.com/city.php?step=map"))
+        assertTrue(TornUrls.isCityMap("https://www.torn.com/city.php#finds"))
+        assertFalse(TornUrls.isCityMap(null))
+        assertFalse(TornUrls.isCityMap("https://www.torn.com/pmarket.php"))
+        assertFalse(TornUrls.isCityMap("https://www.torn.com/city.php.evil.example/"))
+        assertFalse(TornUrls.isCityMap("https://evil.example/city.php"))
+        assertFalse(TornUrls.isCityMap("http://www.torn.com/city.php"))
+    }
+
+    @Test
     fun `every target produces the golden url`() {
         golden.forEach { (target, expected) -> assertEquals(expected, TornUrls.of(target)) }
     }
