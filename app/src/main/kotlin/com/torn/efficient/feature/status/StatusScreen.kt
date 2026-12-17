@@ -419,14 +419,6 @@ private fun StatusHeader(
                             .size(24.dp)
                             .gameLink({ links.open(GameTarget.City) }, "Open city map"),
                     )
-                    Spacer(Modifier.width(8.dp))
-                    IconButton(onClick = onRefresh) {
-                        Icon(
-                            imageVector = Icons.Filled.Refresh,
-                            contentDescription = "Refresh",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
             }
         }
