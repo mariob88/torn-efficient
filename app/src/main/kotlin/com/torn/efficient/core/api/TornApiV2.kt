@@ -30,6 +30,7 @@ import com.torn.efficient.core.api.model.UserListResponseDto
 import com.torn.efficient.core.api.model.UserListRowDto
 import com.torn.efficient.core.api.model.UserProfileDto
 import com.torn.efficient.core.api.model.UserSearchResponseDto
+import com.torn.efficient.core.api.model.UserIconDto
 import com.torn.efficient.core.api.model.UserStatusDto
 import com.torn.efficient.core.api.model.WorkStatsDto
 import com.torn.efficient.core.model.BankInfo
@@ -56,6 +57,7 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CoroutineScope
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
  * Torn API **v2** client (multi-select `user` endpoint) — the batching-friendly,
@@ -421,6 +423,7 @@ class TornApiV2(
             war = null,
             bank = money?.city_bank?.toDomain(),
             hof = hof?.toDomain(),
+            addictionPercent = parseAddictionPercent(icons),
             lastUpdated = nowMs,
         )
     }
@@ -573,6 +576,36 @@ class TornApiV2(
         /** Every `user` selection the status screen renders, in one request. */
         internal const val STATUS_SELECTIONS =
             "basic,bars,travel,job,money,jobpoints,workstats,cooldowns," +
-                "education,battlestats,organizedcrimes,faction,hof,profile"
+                "education,battlestats,organizedcrimes,faction,hof,profile,icons"
     }
+}
+
+private val ADDICTION_RANGE = Regex("""(\d+(?:\.\d+)?)\s*-\s*(\d+(?:\.\d+)?)\s*%""")
+// The trailing lookahead rejects open-ended tiers ("30%+"): a "+" means the
+// value is a floor of a tier, not an exact percentage.
+private val ADDICTION_EXACT = Regex("""(\d+(?:\.\d+)?)\s*%(?!\s*\+)""")
+
+/**
+ * The drug-addiction percentage from the `icons` selection (issue #107).
+ *
+ * Torn surfaces addiction as the brain icon; the game shows its exact
+ * percentage in the icon tooltip ("Your battle stats in combat are slightly
+ * reduced (5%)"), which the API exposes as the icon's `description`. The
+ * description is checked first, then the title. A text that only contains a
+ * tier range ("(1-4%)" … "(30%+)") is **not** an exact value and yields null
+ * — the pill stays hidden rather than showing an invented number. Icons
+ * unrelated to addiction are ignored; `null` icons (selection not granted)
+ * also yield null.
+ */
+internal fun parseAddictionPercent(icons: List<UserIconDto>?): Int? {
+    val icon = icons?.firstOrNull {
+        it.title?.contains("addiction", ignoreCase = true) == true ||
+            it.description?.contains("addiction", ignoreCase = true) == true
+    } ?: return null
+    for (text in listOfNotNull(icon.description, icon.title)) {
+        if (ADDICTION_RANGE.containsMatchIn(text)) return null // tier range, not exact
+        val exact = ADDICTION_EXACT.find(text) ?: continue
+        return exact.groupValues[1].toDouble().roundToInt()
+    }
+    return null
 }

@@ -34,6 +34,16 @@ data class UserStatusDto(
     val organizedcrimes: List<OrganizedCrimeDto>? = null,
     val faction: FactionDto? = null,
     val hof: HofDto? = null,
+    /** Personal icons (`icons` selection); the brain icon carries the addiction %. */
+    val icons: List<UserIconDto>? = null,
+)
+
+/** One entry of the `icons` selection: [id] plus the tooltip [title]/[description]. */
+@Serializable
+data class UserIconDto(
+    val id: Int? = null,
+    val title: String? = null,
+    val description: String? = null,
 )
 
 @Serializable
