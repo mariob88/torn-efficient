@@ -21,7 +21,7 @@ When no key is stored, the Account tab shows:
 
 With a valid key stored, the tab shows:
 
-- **Identity row** — your Torn avatar, display name and level/rank, read from the cached status snapshot. While the snapshot is still loading, a generic "Account / Your key is connected" header stands in for it; only one of the two rows is ever shown.
+- **Identity row** — your Torn avatar, display name and level/rank, read from the cached status snapshot. Tapping the avatar opens your Torn profile in the in-app browser. While the snapshot is still loading, a generic "Account / Your key is connected" header stands in for it; only one of the two rows is ever shown.
 - **Masked key** — your key shown as its first four characters, dots, and last four characters (e.g. `abc••••••••xyz`). The full key is never displayed again after it is stored.
 - **Re-validate** button — re-checks the key against the API and updates the status badge and "last validated" time.
 - **Remove key & local data** button (destructive) — opens a confirmation dialog ("This will delete your API key and all locally stored Torn data on this device.") with **Cancel** / **Remove data**. Confirming deletes the encrypted key, purges every locally cached table (status, events, chain targets) and clears the avatar cache, so the next launch starts from the connect screen.

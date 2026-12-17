@@ -65,6 +65,7 @@ import com.torn.efficient.ui.browser.ProjectLinks
 import com.torn.efficient.ui.browser.openExternalUrl
 import com.torn.efficient.ui.components.GithubIcon
 import com.torn.efficient.ui.components.PlayerAvatar
+import com.torn.efficient.ui.components.gameLink
 
 @Composable
 fun SessionScreen(
@@ -246,6 +247,7 @@ private fun ProjectFooter(modifier: Modifier = Modifier) {
 /** Connected-view identity row: Torn avatar, name and level/rank. */
 @Composable
 private fun PlayerHeader(player: UserStatus) {
+    val links = LocalGameLinks.current
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
@@ -254,6 +256,11 @@ private fun PlayerHeader(player: UserStatus) {
             name = player.name,
             imageUrl = player.avatarUrl,
             size = 64.dp,
+            modifier = Modifier.gameLink(
+                onClick = { links.open(GameTarget.Profile(player.playerId.toInt())) },
+                onClickLabel = "Open Torn profile",
+                shape = CircleShape,
+            ),
         )
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
