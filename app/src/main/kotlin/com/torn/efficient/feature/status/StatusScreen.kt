@@ -44,6 +44,7 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -400,6 +401,8 @@ private fun StatusHeader(
                             shape = RoundedCornerShape(12.dp),
                         ),
                     )
+                    Spacer(Modifier.width(10.dp))
+                    PointsPill(status.points, links)
                     Spacer(Modifier.weight(1f))
                     Text(
                         "Updated ${Formatting.relative(status.lastUpdated / 1000L, nowMs)}",
@@ -412,55 +415,74 @@ private fun StatusHeader(
     }
 }
 
+/**
+ * The points balance as a pill right next to the TC balance (#104): same type
+ * size as the money amount, and highlighted while pressed like the other pills.
+ * Single tap opens the Points Store, double tap the Points Market. One
+ * pointerInput drives both gestures (a stacked clickable would swallow the
+ * first tap of a double tap); accessibility gets the single tap as the click
+ * action and the double tap as a custom action.
+ */
+@Composable
+private fun PointsPill(points: Long, links: GameLinkHandler) {
+    val linksState = rememberUpdatedState(links)
+    var pressed by remember { mutableStateOf(false) }
+    val pillShape = RoundedCornerShape(50)
+    Box(
+        modifier = Modifier
+            .clip(pillShape)
+            .background(
+                if (pressed) MaterialTheme.colorScheme.surfaceVariant
+                else MaterialTheme.colorScheme.surface.copy(alpha = 0.55f),
+                pillShape,
+            )
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                    onTap = { linksState.value.open(GameTarget.PointsStore) },
+                    onDoubleTap = { linksState.value.open(GameTarget.PointsMarket) },
+                )
+            }
+            .semantics {
+                onClick(label = "Open points store") {
+                    links.open(GameTarget.PointsStore)
+                    true
+                }
+                customActions = listOf(
+                    CustomAccessibilityAction("Open points market") {
+                        links.open(GameTarget.PointsMarket)
+                        true
+                    },
+                )
+            }
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    ) {
+        Text(
+            "${Formatting.number(points)} points",
+            style = MaterialTheme.typography.titleLarge,
+            maxLines = 1,
+        )
+    }
+}
+
 @Composable
 private fun Pill(
     text: String,
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onClick: (() -> Unit)? = null,
     onClickLabel: String = "",
-    onDoubleTap: (() -> Unit)? = null,
-    onDoubleTapLabel: String = "",
     icon: ImageVector? = null,
 ) {
     val pillShape = RoundedCornerShape(50)
     val backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
-    // pointerInput(Unit) captures the lambdas on first composition, so read
-    // the latest handlers through remembered state (same pattern as TimerLine).
-    val onClickState = rememberUpdatedState(onClick)
-    val onDoubleTapState = rememberUpdatedState(onDoubleTap)
     Box(
         modifier = Modifier
             .background(backgroundColor, pillShape)
-            .clip(pillShape)
-            .let { base ->
-                if (onDoubleTap != null) {
-                    // One pointerInput for both gestures: a stacked clickable
-                    // would consume the first tap of a double tap. Accessibility
-                    // gets the single tap as the click action and the double
-                    // tap as a custom action.
-                    base
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onTap = { onClickState.value?.invoke() },
-                                onDoubleTap = { onDoubleTapState.value?.invoke() },
-                            )
-                        }
-                        .semantics {
-                            onClick(label = onClickLabel) {
-                                onClickState.value?.invoke()
-                                true
-                            }
-                            customActions = listOf(
-                                CustomAccessibilityAction(onDoubleTapLabel) {
-                                    onDoubleTapState.value?.invoke()
-                                    true
-                                },
-                            )
-                        }
-                } else {
-                    base.gameLink(onClick, onClickLabel, minTouchTarget = 0.dp, shape = pillShape)
-                }
-            },
+            .gameLink(onClick, onClickLabel, minTouchTarget = 0.dp, shape = pillShape),
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
