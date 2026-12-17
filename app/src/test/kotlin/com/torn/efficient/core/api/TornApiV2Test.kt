@@ -228,6 +228,50 @@ class TornApiV2Test {
         RateGovernor(callsPerMinute = 600, scope = scope, clock = { 0L })
 
     @Test
+    fun `icons selection maps the addiction percentage`() = runTest {
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        val api = TornApiV2(
+            keyProvider = { "secret-key" },
+            governor = governor,
+            scope = scope,
+            client = mockClient(
+                """
+                {
+                  "basic": { "name": "berlih" },
+                  "icons": [
+                    { "id": 61, "title": "Drug Addiction", "description": "Your battle stats in combat are slightly reduced (7%)" }
+                  ]
+                }
+                """.trimIndent(),
+            ),
+        )
+        assertEquals(7, api.getStatus().addictionPercent)
+    }
+
+    @Test
+    fun `icons without an exact percentage keep the addiction null`() = runTest {
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        val api = TornApiV2(
+            keyProvider = { "secret-key" },
+            governor = governor,
+            scope = scope,
+            client = mockClient(
+                """
+                {
+                  "basic": { "name": "berlih" },
+                  "icons": [ { "id": 57, "title": "Drug addiction (1-4%)" } ]
+                }
+                """.trimIndent(),
+            ),
+        )
+        assertNull(api.getStatus().addictionPercent)
+    }
+
+    @Test
     fun `decodes a combined v2 status payload`() = runTest {
         val scope = backgroundScope
         val governor = newGovernor(scope)
