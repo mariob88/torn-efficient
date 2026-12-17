@@ -7,6 +7,14 @@ import android.content.Intent
 import android.os.Build
 import android.os.SystemClock
 import android.util.Log
+import coil3.ImageLoader
+import coil3.annotation.ExperimentalCoilApi
+import coil3.disk.DiskCache
+import coil3.disk.directory
+import coil3.memory.MemoryCache
+import coil3.network.cachecontrol.CacheControlCacheStrategy
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import com.torn.efficient.core.api.FfScouterApiV1
 import com.torn.efficient.core.api.RateGovernor
 import com.torn.efficient.core.api.TornApi
 import com.torn.efficient.core.api.TornApiV2
@@ -19,6 +27,7 @@ import com.torn.efficient.core.data.prefs.SettingsRepository
 import com.torn.efficient.core.data.repo.ChainRepository
 import com.torn.efficient.core.data.repo.EventsRepository
 import com.torn.efficient.core.data.repo.FactionWarRepository
+import com.torn.efficient.core.data.repo.FfScouterRepository
 import com.torn.efficient.core.data.repo.ForumRepository
 import com.torn.efficient.core.data.repo.StatusRepository
 import com.torn.efficient.core.data.RefreshBus
@@ -53,6 +62,40 @@ class ServiceContainer(context: Context) {
     /** SEC-07: one hardened client shared by status and forum traffic. */
     private val httpClient: HttpClient = TornHttp.client()
 
+    /**
+     * Avatar image pipeline. Separate OkHttp stack from [httpClient]: the Ktor
+     * client injects the API key into `api.torn.com` URLs, while this one only
+     * ever sees public `profileimages.torn.com` URLs handed over by the API.
+     *
+     * The CDN serves content-addressed pictures with
+     * `Cache-Control: public, max-age=2678400, immutable`, so the cache-control
+     * strategy keeps them for the header lifetime; Coil sizes each request from
+     * the modifier and downsamples at decode time.
+     */
+    @OptIn(ExperimentalCoilApi::class)
+    val imageLoader: ImageLoader by lazy {
+        ImageLoader.Builder(appContext)
+            .components {
+                add(
+                    OkHttpNetworkFetcherFactory(
+                        cacheStrategy = { CacheControlCacheStrategy() },
+                    ),
+                )
+            }
+            .memoryCache {
+                MemoryCache.Builder()
+                    .maxSizePercent(appContext, 0.10)
+                    .build()
+            }
+            .diskCache {
+                DiskCache.Builder()
+                    .directory(appContext.cacheDir.resolve("avatar_cache"))
+                    .maxSizeBytes(50L * 1024 * 1024)
+                    .build()
+            }
+            .build()
+    }
+
     private val api: TornApi = TornApiV2(
         keyProvider = { settings.apiKey() },
         governor = governor,
@@ -69,6 +112,21 @@ class ServiceContainer(context: Context) {
     private val forumRepository = ForumRepository.create(
         keyProvider = { settings.apiKey() },
         defaultClient = { httpClient },
+        governor = governor,
+    )
+
+    /**
+     * FFScouter estimates: opt-in third-party data, batched and cached in memory
+     * for [FfScouterRepository.DEFAULT_TTL_MS]. Nothing is persisted; the
+     * repository returns empty until the feature is enabled *and* an FFScouter
+     * key is stored (two-key model, ADR-009 — never the Torn key).
+     */
+    private val ffScouterRepository = FfScouterRepository(
+        api = FfScouterApiV1(
+            keyProvider = { settings.ffScouterKey },
+            client = httpClient,
+        ),
+        enabled = { settings.ffScouterEnabled && !settings.ffScouterKey.isNullOrBlank() },
     )
 
     private val notificationScheduler = NotificationScheduler(appContext)
@@ -135,10 +193,15 @@ class ServiceContainer(context: Context) {
             database.chainDao().clearAll()
             database.chainDao().clearState()
         },
+        clearFfScouter = { ffScouterRepository.clear() },
         cancelRefresh = { RefreshScheduler.cancel(appContext) },
         clearNotifications = { notificationScheduler.clearState() },
         cancelTimers = { timerService.cancelAll() },
         stopChainWatch = { ChainWatchService.stop(appContext) },
+        clearAvatars = {
+            imageLoader.memoryCache?.clear()
+            imageLoader.diskCache?.clear()
+        },
     )
 
     // Public accessors ------------------------------------------------------
@@ -149,6 +212,7 @@ class ServiceContainer(context: Context) {
     fun forumRepository(): ForumRepository = forumRepository
     fun chainRepository(): ChainRepository = chainRepository
     fun api(): TornApi = api
+    fun ffScouterRepository(): FfScouterRepository = ffScouterRepository
     fun settingsRepository(): SettingsRepository = settings
     fun notificationScheduler(): NotificationScheduler = notificationScheduler
     fun timerService(): TimerService = timerService

@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material.icons.Icons
@@ -43,7 +42,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +52,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.DetentionInfo
 import com.torn.efficient.core.model.DetentionKind
+import com.torn.efficient.core.model.GameRules
 import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.core.timer.TimerService
 import com.torn.efficient.feature.status.StatusUiState.Loading
@@ -64,6 +63,7 @@ import com.torn.efficient.ui.browser.GameLinkHandler
 import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.browser.LocalGameLinks
 import com.torn.efficient.ui.components.EmptyState
+import com.torn.efficient.ui.components.PlayerAvatar
 import com.torn.efficient.ui.components.SectionHeader
 import com.torn.efficient.ui.components.StatBar
 import com.torn.efficient.ui.components.gameLink
@@ -290,19 +290,11 @@ private fun StatusHeader(
         ) {
             Column(Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            status.name.take(1).uppercase(),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                        )
-                    }
+                    PlayerAvatar(
+                        name = status.name,
+                        imageUrl = status.avatarUrl,
+                        size = 56.dp,
+                    )
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
@@ -410,9 +402,24 @@ private fun VitalsCard(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val energy = projected(status.energy, status.maxEnergy, status.energySecondsPerPoint, elapsedSeconds)
+    // Energy regen arrives in chunks (Torn adds [GameRules.ENERGY_REGEN_CHUNK]
+    // energy at once every chunkSeconds, never point by point); nerve regens
+    // point by point, so only energy uses the chunked projection.
+    val energy = TimerService.projectedChunks(
+        status.energy,
+        status.maxEnergy,
+        GameRules.ENERGY_REGEN_CHUNK,
+        status.energyRegenChunkSeconds,
+        elapsedSeconds,
+    )
     val nerve = projected(status.nerve, status.maxNerve, status.nerveSecondsPerPoint, elapsedSeconds)
-    val energyFill = fillAt(status, status.energy, status.maxEnergy, status.energySecondsPerPoint)
+    val energyFill = TimerService.fillAtChunks(
+        status.lastUpdated,
+        status.energy,
+        status.maxEnergy,
+        GameRules.ENERGY_REGEN_CHUNK,
+        status.energyRegenChunkSeconds,
+    )
     val nerveFill = fillAt(status, status.nerve, status.maxNerve, status.nerveSecondsPerPoint)
 
     // Double-tap a bar to arm a phone timer for the moment it fills. The
@@ -420,20 +427,13 @@ private fun VitalsCard(
     // recomputed at tap time, so a stale on-screen countdown can't schedule an
     // alarm in the past. [projectedValue] is only used for the "already full"
     // check, since it reflects the bar as it reads right now.
-    fun armFillTimer(
-        label: String,
-        projectedValue: Int,
-        snapshotValue: Int,
-        max: Int,
-        secondsPerPoint: Int,
-    ) {
+    fun armFillTimer(label: String, projectedValue: Int, max: Int, fillAtEpoch: Long?) {
         if (max <= 0 || projectedValue >= max) {
             Toast.makeText(context, "$label is already full", Toast.LENGTH_SHORT).show()
             return
         }
-        val fillAtEpoch = TimerService.fillAt(status.lastUpdated, snapshotValue, max, secondsPerPoint)
-            ?: return
-        scheduleTimer(label, fillAtEpoch, TimerService.STATUS_CHANNEL)
+        val epoch = fillAtEpoch ?: return
+        scheduleTimer(label, epoch, TimerService.STATUS_CHANNEL)
     }
 
     Card(
@@ -457,13 +457,7 @@ private fun VitalsCard(
                 onClick = { links.open(GameTarget.Gym) },
                 onClickLabel = "Open gym",
                 onDoubleTap = {
-                    armFillTimer(
-                        "Energy",
-                        projectedValue = energy,
-                        snapshotValue = status.energy,
-                        max = status.maxEnergy,
-                        secondsPerPoint = status.energySecondsPerPoint,
-                    )
+                    armFillTimer("Energy", projectedValue = energy, max = status.maxEnergy, fillAtEpoch = energyFill)
                 },
             )
             StatBar(
@@ -476,13 +470,7 @@ private fun VitalsCard(
                 onClick = { links.open(GameTarget.Crimes) },
                 onClickLabel = "Open crimes",
                 onDoubleTap = {
-                    armFillTimer(
-                        "Nerve",
-                        projectedValue = nerve,
-                        snapshotValue = status.nerve,
-                        max = status.maxNerve,
-                        secondsPerPoint = status.nerveSecondsPerPoint,
-                    )
+                    armFillTimer("Nerve", projectedValue = nerve, max = status.maxNerve, fillAtEpoch = nerveFill)
                 },
             )
             val isTraveling = status.travel?.arrived?.let { it * 1000L > nowMs } == true
@@ -649,7 +637,13 @@ private fun fillAt(status: UserStatus, value: Int, max: Int, secondsPerPoint: In
 
 private fun hasActiveCountdown(status: UserStatus, nowMs: Long): Boolean {
     val elapsed = ((nowMs - status.lastUpdated) / 1000L).coerceAtLeast(0L)
-    val energy = projected(status.energy, status.maxEnergy, status.energySecondsPerPoint, elapsed)
+    val energy = TimerService.projectedChunks(
+        status.energy,
+        status.maxEnergy,
+        GameRules.ENERGY_REGEN_CHUNK,
+        status.energyRegenChunkSeconds,
+        elapsed,
+    )
     val nerve = projected(status.nerve, status.maxNerve, status.nerveSecondsPerPoint, elapsed)
     fun future(epoch: Long?) = epoch != null && epoch * 1000L > nowMs
     return energy < status.maxEnergy ||

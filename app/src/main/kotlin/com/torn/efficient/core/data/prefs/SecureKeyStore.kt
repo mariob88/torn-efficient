@@ -9,14 +9,15 @@ import java.security.KeyStore
 
 /**
  * API key storage backed by Android Keystore (EncryptedSharedPreferences).
- * The key is never written to plain prefs, never logged, never in code
- * (AGENTS.md §4 — no secrets in the repo).
+ * Holds two independent keys — the Torn API key and the FFScouter key — in
+ * separate entries of the same encrypted file. Keys are never written to plain
+ * prefs, never logged, never in code (AGENTS.md §4 — no secrets in the repo).
  *
  * Keystore-backed files can become unreadable after an OS update or a backup
  * restore: the ciphertext survives but the Keystore master key does not. That
  * used to crash the app on the first frame, so creation is self-healing: drop
  * the stale file/key pair and start over. If the Keystore itself is unusable,
- * the app still starts and keeps the key in memory for this session.
+ * the app still starts and keeps the keys in memory for this session.
  */
 class SecureKeyStore(context: Context) {
 
@@ -28,14 +29,33 @@ class SecureKeyStore(context: Context) {
 
     /** Session-only fallback used when [prefs] is null. */
     @Volatile
-    private var memoryKey: String? = null
+    private var memoryApiKey: String? = null
 
-    /** False means the key will not survive a process restart. */
+    @Volatile
+    private var memoryFfScouterKey: String? = null
+
+    /** False means the keys will not survive a process restart. */
     val isAvailable: Boolean get() = prefs != null
 
+    /** The Torn API key, as configured in the account tab. */
     var apiKey: String?
-        get() = readKey()
-        set(value) = writeKey(value)
+        get() = readKey(KEY_API, memoryApiKey)
+        set(value) {
+            memoryApiKey = value?.trim()?.takeIf { it.isNotBlank() }
+            writeKey(KEY_API, value)
+        }
+
+    /**
+     * The FFScouter key — a *different* key, registered at ffscouter.com
+     * (two-key model, ADR-009). Never falls back to [apiKey]: the two
+     * credentials are independent.
+     */
+    var ffScouterKey: String?
+        get() = readKey(KEY_FFSCOUTER, memoryFfScouterKey)
+        set(value) {
+            memoryFfScouterKey = value?.trim()?.takeIf { it.isNotBlank() }
+            writeKey(KEY_FFSCOUTER, value)
+        }
 
     fun clear() {
         val current = prefs
@@ -43,33 +63,30 @@ class SecureKeyStore(context: Context) {
             runCatching { current.edit().clear().apply() }
                 .onFailure { Log.w(TAG, "Could not clear secure prefs", it) }
         }
-        memoryKey = null
+        memoryApiKey = null
+        memoryFfScouterKey = null
     }
 
-    private fun readKey(): String? {
-        val current = prefs ?: return memoryKey
+    private fun readKey(name: String, memory: String?): String? {
+        val current = prefs ?: return memory
         return try {
-            current.getString(KEY_API, null)?.takeIf { it.isNotBlank() } ?: memoryKey
+            current.getString(name, null)?.takeIf { it.isNotBlank() } ?: memory
         } catch (e: Exception) {
             Log.w(TAG, "Stored API key is unreadable; resetting secure storage", e)
             resetConnection()
-            memoryKey
+            memory
         }
     }
 
-    private fun writeKey(value: String?) {
+    private fun writeKey(name: String, value: String?) {
         val trimmed = value?.trim()?.takeIf { it.isNotBlank() }
         val current = prefs
-        if (current == null) {
-            memoryKey = trimmed
-            return
-        }
+        if (current == null) return
         try {
-            if (trimmed == null) current.edit().remove(KEY_API).apply()
-            else current.edit().putString(KEY_API, trimmed).apply()
+            if (trimmed == null) current.edit().remove(name).apply()
+            else current.edit().putString(name, trimmed).apply()
         } catch (e: Exception) {
             Log.w(TAG, "Could not persist API key; keeping it in memory", e)
-            memoryKey = trimmed
             resetConnection()
         }
     }
@@ -124,6 +141,7 @@ class SecureKeyStore(context: Context) {
         private const val TAG = "SecureKeyStore"
         private const val FILE_NAME = "torn_secure_prefs"
         private const val KEY_API = "torn_api_key"
+        private const val KEY_FFSCOUTER = "ffscouter_api_key"
         private const val ANDROID_KEYSTORE = "AndroidKeyStore"
     }
 }

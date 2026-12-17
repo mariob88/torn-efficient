@@ -191,6 +191,8 @@ export default defineConfig({
 								{ label: 'ADR-005 · Destructive Room migrations', slug: 'project/decisions/adr-005-destructive-room-migrations', translations: { es: 'ADR-005 · Migraciones destructivas de Room' } },
 								{ label: 'ADR-006 · No PR merged without owner review', slug: 'project/decisions/adr-006-owner-review-required', translations: { es: 'ADR-006 · Revisión del propietario obligatoria' } },
 								{ label: 'ADR-007 · Read-only API premise', slug: 'project/decisions/adr-007-read-only-api-premise', translations: { es: 'ADR-007 · Premisa de API de solo lectura' } },
+								{ label: 'ADR-008 · Torn image CDN', slug: 'project/decisions/adr-008-torn-image-cdn', translations: { es: 'ADR-008 · CDN de imágenes de Torn' } },
+								{ label: 'ADR-009 · Opt-in third-party estimates', slug: 'project/decisions/adr-009-third-party-estimates', translations: { es: 'ADR-009 · Estimaciones opcionales de terceros' } },
 							],
 						},
 					],

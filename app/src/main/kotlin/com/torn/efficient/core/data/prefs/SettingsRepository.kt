@@ -85,6 +85,38 @@ class SettingsRepository(
         set(value) = plain.edit().putString(KEY_LAST_SEARCH_FILTERS, value).apply()
 
     /**
+     * Opt-in for the FFScouter estimates (third-party data). **False by
+     * default**: enabling it also requires an FFScouter key ([ffScouterKey]),
+     * so the user must ask for it. Read on every FFScouter call
+     * ([com.torn.efficient.core.data.repo.FfScouterRepository]) so flipping it
+     * takes effect immediately.
+     */
+    var ffScouterEnabled: Boolean
+        get() = plain.getBoolean(FFSCOUTER_ENABLED, false)
+        set(value) = plain.edit().putBoolean(FFSCOUTER_ENABLED, value).apply()
+
+    /**
+     * The FFScouter key — a credential *separate* from the Torn API key
+     * (two-key model, ADR-009): registered at ffscouter.com, stored as its
+     * own encrypted entry. Null/blank until the user pastes one in the
+     * account tab; the estimates stay off without it.
+     */
+    var ffScouterKey: String?
+        get() = secure.ffScouterKey
+        set(value) {
+            secure.ffScouterKey = value
+        }
+
+    /**
+     * Epoch ms of the last successful FFScouter check-key (account tab's
+     * status line); 0 = never checked. Plain pref, so "Remove key" wipes it
+     * together with [ffScouterEnabled].
+     */
+    var ffScouterCheckedAt: Long
+        get() = plain.getLong(FFSCOUTER_CHECKED_AT, 0L)
+        set(value) = plain.edit().putLong(FFSCOUTER_CHECKED_AT, value).apply()
+
+    /**
      * Validate the stored key against the API, cache the result.
      * Returns true when valid. Cheap: one `basic` call through the governor.
      */
@@ -103,5 +135,7 @@ class SettingsRepository(
         private const val KEY_WATCH_ALERT_FIRED = "chain_watch_alert_fired"
         private const val KEY_WATCH_LAST_CHAIN_ID = "chain_watch_last_chain_id"
         private const val KEY_LAST_SEARCH_FILTERS = "chain_last_search_filters"
+        private const val FFSCOUTER_ENABLED = "ffscouter_enabled"
+        private const val FFSCOUTER_CHECKED_AT = "ffscouter_checked_at"
     }
 }

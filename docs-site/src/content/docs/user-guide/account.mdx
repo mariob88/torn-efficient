@@ -4,10 +4,10 @@ description: 'The Account tab: connecting your Torn API key, validating it, and 
 sidebar:
   label: 'Account'
   order: 7
-enUpdated: '2026-12-14'
+enUpdated: '2026-12-16'
 ---
 
-The **Account** tab (bottom-right icon) is where you connect your Torn API key and manage it. It has two states: the **connect screen** (no key set) and the **connected view** (key present). There is no other settings in the app — everything else lives on the [Status](/torn-efficient/user-guide/status-tab/) tab and below.
+The **Account** tab (bottom-right icon) is where you connect your Torn API key and manage it. It has two states: the **connect screen** (no key set) and the **connected view** (key present). The connected view also carries the opt-in [FFScouter estimates](#battle-stat-estimates-ffscouter-opt-in) section; everything else lives on the [Status](/torn-efficient/user-guide/status-tab/) tab and below.
 
 ## Connect screen (no key)
 
@@ -21,11 +21,22 @@ When no key is stored, the Account tab shows:
 
 With a valid key stored, the tab shows:
 
-- **Header** — "Your key is connected" with a **Valid** badge (green) or **Invalid** (red) reflecting the last validation result.
+- **Identity row** — your Torn avatar, display name and level/rank, read from the cached status snapshot. While the snapshot is still loading, a generic "Account / Your key is connected" header stands in for it; only one of the two rows is ever shown.
 - **Masked key** — your key shown as its first four characters, dots, and last four characters (e.g. `abc••••••••xyz`). The full key is never displayed again after it is stored.
 - **Re-validate** button — re-checks the key against the API and updates the status badge and "last validated" time.
-- **Remove key & local data** button (destructive) — opens a confirmation dialog ("This will delete your API key and all locally stored Torn data on this device.") with **Cancel** / **Remove data**. Confirming deletes the encrypted key and purges every locally cached table (status, events, forum threads, chain targets), so the next launch starts from the connect screen.
+- **Remove key & local data** button (destructive) — opens a confirmation dialog ("This will delete your API key and all locally stored Torn data on this device.") with **Cancel** / **Remove data**. Confirming deletes the encrypted key, purges every locally cached table (status, events, chain targets) and clears the avatar cache, so the next launch starts from the connect screen.
 - **Key details card** — key status, when it was last validated, and whether local data has been cleared.
+
+## Battle-stat estimates (FFScouter, opt-in)
+
+Below the key controls, the connected view carries an opt-in section for [FFScouter](https://ffscouter.com/) battle-stat estimates ([ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/)). FFScouter is a **third party**: it estimates battle stats for any player from public data, which Torn's API does not expose for other players.
+
+- **Toggle** — "Battle-stat estimates", **off by default**. While it is off the app never contacts ffscouter.com, and no estimate is rendered anywhere.
+- **FFScouter key** — a *second* key, independent of your Torn API key (two-key model). You register it yourself at [ffscouter.com](https://ffscouter.com/#get-started); the app never ships or shares a key. It is stored as its own encrypted entry, and **your Torn key is never sent to a third party**.
+- **Status line** — the result of the last successful `check-key` call: whether your key is registered, free or premium (with the expiry), and when it was checked. **Check key** re-runs it.
+- **Links** — "Register at ffscouter.com" and "Data policy" open the FFScouter sign-up form and privacy page in the system browser.
+
+When the toggle is on and a key is registered, a gradient badge with the estimated battle stats appears next to faction-war members in the [Faction war window](/torn-efficient/user-guide/faction-war-window/) and next to linked targets in the [Chain](/torn-efficient/user-guide/chain/) tab — both surfaces also offer a "By stats" sort. Estimates are **additive**: coverage is not 100%, values move on a scale of days, and every failure (not registered, rate limited, banned, offline) renders a dash and never blocks the rest of the app. Turning the toggle off stops all requests; **Remove key & local data** wipes both keys and the opt-in together with everything else.
 
 ## Project footer
 
@@ -41,8 +52,10 @@ Both links hand off to the system browser rather than opening an in-app view, an
 Your API key is stored **encrypted with your device's Android Keystore** (via `EncryptedSharedPreferences`). It is:
 
 - never written to plain storage or logs,
-- only ever sent to `api.torn.com`,
+- only ever sent to `api.torn.com` (and to `ffscouter.com` if you explicitly enable the opt-in battle-stat estimates),
 - and removed from memory when you remove it.
+
+Avatar images are fetched from `profileimages.torn.com` **without the key**: the API hands the app a public image URL, and the image request carries no credentials.
 
 Removing the key also clears all transition state used for [notifications](/torn-efficient/user-guide/notifications/), so a new connection starts clean.
 

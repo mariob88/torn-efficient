@@ -62,4 +62,27 @@ object ErrorMessages {
             "Couldn't verify the key. It remains saved — try again later."
         }
     }
+
+    /**
+     * FFScouter is a third-party tool: its failures must read as "estimates are
+     * missing", never as a Torn problem, and never block the rest of the screen.
+     */
+    fun forFfScouter(e: Throwable): String = when (e) {
+        is KeyNotRegisteredException ->
+            "Your key isn't registered with FFScouter yet. Register it there to see estimates."
+        is InvalidKeyException -> "API key invalid or expired — check the Account tab."
+        is NetworkException -> "Couldn't reach FFScouter. Estimates are hidden."
+        is RateLimitException -> "FFScouter is rate limiting requests. Estimates resume shortly."
+        is AccessLevelException -> "FFScouter can't read this key's battle stats."
+        is ApiResponseException -> when (e.code) {
+            4010, 4011 -> "This account is banned from FFScouter."
+            else -> "FFScouter error [${e.code}]."
+        }
+
+        is ApiException -> "FFScouter error."
+        else -> {
+            Log.w(TAG, "Unhandled exception type: ${e::class.simpleName}")
+            "Estimates unavailable. Try again later."
+        }
+    }
 }

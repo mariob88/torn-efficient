@@ -43,6 +43,14 @@ data class ProfileDto(
     val level: Int? = null,
     val gender: String? = null,
     val status: PlayerStatusDto? = null,
+    /** Profile picture URL; only present when the `profile` selection is requested. */
+    val image: String? = null,
+    /**
+     * "Donator" or "Subscriber"; null = free user. Drives the energy
+     * recovery-pace override (issue #92): donators regenerate 5 energy
+     * per 10 min, free users 5 per 15 min.
+     */
+    val donator_status: String? = null,
 )
 
 /** Player status block (`profile.status`): "OK", "Traveling from …", "Jailed", … */

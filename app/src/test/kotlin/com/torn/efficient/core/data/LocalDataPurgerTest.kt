@@ -19,6 +19,8 @@ class LocalDataPurgerTest {
             "events" to 3,
             "chain_targets" to 2,
             "chain_state" to 1,
+            "ffscouter_estimates" to 4,
+            "avatar_memory_cache" to 2,
         )
         val cancelled = mutableSetOf<String>()
         val purger = LocalDataPurger(
@@ -28,6 +30,8 @@ class LocalDataPurgerTest {
                 tables["chain_targets"] = 0
                 tables["chain_state"] = 0
             },
+            clearFfScouter = { tables["ffscouter_estimates"] = 0 },
+            clearAvatars = { tables["avatar_memory_cache"] = 0 },
             cancelRefresh = { cancelled += "refresh" },
             clearNotifications = { cancelled += "notifications" },
             cancelTimers = { cancelled += "timers" },
@@ -47,6 +51,8 @@ class LocalDataPurgerTest {
             clearStatus = { calls += "status" },
             clearEvents = { calls += "events" },
             clearChain = { calls += "chain" },
+            clearFfScouter = { calls += "ffscouter" },
+            clearAvatars = { calls += "avatars" },
             cancelRefresh = { calls += "refresh" },
             clearNotifications = { calls += "notifications" },
             cancelTimers = { calls += "timers" },
@@ -56,7 +62,7 @@ class LocalDataPurgerTest {
         purger.purge()
 
         assertEquals(
-            listOf("watch", "refresh", "timers", "notifications", "status", "events", "chain"),
+            listOf("watch", "refresh", "timers", "notifications", "status", "events", "chain", "ffscouter", "avatars"),
             calls,
         )
     }

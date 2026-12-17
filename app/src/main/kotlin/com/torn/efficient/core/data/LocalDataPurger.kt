@@ -17,12 +17,16 @@ class LocalDataPurger(
     private val clearStatus: suspend () -> Unit,
     private val clearEvents: suspend () -> Unit,
     private val clearChain: suspend () -> Unit,
+    private val clearFfScouter: () -> Unit,
     private val cancelRefresh: () -> Unit,
     private val clearNotifications: () -> Unit,
     private val cancelTimers: () -> Unit,
     /** Stops the chain watcher service so it cannot keep polling (and
      * repopulating chain state) with a removed key. Runs first. */
     private val stopChainWatch: () -> Unit,
+    /** Drops cached avatar images and their URL metadata (public, but still
+     * a trace of the previous player). */
+    private val clearAvatars: () -> Unit = {},
 ) {
     /**
      * Cancels background work first so a refresh in flight cannot repopulate
@@ -37,5 +41,7 @@ class LocalDataPurger(
         clearStatus()
         clearEvents()
         clearChain()
+        clearFfScouter()
+        clearAvatars()
     }
 }

@@ -33,31 +33,34 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 | `TornApiErrors.kt` | Maps API body error codes to the sealed exceptions. |
 | `ErrorMessages.kt` | Centralized, safe UI error strings — no internal detail leaks. |
 | `ForumApi.kt` / `ForumApiV2.kt` | Forum API interface + HTTP→DTO mapper (categories, threads, posts, feed). |
-| `model/Models.kt`, `model/ForumModels.kt` | API DTOs. |
+| `FfScouterApi.kt` / `FfScouterApiV1.kt` | Opt-in FFScouter client (battle-stat estimates, key check) with its own error mapping. |
+| `FfScouterUrl.kt` | URL building + redaction for the third-party host, so the key never leaks into logs. |
+| `model/Models.kt`, `model/ForumModels.kt`, `model/FfScouterModels.kt` | API DTOs. |
 | `model/WarMappers.kt` | Pure DTO→domain mapping for faction war (unit-testable). |
 
 ## `core/data` — persistence & repositories
 
 | File | Purpose |
 |------|---------|
-| `db/TornDatabase.kt` | The Room database (v4) and its DAOs. Uses `fallbackToDestructiveMigration()`. |
+| `db/TornDatabase.kt` | The Room database (v6) and its DAOs. Uses `fallbackToDestructiveMigration()`. |
 | `db/Entities.kt`, `EventEntity.kt`, `ChainEntities.kt` + DAOs | Room entities for status, events, and chain. |
 | `mapper/Mappers.kt` | Entity ↔ domain mappers; complex columns JSON-encoded, corrupt values degrade to empty. |
-| `prefs/SettingsRepository.kt` | Non-secret settings (key validity flags). |
+| `prefs/SettingsRepository.kt` | Non-secret settings (key validity flags, the opt-in FFScouter toggle). |
 | `prefs/SecureKeyStore.kt` | The API key in EncryptedSharedPreferences with an in-memory fallback. |
 | `LocalDataPurger.kt` | Wipes all cached player data on key removal/disconnect. |
 | `repo/StatusRepository.kt` | Cache-first status; one combined `user` call + best-effort enrichment. |
 | `repo/EventsRepository.kt` | Cursor-based event deltas with upsert dedupe. |
 | `repo/FactionWarRepository.kt` | In-memory only while the war window is open (not persisted). |
 | `repo/ChainRepository.kt` | Purely local chain targets/position. |
+| `repo/FfScouterRepository.kt` | Opt-in batch estimates: process-wide, 4-hour in-memory cache, 205-id chunks. Nothing persisted. |
 | `repo/ForumRepository.kt` | Delegates to the forum API; caching deferred. |
 
 ## `core/model` — Android-free domain & game rules
 
 | File | Purpose |
 |------|---------|
-| `Models.kt`, `Forum.kt`, `WarDetail.kt` | Domain types (no Android imports → unit-testable). |
-| `GameRules.kt` | Fallback caps/regen used only when the API omits a bar. |
+| `Models.kt`, `Forum.kt`, `WarDetail.kt`, `FfScouter.kt` | Domain types (no Android imports → unit-testable). |
+| `GameRules.kt` | Fallback caps/regen + the fixed donator/free energy pace (5 energy / 10 min vs / 15 min). |
 | `WarRules.kt` | Pure faction-war helpers (sorting, score fraction, online counts). |
 | `Detention.kt` | Keyword classification of hospital/jail from the status string. |
 

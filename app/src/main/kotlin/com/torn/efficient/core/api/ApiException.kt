@@ -19,8 +19,26 @@ class AccessLevelException(message: String) : ApiException(message)
 /** Daily read limit reached for an endpoint (error code 9 / 10 / 11). */
 class DailyLimitException(message: String) : ApiException(message)
 
-/** Client-side rate governor rejected/queued too long, or server 429. */
-class RateLimitException(message: String) : ApiException(message)
+/**
+ * Client-side rate governor rejected/queued too long, or server 429.
+ *
+ * @property retryAfterSeconds server-provided cooldown when known (FFScouter
+ *   sends `retry_after_seconds` on `code 21`); null when the server is silent.
+ */
+class RateLimitException(
+    message: String,
+    val retryAfterSeconds: Int? = null,
+) : ApiException(message)
+
+/**
+ * The key is valid but not registered with FFScouter (`code 6`).
+ *
+ * Distinct from [InvalidKeyException] on purpose: the setup flow must offer
+ * "register at ffscouter.com", not "re-enter your key".
+ */
+class KeyNotRegisteredException(
+    message: String = "API key is not registered with FFScouter",
+) : ApiException(message)
 
 /** Network / transport failure (offline, timeout, DNS…). */
 class NetworkException(message: String, cause: Throwable? = null) : ApiException(message, cause)

@@ -10,6 +10,8 @@ data class UserStatus(
     val name: String,
     val level: Int,
     val rank: String?,
+    /** Profile picture URL from Torn's image CDN. Null when the player has no custom picture. */
+    val avatarUrl: String? = null,
     val status: String?,
     val energy: Int,
     val nerve: Int,
@@ -22,8 +24,12 @@ data class UserStatus(
     val maxNerve: Int,
     val maxHealth: Int,
     val maxHappy: Int,
+    /**
+     * Seconds between energy regen chunks (Torn adds [GameRules.ENERGY_REGEN_CHUNK]
+     * energy at once, never point by point): 600 for donators, 900 for free players.
+     */
+    val energyRegenChunkSeconds: Int,
     /** Local seconds-per-point regen (API `interval/increment`); GameRules fallback if absent. */
-    val energySecondsPerPoint: Int,
     val nerveSecondsPerPoint: Int,
     val job: JobInfo?,
     val travel: TravelInfo?,

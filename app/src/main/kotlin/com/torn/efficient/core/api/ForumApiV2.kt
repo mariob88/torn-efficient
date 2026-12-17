@@ -32,15 +32,21 @@ import kotlinx.serialization.Serializable
 /**
  * Torn API **v2** forum client — read-only.
  *
- * All calls are funneled through the shared [RateGovernor] via the
- * [ForumRepository] layer; this class is a pure HTTP→DTO mapper.
+ * Every call goes through [TornRequester], which routes it through the shared
+ * [RateGovernor]. This class assigns the priority class and coalescing key per
+ * call site; it is otherwise a pure HTTP→DTO mapper.
  */
 class ForumApiV2(
     private val requester: TornRequester,
 ) : ForumApi {
 
     override suspend fun getCategories(): List<ForumCategory> {
-        val json = requester.request("forum/categories", mapOf("comment" to "torn-efficient"))
+        val json = requester.request(
+            "forum/categories",
+            mapOf("comment" to "torn-efficient"),
+            priority = ApiPriority.USER,
+            coalesceKey = "forum:categories",
+        )
         val dto = TornJson.decodeFromString<ForumCategoriesResponse>(json)
         return dto.categories.orEmpty().map { it.toDomain() }
     }
@@ -48,19 +54,27 @@ class ForumApiV2(
     override suspend fun getLatestThreads(
         limit: Int,
         cursor: Long?,
-    ): List<ForumThread> = getThreads("forum/threads", cursor, limit)
+    ): List<ForumThread> = getThreads(
+        endpoint = "forum/threads",
+        cursor = cursor,
+        limit = limit,
+        priority = ApiPriority.BACKGROUND,
+        coalesceKey = "forum:latest:$cursor",
+    )
 
     private suspend fun getThreads(
         endpoint: String,
         cursor: Long?,
         limit: Int,
+        priority: ApiPriority,
+        coalesceKey: String?,
     ): List<ForumThread> {
         val params = buildMap {
             put("limit", limit.coerceIn(1, 100).toString())
             put("comment", "torn-efficient")
             if (cursor != null) put("to", cursor.toString())
         }
-        val json = requester.request(endpoint, params)
+        val json = requester.request(endpoint, params, priority, coalesceKey)
         val dto = TornJson.decodeFromString<ForumThreadsResponse>(json)
         return dto.threads.orEmpty().map { it.toDomain() }
     }
@@ -75,7 +89,12 @@ class ForumApiV2(
             put("comment", "torn-efficient")
             if (cursor != null) put("to", cursor.toString())
         }
-        val json = requester.request("forum/$categoryIds/threads", params)
+        val json = requester.request(
+            "forum/$categoryIds/threads",
+            params,
+            priority = ApiPriority.USER,
+            coalesceKey = "forum:category:$categoryIds:$cursor",
+        )
         val dto = TornJson.decodeFromString<ForumThreadsResponse>(json)
         return dto.threads.orEmpty().map { it.toDomain() }
     }
@@ -88,7 +107,12 @@ class ForumApiV2(
             put("comment", "torn-efficient")
             put("stripTags", stripTags.toString())
         }
-        val json = requester.request("forum/$threadId/thread", params)
+        val json = requester.request(
+            "forum/$threadId/thread",
+            params,
+            priority = ApiPriority.USER,
+            coalesceKey = "forum:thread:$threadId",
+        )
         val dto = TornJson.decodeFromString<ForumThreadResponse>(json)
         return dto.thread?.toDomain()
             ?: throw ApiResponseException(0, "Thread $threadId not found")
@@ -107,7 +131,12 @@ class ForumApiV2(
             put("comment", "torn-efficient")
             put("stripTags", stripTags.toString())
         }
-        val json = requester.request("forum/posts", params)
+        val json = requester.request(
+            "forum/posts",
+            params,
+            priority = ApiPriority.USER,
+            coalesceKey = "forum:posts:$threadId:$offset",
+        )
         val dto = TornJson.decodeFromString<ForumPostsResponse>(json)
         return dto.posts.orEmpty().map { it.toDomain() }
     }
@@ -126,7 +155,12 @@ class ForumApiV2(
             put("comment", "torn-efficient")
             put("stripTags", stripTags.toString())
         }
-        val json = requester.request("forum", params)
+        val json = requester.request(
+            "forum",
+            params,
+            priority = ApiPriority.USER,
+            coalesceKey = "forum:thread:$threadId:$offset",
+        )
         // The batch response contains both `thread` and `posts` keys.
         val threadDto = TornJson.decodeFromString<BatchThreadDto>(json)
         val thread = threadDto.thread?.toDomain()
@@ -138,6 +172,8 @@ class ForumApiV2(
         val json = requester.request(
             "user",
             mapOf("selections" to "forumsubscribedthreads", "comment" to "torn-efficient"),
+            priority = ApiPriority.BACKGROUND,
+            coalesceKey = "forum:subscribed",
         )
         val dto = TornJson.decodeFromString<ForumSubscribedThreadsResponse>(json)
         return dto.forumSubscribedThreads.orEmpty().map { it.toDomain() }
@@ -151,6 +187,8 @@ class ForumApiV2(
                 "limit" to limit.toString(),
                 "comment" to "torn-efficient",
             ),
+            priority = ApiPriority.BACKGROUND,
+            coalesceKey = "forum:feed:$limit",
         )
         val dto = TornJson.decodeFromString<ForumFeedResponse>(json)
         return dto.forumFeed.orEmpty().map { it.toDomain() }
@@ -164,6 +202,8 @@ class ForumApiV2(
                 "limit" to limit.coerceIn(1, 100).toString(),
                 "comment" to "torn-efficient",
             ),
+            priority = ApiPriority.BACKGROUND,
+            coalesceKey = "forum:mythreads:$limit",
         )
         val dto = TornJson.decodeFromString<ForumUserThreadsResponse>(json)
         return dto.forumThreads.orEmpty().map { it.toDomain() }
@@ -180,7 +220,12 @@ class ForumApiV2(
             put("stripTags", "true")
             if (to != null) put("to", to.toString())
         }
-        val json = requester.request("user", params)
+        val json = requester.request(
+            "user",
+            params,
+            priority = ApiPriority.BACKGROUND,
+            coalesceKey = "forum:myposts:$limit:$to",
+        )
         val dto = TornJson.decodeFromString<ForumUserPostsResponse>(json)
         return dto.forumPosts.orEmpty().map { it.toDomain() }
     }

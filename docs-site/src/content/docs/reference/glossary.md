@@ -12,7 +12,7 @@ A quick reference for the game terms that appear throughout the docs and the UI.
 
 | Term | Meaning |
 |------|---------|
-| **Energy** | The main action resource; regenerates over time (fallback: one point per 5 min). Powers jobs, travel, and most activities. |
+| **Energy** | The main action resource; regenerates over time — donators recover 5 energy per 10 min, free players 5 per 15 min (the app derives the pace from your donator status). Powers jobs, travel, and most activities. |
 | **Nerve** | A secondary resource used for certain actions (e.g. organized crime); regenerates much slower (fallback: one point per 30 min). |
 | **Health** | Physical health; hits zero after enough combat damage and leads to the hospital. |
 | **Happy** | Happiness level; affects battle performance and job pay. |
@@ -50,4 +50,4 @@ A quick reference for the game terms that appear throughout the docs and the UI.
 
 **Related**
 - [Reference → Game rules](/torn-efficient/reference/game-rules/)
-- [Reference → Torn endpoints used](/torn-efficient/reference/endpoints/)
+- [Reference → Endpoints used](/torn-efficient/reference/endpoints/)

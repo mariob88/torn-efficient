@@ -21,6 +21,42 @@ object Formatting {
     fun percent(part: Int, whole: Int): Int =
         if (whole <= 0) 0 else (part * 100).coerceIn(0, whole * 100) / whole
 
+    /**
+     * Compact battle-stats count for the FF badge (ADR-009): 999 → "999",
+     * 237_000 → "237k", 1_400_000 → "1.4M", 2_300_000_000 → "2.3B".
+     * Lowercase k, uppercase M/B/T; about three significant digits with
+     * trailing zeros stripped.
+     */
+    fun abbreviateStats(n: Long): String {
+        if (n < 1_000) return n.toString()
+        val units = listOf(
+            1_000L to "k",
+            1_000_000L to "M",
+            1_000_000_000L to "B",
+            1_000_000_000_000L to "T",
+        )
+        var idx = 0
+        while (idx + 1 < units.size && n >= units[idx + 1].first) idx++
+        var value = n.toDouble() / units[idx].first
+        // Rounding 999.6 up to "1000" would overflow the unit; promote instead.
+        if (value >= 999.5 && idx + 1 < units.size) {
+            idx++
+            value = n.toDouble() / units[idx].first
+        }
+        val decimals = when {
+            value >= 100 -> 0
+            value >= 10 -> 1
+            else -> 2
+        }
+        val text = String.format(Locale.US, "%.${decimals}f", value)
+            .trimSuffixZeros()
+        return text + units[idx].second
+    }
+
+    /** "1.40" → "1.4", "1.00" → "1"; integers are left untouched. */
+    private fun String.trimSuffixZeros(): String =
+        if (contains('.')) trimEnd('0').trimEnd('.') else this
+
     fun nowMs(): Long = System.currentTimeMillis()
 
     /**

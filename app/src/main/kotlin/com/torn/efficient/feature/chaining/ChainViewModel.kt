@@ -11,8 +11,10 @@ import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.ChainGroup
 import com.torn.efficient.core.model.ChainPlayer
 import com.torn.efficient.core.model.ChainSorter
+import com.torn.efficient.core.model.PlayerEstimate
 import com.torn.efficient.core.model.isChainReady
 import com.torn.efficient.core.notif.ChainWatchService
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +35,8 @@ data class ChainUiState(
     val chain: ChainSnapshot? = null,
     /** True while the watcher is backing off from rate limits. */
     val rateLimited: Boolean = false,
+    /** Third-party FairFight estimates keyed by player id (ADR-009); empty when the feature is off. */
+    val ffEstimates: Map<Long, PlayerEstimate> = emptyMap(),
 )
 
 class ChainViewModel(
@@ -42,6 +46,12 @@ class ChainViewModel(
     private val repo = container.chainRepository()
     private val settings = container.settingsRepository()
     private val watcher = container.chainWatcher
+    private val ffScouter = container.ffScouterRepository()
+
+    private var ffJob: Job? = null
+
+    /** Player-id set the FFScouter estimates were last fetched for (ADR-009). */
+    private var ffIdsFetched: Set<Long>? = null
 
     private val _state = MutableStateFlow(ChainUiState())
     val state: StateFlow<ChainUiState> = _state.asStateFlow()
@@ -53,6 +63,7 @@ class ChainViewModel(
         viewModelScope.launch {
             repo.observeTargets().collect { targets ->
                 _state.update { it.copy(targets = targets) }
+                refreshFfEstimates(targets)
             }
         }
         viewModelScope.launch { watcher.snapshot.collect { snap -> _state.update { it.copy(chain = snap) } } }
@@ -111,6 +122,33 @@ class ChainViewModel(
 
     private fun entityToPlayer(entity: ChainTargetEntity): ChainPlayer =
         com.torn.efficient.core.data.ChainMapper.fromEntity(entity)
+
+    /**
+     * Best-effort third-party estimate fetch (ADR-009). Never blocks or fails
+     * target tracking: failures are swallowed and the last good numbers stay on
+     * screen. The id-set guard means the ~15 s chain poll never refetches;
+     * adding, removing or linking a target does. When the feature is off the
+     * repository short-circuits to an empty map, so nothing touches the network.
+     */
+    private fun refreshFfEstimates(targets: List<ChainTargetEntity>) {
+        val ids = targets.mapNotNull { it.playerId?.toLong() }.toSet()
+        if (ids == ffIdsFetched) return
+        ffIdsFetched = ids
+        if (ids.isEmpty()) {
+            _state.update { it.copy(ffEstimates = emptyMap()) }
+            return
+        }
+        ffJob?.cancel()
+        ffJob = viewModelScope.launch {
+            val fetched = runCatching { ffScouter.estimates(ids) }.getOrNull()
+            if (fetched != null) _state.update { it.copy(ffEstimates = fetched) }
+        }
+    }
+
+    override fun onCleared() {
+        ffJob?.cancel()
+        ffJob = null
+    }
 
     /** Drag-to-reorder within READY: persists the new positions. */
     fun reorderReady(orderedIds: List<Long>) {

@@ -8,6 +8,16 @@ sidebar:
 
 Human-curated, newest first. App releases are cut from `main` (tagged `vX.Y.Z`); every entry links the PR(s) that delivered it. Documentation and CI-only changes are listed briefly — see the [release flow](/torn-efficient/development/release-flow/) for how versions are cut.
 
+## v0.5.0 — 2026-12-17
+
+Opt-in FFScouter battle-stat estimates, player avatars and account-tab fixes.
+
+- **FFScouter estimates** — opt-in third-party battle-stat estimates from [ffscouter.com](https://ffscouter.com/): a gradient badge tinted by the FairFight ratio appears next to faction war members and chain target rows (both lists sortable by the estimate), and the player scout dialog gains a full estimates block; the account tab carries the toggle, key input and status line, all behind a two-key model — your Torn key is never sent to a third party ([#95](https://github.com/mariob88/torn-efficient/pull/95), [#97](https://github.com/mariob88/torn-efficient/pull/97), [#98](https://github.com/mariob88/torn-efficient/pull/98), [#99](https://github.com/mariob88/torn-efficient/pull/99), [#100](https://github.com/mariob88/torn-efficient/pull/100))
+- **Player avatars** — real profile pictures from Torn's image CDN on the Status and Account tabs, with the letter circle as the permanent fallback ([#94](https://github.com/mariob88/torn-efficient/pull/94))
+- **Forum rate governor** — forum requests now go through the shared rate governor like every other API call ([#93](https://github.com/mariob88/torn-efficient/pull/93))
+- **Account-tab fixes** — a single identity row replaces the duplicated header block, and the energy recovery pace now follows donator status ([#101](https://github.com/mariob88/torn-efficient/pull/101))
+- **Tooling** — force patched Bouncy Castle 1.85 for the lint tooling ([#91](https://github.com/mariob88/torn-efficient/pull/91))
+
 ## v0.4.0 — 2026-12-15
 
 The Chain tab redesign: API-backed watcher, target lists and advanced search.

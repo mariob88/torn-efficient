@@ -54,6 +54,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -75,11 +76,16 @@ import com.torn.efficient.core.data.repo.ChainRepository
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.ChainGroup
 import com.torn.efficient.core.model.ChainPlayer
+import com.torn.efficient.core.model.PlayerEstimate
+import com.torn.efficient.core.model.StatsSortMode
+import com.torn.efficient.core.model.next
 import com.torn.efficient.ui.Formatting
 import com.torn.efficient.ui.browser.GameLinkHandler
 import com.torn.efficient.ui.browser.GameTarget
 import com.torn.efficient.ui.components.EmptyState
+import com.torn.efficient.ui.components.FfBadge
 import com.torn.efficient.ui.components.SectionCard
+import com.torn.efficient.ui.components.StatsSortChip
 import com.torn.efficient.ui.rememberClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -115,12 +121,27 @@ fun ChainScreen(
     var enemyFaction by remember { mutableStateOf<Pair<Long, String?>?>(null) }
     var linkTarget by remember { mutableStateOf<ChainPlayer?>(null) }
     var unavailableExpanded by remember { mutableStateOf(false) }
+    // Stats-sort mode for the READY list (ADR-009): orders rows by the
+    // third-party battle-stat estimate instead of the manual drag order.
+    var readyStatsMode by rememberSaveable { mutableStateOf(StatsSortMode.OFF) }
 
     // Grouped lists recomputed from the observed entities on each emission.
     val ready = vm.readyTargets()
     val unavailable = vm.unavailableTargets()
     val unlinked = vm.unlinkedTargets()
     val currentReady by rememberUpdatedState(ready)
+    // Stats mode re-orders the display only; the manual order stays intact.
+    val readyDisplay = when (readyStatsMode) {
+        StatsSortMode.DESC -> ready.sortedByDescending {
+            state.ffEstimates[it.playerId?.toLong()]?.bsEstimate ?: Long.MIN_VALUE
+        }
+        StatsSortMode.ASC -> ready.sortedBy {
+            state.ffEstimates[it.playerId?.toLong()]?.bsEstimate ?: Long.MAX_VALUE
+        }
+        StatsSortMode.OFF -> ready
+    }
+    // The sort chip only makes sense while estimates carry a stat number.
+    val readyHasStats = ready.any { state.ffEstimates[it.playerId?.toLong()]?.bsEstimate != null }
 
     // 1 Hz local clock for the `until` countdowns (no API traffic).
     val nowMs = rememberClock(state.targets.isNotEmpty())
@@ -213,9 +234,15 @@ fun ChainScreen(
                                 title = "Ready (${ready.size})",
                                 trailingLabel = "${ready.size + unavailable.size}/${ChainRepository.MAX_TARGETS}",
                                 onDeleteAll = { confirmDeleteAll = true },
+                                sortToggle = if (readyHasStats) {{
+                                    StatsSortChip(
+                                        mode = readyStatsMode,
+                                        onCycle = { readyStatsMode = readyStatsMode.next() },
+                                    )
+                                }} else null,
                             )
                         }
-                        items(ready, key = { it.targetId }) { player ->
+                        items(readyDisplay, key = { it.targetId }) { player ->
                             val isDragging = dragTargetId == player.targetId
                             val rowModifier = if (isDragging) {
                                 Modifier
@@ -228,8 +255,10 @@ fun ChainScreen(
                                 player = player,
                                 group = ChainGroup.READY,
                                 nowMs = nowMs,
+                                ffEstimate = player.playerId?.let { state.ffEstimates[it.toLong()] },
                                 modifier = rowModifier,
                                 isDragging = isDragging,
+                                showDragHandle = readyStatsMode == StatsSortMode.OFF,
                                 onRowClick = {
                                     val pid = player.playerId
                                     if (pid != null) links.open(GameTarget.Attack(pid)) else linkTarget = player
@@ -279,6 +308,7 @@ fun ChainScreen(
                                     player = player,
                                     group = ChainGroup.UNAVAILABLE,
                                     nowMs = nowMs,
+                                    ffEstimate = player.playerId?.let { state.ffEstimates[it.toLong()] },
                                     modifier = Modifier,
                                     isDragging = false,
                                     onRowClick = {
@@ -398,6 +428,7 @@ private fun SectionHeader(
     title: String,
     onDeleteAll: (() -> Unit)? = null,
     trailingLabel: String? = null,
+    sortToggle: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
@@ -419,6 +450,9 @@ private fun SectionHeader(
                 modifier = Modifier.padding(end = 8.dp),
             )
         }
+        if (sortToggle != null) {
+            Box(modifier = Modifier.padding(end = 8.dp)) { sortToggle() }
+        }
         if (onDeleteAll != null) {
             TextButton(onClick = onDeleteAll) {
                 Text("Delete all", color = MaterialTheme.colorScheme.error)
@@ -438,8 +472,10 @@ private fun ChainPlayerRow(
     player: ChainPlayer,
     group: ChainGroup,
     nowMs: Long,
+    ffEstimate: PlayerEstimate? = null,
     modifier: Modifier = Modifier,
     isDragging: Boolean,
+    showDragHandle: Boolean = true,
     onRowClick: () -> Unit,
     onProfile: () -> Unit,
     onDelete: () -> Unit,
@@ -460,7 +496,7 @@ private fun ChainPlayerRow(
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (group == ChainGroup.READY) {
+            if (group == ChainGroup.READY && showDragHandle) {
                 Box(
                     modifier = Modifier
                         .size(36.dp)
@@ -504,23 +540,26 @@ private fun ChainPlayerRow(
                         )
                     }
                 }
-                val sub = buildList {
-                    player.state?.let { add(it) }
-                    player.factionId?.let { add("Faction #$it") }
-                    Formatting.countdownFrom(player.until, nowMs)?.let { add("free in $it") }
-                }.joinToString(" · ")
-                if (sub.isNotEmpty()) {
-                    Text(
-                        text = sub,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (group == ChainGroup.UNAVAILABLE) {
-                            MaterialTheme.colorScheme.error
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                val sub = chainPlayerSubLine(player, nowMs)
+                if (sub.isNotEmpty() || ffEstimate?.fairFight != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (sub.isNotEmpty()) {
+                            Text(
+                                text = sub,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (group == ChainGroup.UNAVAILABLE) {
+                                    MaterialTheme.colorScheme.error
+                                } else {
+                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        ffEstimate?.let { estimate ->
+                            FfBadge(estimate, modifier = Modifier.padding(start = 6.dp))
+                        }
+                    }
                 }
                 val lastAction = listOfNotNull(
                     player.lastActionStatus,
@@ -563,6 +602,18 @@ private fun ChainPlayerRow(
         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
     }
 }
+
+/**
+ * The row's secondary line: cached status, faction and free-in countdown.
+ * The third-party FairFight estimate renders as the [FfBadge] box next to it
+ * (ADR-009), not as text here. Internal for unit tests.
+ */
+internal fun chainPlayerSubLine(player: ChainPlayer, nowMs: Long): String =
+    buildList {
+        player.state?.let { add(it) }
+        player.factionId?.let { add("Faction #$it") }
+        Formatting.countdownFrom(player.until, nowMs)?.let { add("free in $it") }
+    }.joinToString(" · ")
 
 @Composable
 private fun LegacyLinkBanner(count: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -791,3 +842,4 @@ private fun IntervalChips(selectedMs: Long, onSelect: (Long) -> Unit) {
         }
     }
 }
+
