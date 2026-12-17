@@ -33,6 +33,8 @@ data class StatusEntity(
     @ColumnInfo(name = "energySecondsPerPoint")
     val energyRegenChunkSeconds: Int,
     val nerveSecondsPerPoint: Int,
+    /** Drug-addiction percentage from the `icons` selection; null = no addiction icon. */
+    val addictionPercent: Int? = null,
     val jobName: String?,
     val jobPosition: String?,
     val travelDestination: String?,
