@@ -455,22 +455,7 @@ private fun CooldownsCard(
     links: GameLinkHandler,
     scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit,
 ) {
-    val rows = buildList {
-        status.cooldowns?.drugUntil?.takeIf { it * 1000L > nowMs }?.let {
-            add(TimerRow("Drug", "Cooldown", it, GameTarget.Items))
-        }
-        status.education?.let { education ->
-            val until = education.until?.takeIf { it * 1000L > nowMs } ?: return@let
-            val name = education.courseName ?: education.courseId?.let { "Course #$it" } ?: "In progress"
-            add(TimerRow("Education", name, until, GameTarget.Education))
-        }
-        status.organizedCrime?.let { crime ->
-            val until = crime.readyAt?.takeIf { it * 1000L > nowMs }
-                ?: crime.expiresAt?.takeIf { it * 1000L > nowMs }
-                ?: return@let
-            add(TimerRow("Organized crime", "${crime.name} · ${crime.status}", until, GameTarget.FactionCrimes))
-        }
-    }
+    val rows = buildCooldownRows(status, nowMs)
 
     StatusCard(
         title = "Cooldowns",
@@ -1782,13 +1767,6 @@ private fun InfoLine(
     }
 }
 
-private data class TimerRow(
-    val title: String,
-    val subtitle: String?,
-    val until: Long,
-    val target: GameTarget,
-)
-
 @Composable
 private fun TimerLine(
     row: TimerRow,
@@ -1811,7 +1789,7 @@ private fun TimerLine(
                 // on top and consumes the first tap (opening the browser), so
                 // the outer detector never sees a clean double tap.
                 detectTapGestures(
-                    onTap = { linksState.value.open(targetState.value) },
+                    onTap = { targetState.value?.let { linksState.value.open(it) } },
                     onDoubleTap = { onDoubleTapState.value?.invoke() },
                 )
             }
