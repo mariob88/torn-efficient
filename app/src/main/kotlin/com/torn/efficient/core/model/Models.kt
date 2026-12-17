@@ -18,6 +18,8 @@ data class UserStatus(
     val health: Int,
     val happy: Int,
     val money: Long,
+    /** Torn points balance (v2 `money.points`); 0 when absent. */
+    val points: Long = 0L,
     val chain: Int,
     /** Bar caps sourced from the API (`bars.*.maximum`); GameRules fallbacks if absent. */
     val maxEnergy: Int,

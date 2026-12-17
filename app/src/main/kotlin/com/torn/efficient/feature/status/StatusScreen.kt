@@ -2,6 +2,7 @@ package com.torn.efficient.feature.status
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,12 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Refresh
@@ -39,6 +45,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +58,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.DetentionInfo
@@ -357,9 +368,6 @@ private fun StatusHeader(
                             icon = ImageVector.vectorResource(R.drawable.ic_addiction),
                         )
                     }
-                    // City map entry point (#108): opens the city page in the
-                    // in-app browser, where the overlay highlights spawned items.
-                    Pill("Map", MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.City) }, "Open city map")
                     status.status?.let {
                         val target = statusPillTarget(status, nowMs)
                         val actionLabel = when (target) {
@@ -382,24 +390,121 @@ private fun StatusHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gameLink({ links.open(GameTarget.Bank) }, "Open bank", minTouchTarget = 0.dp, shape = RoundedCornerShape(12.dp))
                         .padding(horizontal = 12.dp, vertical = 8.dp),
                 ) {
                     Text(
                         Formatting.money(status.money),
                         style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.gameLink(
+                            { links.open(GameTarget.Bank) },
+                            "Open bank",
+                            minTouchTarget = 0.dp,
+                            shape = RoundedCornerShape(12.dp),
+                        ),
                     )
+                    Spacer(Modifier.width(8.dp))
+                    PointsPill(status.points, links)
                     Spacer(Modifier.weight(1f))
                     Text(
                         "Updated ${Formatting.relative(status.lastUpdated / 1000L, nowMs)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    Spacer(Modifier.width(16.dp))
+                    Icon(
+                        imageVector = ImageVector.vectorResource(R.drawable.ic_map),
+                        contentDescription = "Open city map",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .size(24.dp)
+                            .gameLink({ links.open(GameTarget.City) }, "Open city map"),
+                    )
                 }
             }
         }
     }
 }
+
+/**
+ * The points balance as a pill right next to the TC balance (#104): same type
+ * size as the money amount, and highlighted while pressed like the other pills.
+ * Single tap opens the Points Store, double tap the Points Market. One
+ * pointerInput drives both gestures (a stacked clickable would swallow the
+ * first tap of a double tap); accessibility gets the single tap as the click
+ * action and the double tap as a custom action.
+ */
+@Composable
+private fun PointsPill(points: Long, links: GameLinkHandler) {
+    val linksState = rememberUpdatedState(links)
+    val scope = rememberCoroutineScope()
+    // Press feedback like the other pills' highlight: a tint while held AND a
+    // short flash after release, so a quick tap is visibly acknowledged too
+    // (a hold-only tint vanishes before the eye catches it). A real ripple is
+    // not reachable here: the double-tap gesture needs a single pointerInput,
+    // and a stacked clickable would swallow the first tap.
+    var pressed by remember { mutableStateOf(false) }
+    var flash by remember { mutableStateOf(false) }
+    val pillShape = RoundedCornerShape(50)
+    val backgroundColor by animateColorAsState(
+        targetValue = if (pressed || flash) {
+            MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
+        } else {
+            MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+        },
+        label = "pointsPillBackground",
+    )
+    Box(
+        modifier = Modifier
+            .clip(pillShape)
+            .background(backgroundColor, pillShape)
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                    onTap = {
+                        linksState.value.open(GameTarget.PointsStore)
+                        flash = true
+                        scope.launch {
+                            delay(FLASH_MS)
+                            flash = false
+                        }
+                    },
+                    onDoubleTap = {
+                        linksState.value.open(GameTarget.PointsMarket)
+                        flash = true
+                        scope.launch {
+                            delay(FLASH_MS)
+                            flash = false
+                        }
+                    },
+                )
+            }
+            .semantics {
+                onClick(label = "Open points store") {
+                    links.open(GameTarget.PointsStore)
+                    true
+                }
+                customActions = listOf(
+                    CustomAccessibilityAction("Open points market") {
+                        links.open(GameTarget.PointsMarket)
+                        true
+                    },
+                )
+            }
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    ) {
+        Text(
+            "${Formatting.number(points)} points",
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+        )
+    }
+}
+
+private const val FLASH_MS = 250L
 
 @Composable
 private fun Pill(

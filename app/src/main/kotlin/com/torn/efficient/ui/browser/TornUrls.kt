@@ -29,6 +29,11 @@ object TornUrls {
         GameTarget.Travel -> BASE + "page.php?sid=travel"
         GameTarget.Home -> HOME
         GameTarget.Bank -> BASE + "bank.php"
+        // `points.php` 302s to the new-engine route (verified on-device via
+        // WebView devtools); go straight to the canonical URL.
+        GameTarget.PointsStore -> BASE + "page.php?sid=points"
+        // `pmarket.php` serves directly — no redirect (verified on-device).
+        GameTarget.PointsMarket -> BASE + "pmarket.php"
         GameTarget.Education -> BASE + "education.php"
         GameTarget.JobList -> BASE + "joblist.php"
         GameTarget.Jobs -> BASE + "jobs.php"
