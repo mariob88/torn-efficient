@@ -8,6 +8,18 @@ sidebar:
 
 Curado a mano, del más reciente al más antiguo. Los releases de la app se cortan desde `main` (etiquetados `vX.Y.Z`); cada entrada enlaza los PRs que la entregaron. Los cambios solo de documentación y CI se listan brevemente — ver el [flujo de releases](/torn-efficient/es/development/release-flow/) para cómo se cortan las versiones.
 
+## v0.6.0 — 2026-12-18
+
+Pulido de la pestaña Estado, cooldowns en vivo y el punto de eventos no vistos en Social.
+
+- **Cabecera de Estado** — el saldo de TC abre ahora el banco, el saldo de puntos aparece como una línea atenuada con un icono de puntos debajo (un toque abre la Points Store, doble toque el Points Market), el icono del mapa pasa a la esquina superior derecha junto al de refrescar (ahora abajo a la derecha), y las píldoras de viaje/estado abren sus páginas correspondientes de viaje, hospital o cárcel ([#104](https://github.com/mariob88/torn-efficient/pull/116), [#109](https://github.com/mariob88/torn-efficient/pull/112), [#120](https://github.com/mariob88/torn-efficient/pull/120))
+- **Adicción a drogas** — una píldora de estado muestra el porcentaje de adicción del icono del cerebro de Torn cuando existe y abre la página de viaje ([#107](https://github.com/mariob88/torn-efficient/pull/118))
+- **Tarjetas de cooldowns y trabajo** — los cooldowns de booster y médico aparecen junto a los de droga, educación y crimen organizado; la tarjeta de Cooldowns se mantiene compacta mostrando tres filas con un control **Show more** que amplía la tarjeta con un ligero zoom para revelar el resto; tocar la tarjeta de Trabajo abre jobs.php ([#106](https://github.com/mariob88/torn-efficient/pull/113), [#105](https://github.com/mariob88/torn-efficient/pull/111), [#120](https://github.com/mariob88/torn-efficient/pull/120))
+- **Punto de no vistos en Social** — un punto rojo en la pestaña Social y una línea «N unseen events» aparecen cuando Torn informa eventos no vistos, alimentado solo por `user/newevents` (la actividad del foro nunca lo activa) y se borra al quitar la clave ([#120](https://github.com/mariob88/torn-efficient/pull/120))
+- **Resaltado en el mapa de la ciudad** — el mapa de la ciudad del navegador interno marca los objetos aparecidos con un overlay local solo de resaltado que lee datos ya cargados por la página y nunca hace peticiones ni recoge nada ([#108](https://github.com/mariob88/torn-efficient/pull/119))
+- **Gestión de la clave de FFScouter** — cambia o elimina la clave separada de FFScouter desde la pestaña Cuenta (con confirmación), incluso con los estimates desactivados, sin tocar tu clave de Torn ni tus datos locales ([#103](https://github.com/mariob88/torn-efficient/pull/115))
+- **Enlaces de perfil** — tocar tu avatar en las pestañas Estado o Cuenta abre tu perfil de Torn en el navegador interno ([#110](https://github.com/mariob88/torn-efficient/pull/114))
+
 ## v0.5.0 — 2026-12-17
 
 Estimates de battle stats de FFScouter (opt-in), avatares de jugador y correcciones de la pestaña de cuenta.

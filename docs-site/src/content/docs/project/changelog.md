@@ -8,6 +8,18 @@ sidebar:
 
 Human-curated, newest first. App releases are cut from `main` (tagged `vX.Y.Z`); every entry links the PR(s) that delivered it. Documentation and CI-only changes are listed briefly — see the [release flow](/torn-efficient/development/release-flow/) for how versions are cut.
 
+## v0.6.0 — 2026-12-18
+
+Status-tab polish, live cooldowns and the Social unread-event dot.
+
+- **Status header** — the TC balance now opens the bank, the points balance sits as a muted line with a points icon under it (single tap opens the Points Store, double tap the Points Market), the map icon moves to the top-right next to the refresh icon (now bottom-right), and the travel/status pills open their matching travel, hospital or jail pages ([#104](https://github.com/mariob88/torn-efficient/pull/116), [#109](https://github.com/mariob88/torn-efficient/pull/112), [#120](https://github.com/mariob88/torn-efficient/pull/120))
+- **Drug addiction** — a status pill shows Torn's brain-icon addiction percentage when you have one, and opens the travel page ([#107](https://github.com/mariob88/torn-efficient/pull/118))
+- **Cooldowns & job cards** — booster and medical cooldowns appear alongside drug, education and organized-crime cooldowns; the Cooldowns card stays compact by showing three rows with a **Show more** control that zooms and expands the card to reveal the rest; tapping the Job card opens jobs.php ([#106](https://github.com/mariob88/torn-efficient/pull/113), [#105](https://github.com/mariob88/torn-efficient/pull/111), [#120](https://github.com/mariob88/torn-efficient/pull/120))
+- **Social unread dot** — a red dot on the Social tab and an "N unseen events" line appear when Torn reports unseen events, driven by `user/newevents` only (forum activity never triggers it) and cleared when you remove your key ([#120](https://github.com/mariob88/torn-efficient/pull/120))
+- **City map highlight** — the in-app browser city map marks spawned items with a local highlight-only overlay that reads data the page already loaded and never requests or collects anything ([#108](https://github.com/mariob88/torn-efficient/pull/119))
+- **FFScouter key management** — change or remove the separate FFScouter key from the Account tab (with confirmation), even while estimates are toggled off, without touching your Torn key or local data ([#103](https://github.com/mariob88/torn-efficient/pull/115))
+- **Profile links** — tapping your avatar on the Status or Account tab opens your Torn profile in the in-app browser ([#110](https://github.com/mariob88/torn-efficient/pull/114))
+
 ## v0.5.0 — 2026-12-17
 
 Opt-in FFScouter battle-stat estimates, player avatars and account-tab fixes.
