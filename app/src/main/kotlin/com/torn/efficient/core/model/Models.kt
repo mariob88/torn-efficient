@@ -18,6 +18,8 @@ data class UserStatus(
     val health: Int,
     val happy: Int,
     val money: Long,
+    /** Torn points balance (v2 `money.points`); 0 when absent. */
+    val points: Long = 0L,
     val chain: Int,
     /** Bar caps sourced from the API (`bars.*.maximum`); GameRules fallbacks if absent. */
     val maxEnergy: Int,
@@ -31,6 +33,11 @@ data class UserStatus(
     val energyRegenChunkSeconds: Int,
     /** Local seconds-per-point regen (API `interval/increment`); GameRules fallback if absent. */
     val nerveSecondsPerPoint: Int,
+    /**
+     * Drug-addiction percentage shown by Torn's brain icon (v2 `icons`), or
+     * null when the player has no addiction icon (the pill hides then).
+     */
+    val addictionPercent: Int? = null,
     val job: JobInfo?,
     val travel: TravelInfo?,
     /** All optional blocks are null when the key lacks access or the API omits them. */

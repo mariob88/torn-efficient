@@ -4,7 +4,7 @@ description: 'The swipeable card deck on the Status tab: Travel, Cooldowns, Fact
 sidebar:
   label: 'At-a-glance cards'
   order: 1
-enUpdated: '2026-12-15'
+enUpdated: '2026-12-18'
 ---
 
 import Screenshot from '../../../components/Screenshot.astro';
@@ -37,7 +37,11 @@ Tapping the card depends on where you are: in Torn it opens the [travel agency](
 
 <Screenshot src={glanceCooldowns} alt="Cooldowns at-a-glance card with a clock face and three countdown rows: Drug 4h 16m, Education 4d 19h, Organized crime 6h 41m" caption="The Cooldowns card lists active cooldowns (drug use, education, organized crime, …) as a clock face plus per-item countdowns." />
 
-A single clock-face visual summarises the cooldowns that currently matter — **Drug**, **Education**, and **Organized crime** are typical entries. Each row shows what is on cooldown and how long until it clears (e.g. "4h 16m", "4d 19h"). Cooldowns come from your status snapshot, so they advance as time passes even if you do not refresh.
+A single clock-face visual summarises the cooldowns that currently matter — **Drug**, **Medical**, **Booster**, **Education**, and **Organized crime** are typical entries. Each row shows what is on cooldown and how long until it clears (e.g. "4h 16m", "4d 19h"). Cooldowns come from your status snapshot, so they advance as time passes even if you do not refresh.
+
+The card keeps the same compact height as its neighbours by showing at most **three** rows. When more cooldowns are active, a small **Show more** control appears in the top-right corner: tapping it slightly zooms the card and reveals the remaining rows; **Show less** collapses it again. Swiping to another card also collapses it back to three rows.
+
+Single-tapping a **Drug**, **Education**, or **Organized crime** row opens its matching Torn page. **Medical** and **Booster** rows have no single-tap action; double-tapping any cooldown row arms a timer for that deadline.
 
 ## Faction
 
@@ -68,6 +72,8 @@ A single clock-face visual summarises the cooldowns that currently matter — **
 - **Job points** — your overall job level.
 - **Attribute breakdown** — Endurance / Intelligence / Manual labor (or the relevant attributes for your job).
 - **Total** — the summed job points.
+
+Tapping the card opens your [Job page](https://www.torn.com/jobs.php) in the in-app browser.
 
 ---
 

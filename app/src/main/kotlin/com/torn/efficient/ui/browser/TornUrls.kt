@@ -29,8 +29,14 @@ object TornUrls {
         GameTarget.Travel -> BASE + "page.php?sid=travel"
         GameTarget.Home -> HOME
         GameTarget.Bank -> BASE + "bank.php"
+        // `points.php` 302s to the new-engine route (verified on-device via
+        // WebView devtools); go straight to the canonical URL.
+        GameTarget.PointsStore -> BASE + "page.php?sid=points"
+        // `pmarket.php` serves directly — no redirect (verified on-device).
+        GameTarget.PointsMarket -> BASE + "pmarket.php"
         GameTarget.Education -> BASE + "education.php"
         GameTarget.JobList -> BASE + "joblist.php"
+        GameTarget.Jobs -> BASE + "jobs.php"
         GameTarget.Faction -> BASE + "factions.php?step=profile"
         GameTarget.FactionChain -> BASE + "factions.php?step=your#/tab=chain"
         GameTarget.FactionCrimes -> BASE + "factions.php?step=your#/tab=crimes"
@@ -61,6 +67,17 @@ object TornUrls {
             ?.let { BASE + "page.php?sid=ItemMarket#/market/view=search&itemID=$it" }
             ?: (BASE + "page.php?sid=ItemMarket")
         is GameTarget.ForumThread -> BASE + "forums.php?p=threads&t=${target.threadId}"
+    }
+
+    /**
+     * True when [url] is Torn's city page — the page the in-app map overlay
+     * (issue #108) enhances. Pure string matching: no `android.*` imports, so
+     * the guard stays unit-testable on the JVM.
+     */
+    fun isCityMap(url: String?): Boolean {
+        if (url == null || !url.startsWith(BASE)) return false
+        val rest = url.substring(BASE.length)
+        return rest == "city.php" || rest.startsWith("city.php?") || rest.startsWith("city.php#")
     }
 
     /**

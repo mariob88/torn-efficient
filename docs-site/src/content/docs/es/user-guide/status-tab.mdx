@@ -4,12 +4,12 @@ description: 'La pantalla principal: cabecera de tu personaje, barras de vitales
 sidebar:
   label: 'Pestaña Estado'
   order: 0
-enUpdated: '2026-12-16'
+enUpdated: '2026-12-18'
 ---
 
 import TranslationNotice from '../../../../components/TranslationNotice.astro';
 
-<TranslationNotice enUpdated="2026-12-16" />
+<TranslationNotice enUpdated="2026-12-18" />
 
 import Screenshot from '../../../../components/Screenshot.astro';
 import statusVitals from '../../../../assets/screenshots/status-vitals.webp';
@@ -28,8 +28,10 @@ La tarjeta superior es tu bloque de identidad:
 - **Píldora de etiqueta de facción** — tu etiqueta de facción (p. ej. `RPSL`), mostrada en el color de la facción.
 - **Píldora de viaje** — dónde estás / a dónde vas, p. ej. "Viajando de EAU a Torn". Oculta cuando no estás viajando.
 - **Saldo de TC** — tu total de dinero de Torn City.
+- **Saldo de puntos** — una línea atenuada bajo el saldo de TC que muestra tus puntos de Torn (p. ej. "809 points") con un pequeño icono de puntos. Un toque abre la Tienda de puntos (comprar puntos con dinero), doble toque abre el Mercado de puntos (intercambiar puntos con otros jugadores).
+- **Mapa** — un icono de mapa (🗺️) en la esquina superior derecha de la cabecera; al pulsarlo abre el mapa de la ciudad en el navegador integrado. Mientras la página de la ciudad está abierta, una superposición local de solo resaltado marca los objetos que aparecen actualmente en tu ciudad (marcadores pulsantes y una pequeña lista); solo lee datos que la propia página cargó, nunca solicita nada ni recoge objetos — recoger sigue siendo un toque en el mapa propio de Torn.
 - **Actualizado** — hace cuánto se obtuvieron por última vez los datos (esto es una instantánea en caché, no en vivo).
-- **Botón de refresco** (flecha circular, arriba a la derecha) — fuerza una obtención inmediata con prioridad desde la API.
+- **Botón de refresco** (flecha circular, abajo a la derecha) — fuerza una obtención inmediata con prioridad desde la API.
 
 ## Vitales
 

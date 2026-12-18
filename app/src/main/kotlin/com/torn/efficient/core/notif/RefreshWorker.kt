@@ -21,7 +21,10 @@ class RefreshWorker(
 
         val status = container.statusRepository().refresh().getOrNull()
         container.notificationScheduler().evaluate(status)
-        container.eventsRepository().refresh()
+        val events = container.eventsRepository()
+        events.refresh()
+        // Keeps the Social tab's unread dot current while the process is alive.
+        events.unseenCount()
 
         return Result.success()
     }

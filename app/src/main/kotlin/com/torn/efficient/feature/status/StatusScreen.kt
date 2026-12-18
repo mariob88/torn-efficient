@@ -2,6 +2,7 @@ package com.torn.efficient.feature.status
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,8 +19,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Refresh
@@ -38,6 +45,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +58,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.DetentionInfo
@@ -73,6 +85,9 @@ import com.torn.efficient.ui.theme.FactionColor
 import com.torn.efficient.ui.theme.HappyColor
 import com.torn.efficient.ui.theme.HealthColor
 import com.torn.efficient.ui.theme.NerveColor
+import com.torn.efficient.R
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.vectorResource
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -294,6 +309,11 @@ private fun StatusHeader(
                         name = status.name,
                         imageUrl = status.avatarUrl,
                         size = 56.dp,
+                        modifier = Modifier.gameLink(
+                            onClick = { links.open(GameTarget.Profile(status.playerId.toInt())) },
+                            onClickLabel = "Open Torn profile",
+                            shape = CircleShape,
+                        ),
                     )
                     Spacer(Modifier.width(14.dp))
                     Column(Modifier.weight(1f)) {
@@ -312,19 +332,12 @@ private fun StatusHeader(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (refreshing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
+                    IconButton(onClick = { links.open(GameTarget.City) }) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_map),
+                            contentDescription = "Open city map",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else {
-                        IconButton(onClick = onRefresh) {
-                            Icon(
-                                imageVector = Icons.Filled.Refresh,
-                                contentDescription = "Refresh",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                     }
                 }
 
@@ -339,7 +352,30 @@ private fun StatusHeader(
                         }
                     }
                     if (status.chain > 0) Pill("Chain ×${status.chain}", EnergyColor, { links.open(GameTarget.FactionChain) }, "Open faction chain")
-                    status.status?.let { Pill(it, MaterialTheme.colorScheme.onSurfaceVariant, { links.open(GameTarget.HospitalView) }, "Open hospital") }
+                    status.addictionPercent?.takeIf { it > 0 }?.let { pct ->
+                        Pill(
+                            "$pct% addiction",
+                            MaterialTheme.colorScheme.error,
+                            { links.open(GameTarget.Travel) },
+                            "Open travel page",
+                            icon = ImageVector.vectorResource(R.drawable.ic_addiction),
+                        )
+                    }
+                    status.status?.let {
+                        val target = statusPillTarget(status, nowMs)
+                        val actionLabel = when (target) {
+                            GameTarget.Home, GameTarget.Travel -> "Open travel"
+                            GameTarget.HospitalView -> "Open hospital"
+                            GameTarget.JailView -> "Open jail"
+                            else -> ""
+                        }
+                        Pill(
+                            it,
+                            MaterialTheme.colorScheme.onSurfaceVariant,
+                            target?.let { resolved -> { links.open(resolved) } },
+                            actionLabel,
+                        )
+                    }
                 }
 
                 Spacer(Modifier.height(14.dp))
@@ -347,24 +383,136 @@ private fun StatusHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .gameLink({ links.open(GameTarget.Bank) }, "Open bank", minTouchTarget = 0.dp, shape = RoundedCornerShape(12.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(vertical = 8.dp),
                 ) {
-                    Text(
-                        Formatting.money(status.money),
-                        style = MaterialTheme.typography.titleLarge,
-                    )
+                    Column {
+                        Text(
+                            Formatting.money(status.money),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.gameLink(
+                                { links.open(GameTarget.Bank) },
+                                "Open bank",
+                                minTouchTarget = 0.dp,
+                                shape = RoundedCornerShape(12.dp),
+                            ),
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        PointsBalance(status.points, links)
+                    }
                     Spacer(Modifier.weight(1f))
                     Text(
                         "Updated ${Formatting.relative(status.lastUpdated / 1000L, nowMs)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    if (refreshing) {
+                        Box(
+                            modifier = Modifier.size(48.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        }
+                    } else {
+                        IconButton(onClick = onRefresh) {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = "Refresh",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
         }
     }
 }
+
+/**
+ * The points balance as a muted line under the TC balance (#104): single tap
+ * opens the Points Store, double tap the Points Market. One pointerInput
+ * drives both gestures (a stacked clickable would swallow the first tap of a
+ * double tap); accessibility gets the single tap as the click action and the
+ * double tap as a custom action.
+ */
+@Composable
+private fun PointsBalance(points: Long, links: GameLinkHandler) {
+    val linksState = rememberUpdatedState(links)
+    val scope = rememberCoroutineScope()
+    // Press feedback without a pill background: the muted line tints while
+    // held AND flashes briefly after release, so a quick tap is acknowledged
+    // too (a hold-only tint vanishes before the eye catches it).
+    var pressed by remember { mutableStateOf(false) }
+    var flash by remember { mutableStateOf(false) }
+    val contentColor by animateColorAsState(
+        targetValue = if (pressed || flash) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        label = "pointsBalanceColor",
+    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                    onTap = {
+                        linksState.value.open(GameTarget.PointsStore)
+                        flash = true
+                        scope.launch {
+                            delay(FLASH_MS)
+                            flash = false
+                        }
+                    },
+                    onDoubleTap = {
+                        linksState.value.open(GameTarget.PointsMarket)
+                        flash = true
+                        scope.launch {
+                            delay(FLASH_MS)
+                            flash = false
+                        }
+                    },
+                )
+            }
+            .semantics {
+                onClick(label = "Open points store") {
+                    links.open(GameTarget.PointsStore)
+                    true
+                }
+                customActions = listOf(
+                    CustomAccessibilityAction("Open points market") {
+                        links.open(GameTarget.PointsMarket)
+                        true
+                    },
+                )
+            }
+            .padding(vertical = 2.dp),
+    ) {
+        Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.ic_points),
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(12.dp),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            "${Formatting.number(points)} points",
+            style = MaterialTheme.typography.labelMedium,
+            color = contentColor,
+            maxLines = 1,
+        )
+    }
+}
+
+private const val FLASH_MS = 250L
 
 @Composable
 private fun Pill(
@@ -372,6 +520,7 @@ private fun Pill(
     color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     onClick: (() -> Unit)? = null,
     onClickLabel: String = "",
+    icon: ImageVector? = null,
 ) {
     val pillShape = RoundedCornerShape(50)
     val backgroundColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
@@ -380,13 +529,26 @@ private fun Pill(
             .background(backgroundColor, pillShape)
             .gameLink(onClick, onClickLabel, minTouchTarget = 0.dp, shape = pillShape),
     ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            color = color,
-            maxLines = 1,
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-        )
+        ) {
+            if (icon != null) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    tint = color,
+                    modifier = Modifier.size(12.dp),
+                )
+                Spacer(Modifier.width(3.dp))
+            }
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelSmall,
+                color = color,
+                maxLines = 1,
+            )
+        }
     }
 }
 

@@ -4,14 +4,18 @@ description: 'El mazo de tarjetas deslizables de la pestaña Estado: Viaje, Tiem
 sidebar:
   label: 'Tarjetas de un vistazo'
   order: 1
+enUpdated: '2026-12-18'
 ---
 
 import Screenshot from '../../../../components/Screenshot.astro';
+import TranslationNotice from '../../../../components/TranslationNotice.astro';
 import glanceTravel from '../../../../assets/screenshots/glance-travel.webp';
 import glanceCooldowns from '../../../../assets/screenshots/glance-cooldowns.webp';
 import glanceFaction from '../../../../assets/screenshots/glance-faction.webp';
 import glanceCityBank from '../../../../assets/screenshots/glance-city-bank.webp';
 import glanceJob from '../../../../assets/screenshots/glance-job.webp';
+
+<TranslationNotice enUpdated="2026-12-18" />
 
 El mazo **De un vistazo** está en la [pestaña Estado](/torn-efficient/es/user-guide/status-tab/) entre tus vitales y tus estadísticas de combate. Es un carrusel horizontal de tarjetas: desliza a izquierda/derecha, o usa las flechas ‹ › de la parte superior derecha de la sección, para pasar de una tarjeta a otra. La tarjeta activa ocupa la mayor parte del ancho; la siguiente asoma desde el borde.
 
@@ -37,6 +41,8 @@ Pulsar la tarjeta depende de dónde estés: en Torn abre la [agencia de viajes](
 <Screenshot src={glanceCooldowns} alt="Tarjeta de un vistazo de tiempos de espera con una cara de reloj y tres filas de cuenta atrás: Drogas 4h 16m, Educación 4d 19h, Crimen organizado 6h 41m" caption="La tarjeta de Tiempos de espera lista los cooldowns activos (uso de drogas, educación, crimen organizado, …) como una cara de reloj más cuentas atrás por elemento." />
 
 Un único visual de cara de reloj resume los tiempos de espera que importan ahora mismo — **Drogas**, **Educación** y **Crimen organizado** son entradas típicas. Cada fila muestra qué está en tiempo de espera y cuánto falta para que se libere (p. ej. "4h 16m", "4d 19h"). Los tiempos de espera proceden de tu instantánea de estado, por lo que avanzan con el paso del tiempo aunque no actualices.
+
+La tarjeta mantiene la misma altura compacta que sus vecinas mostrando como máximo **tres** filas. Cuando hay más tiempos de espera activos, aparece un pequeño control **Show more** en la esquina superior derecha: al pulsarlo la tarjeta se amplía ligeramente y revela las filas restantes; **Show less** la vuelve a contraer. Deslizar a otra tarjeta también la devuelve a tres filas.
 
 ## Facción
 

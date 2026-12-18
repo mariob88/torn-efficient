@@ -1,7 +1,9 @@
 package com.torn.efficient.feature.status
 
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -10,6 +12,7 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -38,6 +41,8 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Card
@@ -48,6 +53,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -81,6 +87,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Density
@@ -319,7 +326,7 @@ private fun JobCard(job: JobInfo?, active: Boolean, links: GameLinkHandler) {
         icon = Icons.Filled.Build,
         tint = JobColor,
         backdrop = { JobBriefcaseBackdrop(active = active) },
-        onClick = { links.open(GameTarget.JobList) },
+        onClick = { links.open(GameTarget.Jobs) },
     ) {
         if (job?.name == null) {
             Text("No job", style = MaterialTheme.typography.headlineSmall)
@@ -377,11 +384,7 @@ private fun TravelCard(
         },
         // In Torn the card is the travel agency; abroad it opens the current
         // location's home page, whose shop is shown first.
-        onClick = if (travelling) {
-            { links.open(GameTarget.Home) }
-        } else {
-            { links.open(GameTarget.Travel) }
-        },
+        onClick = { links.open(travelTarget(status, nowMs)) },
         onDoubleTap = if (travelling) {
             {
                 arrival?.let {
@@ -455,28 +458,46 @@ private fun CooldownsCard(
     links: GameLinkHandler,
     scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit,
 ) {
-    val rows = buildList {
-        status.cooldowns?.drugUntil?.takeIf { it * 1000L > nowMs }?.let {
-            add(TimerRow("Drug", "Cooldown", it, GameTarget.Items))
-        }
-        status.education?.let { education ->
-            val until = education.until?.takeIf { it * 1000L > nowMs } ?: return@let
-            val name = education.courseName ?: education.courseId?.let { "Course #$it" } ?: "In progress"
-            add(TimerRow("Education", name, until, GameTarget.Education))
-        }
-        status.organizedCrime?.let { crime ->
-            val until = crime.readyAt?.takeIf { it * 1000L > nowMs }
-                ?: crime.expiresAt?.takeIf { it * 1000L > nowMs }
-                ?: return@let
-            add(TimerRow("Organized crime", "${crime.name} · ${crime.status}", until, GameTarget.FactionCrimes))
-        }
+    val rows = buildCooldownRows(status, nowMs)
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    // Collapse when the user swipes away so the deck keeps its compact height
+    // and the next visit starts with the first three rows only.
+    LaunchedEffect(active) {
+        if (!active) expanded = false
     }
+    val canExpand = rows.size > CooldownCollapsedRowLimit
+    val showAll = active && expanded && canExpand
+    val shownRows = visibleCooldownRows(rows, expanded = showAll)
+    val scale by animateFloatAsState(
+        targetValue = if (showAll) CooldownExpandScale else 1f,
+        animationSpec = tween(durationMillis = CooldownExpandMs, easing = FastOutSlowInEasing),
+        label = "cooldowns-expand-scale",
+    )
 
     StatusCard(
         title = "Cooldowns",
         icon = Icons.Filled.DateRange,
         tint = TimerColor,
+        modifier = Modifier
+            .animateContentSize(
+                animationSpec = tween(durationMillis = CooldownExpandMs, easing = FastOutSlowInEasing),
+            )
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            },
         backdrop = { CooldownsClockBackdrop(active = active) },
+        trailing = if (canExpand) {
+            {
+                ShowMoreChip(
+                    expanded = showAll,
+                    hiddenCount = rows.size - CooldownCollapsedRowLimit,
+                    onClick = { expanded = !showAll },
+                )
+            }
+        } else {
+            null
+        },
     ) {
         if (rows.isEmpty()) {
             Text("Nothing running", style = MaterialTheme.typography.headlineSmall)
@@ -487,7 +508,7 @@ private fun CooldownsCard(
             )
             return@StatusCard
         }
-        rows.forEachIndexed { index, row ->
+        shownRows.forEachIndexed { index, row ->
             if (index > 0) Spacer(Modifier.height(12.dp))
             TimerLine(
                 row = row,
@@ -502,6 +523,49 @@ private fun CooldownsCard(
                 },
             )
         }
+    }
+}
+
+private const val CooldownExpandMs = 220
+private const val CooldownExpandScale = 1.03f
+
+@Composable
+private fun ShowMoreChip(
+    expanded: Boolean,
+    hiddenCount: Int,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .clip(shape)
+            .background(TimerColor.copy(alpha = 0.16f))
+            .clickable(
+                role = Role.Button,
+                onClickLabel = if (expanded) {
+                    "Show fewer cooldowns"
+                } else {
+                    "Show $hiddenCount more ${if (hiddenCount == 1) "cooldown" else "cooldowns"}"
+                },
+                onClick = onClick,
+            )
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    ) {
+        Text(
+            if (expanded) "Show less" else "Show more",
+            style = MaterialTheme.typography.labelSmall,
+            color = TimerColor,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+        Spacer(Modifier.width(2.dp))
+        Icon(
+            imageVector = if (expanded) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown,
+            contentDescription = null,
+            tint = TimerColor,
+            modifier = Modifier.size(14.dp),
+        )
     }
 }
 
@@ -1782,13 +1846,6 @@ private fun InfoLine(
     }
 }
 
-private data class TimerRow(
-    val title: String,
-    val subtitle: String?,
-    val until: Long,
-    val target: GameTarget,
-)
-
 @Composable
 private fun TimerLine(
     row: TimerRow,
@@ -1811,7 +1868,7 @@ private fun TimerLine(
                 // on top and consumes the first tap (opening the browser), so
                 // the outer detector never sees a clean double tap.
                 detectTapGestures(
-                    onTap = { linksState.value.open(targetState.value) },
+                    onTap = { targetState.value?.let { linksState.value.open(it) } },
                     onDoubleTap = { onDoubleTapState.value?.invoke() },
                 )
             }

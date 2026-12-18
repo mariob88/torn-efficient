@@ -19,8 +19,11 @@ class TornUrlsTest {
         GameTarget.Travel to "https://www.torn.com/page.php?sid=travel",
         GameTarget.Home to "https://www.torn.com/index.php",
         GameTarget.Bank to "https://www.torn.com/bank.php",
+        GameTarget.PointsStore to "https://www.torn.com/page.php?sid=points",
+        GameTarget.PointsMarket to "https://www.torn.com/pmarket.php",
         GameTarget.Education to "https://www.torn.com/education.php",
         GameTarget.JobList to "https://www.torn.com/joblist.php",
+        GameTarget.Jobs to "https://www.torn.com/jobs.php",
         GameTarget.Faction to "https://www.torn.com/factions.php?step=profile",
         GameTarget.FactionChain to "https://www.torn.com/factions.php?step=your#/tab=chain",
         GameTarget.FactionCrimes to "https://www.torn.com/factions.php?step=your#/tab=crimes",
@@ -53,6 +56,18 @@ class TornUrlsTest {
     fun `every fixed target has a golden url`() {
         val missing = GameTarget.fixedTargets.filterNot { it in golden }
         assertTrue("missing golden URLs for $missing", missing.isEmpty())
+    }
+
+    @Test
+    fun `city map guard matches only torn's city page`() {
+        assertTrue(TornUrls.isCityMap("https://www.torn.com/city.php"))
+        assertTrue(TornUrls.isCityMap("https://www.torn.com/city.php?step=map"))
+        assertTrue(TornUrls.isCityMap("https://www.torn.com/city.php#finds"))
+        assertFalse(TornUrls.isCityMap(null))
+        assertFalse(TornUrls.isCityMap("https://www.torn.com/pmarket.php"))
+        assertFalse(TornUrls.isCityMap("https://www.torn.com/city.php.evil.example/"))
+        assertFalse(TornUrls.isCityMap("https://evil.example/city.php"))
+        assertFalse(TornUrls.isCityMap("http://www.torn.com/city.php"))
     }
 
     @Test

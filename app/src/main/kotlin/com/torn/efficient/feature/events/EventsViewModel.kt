@@ -63,6 +63,21 @@ class EventsViewModel(
 
     init {
         startObservation()
+        // The Social tab badge lives in the app shell, so the count is loaded
+        // as soon as the shell creates this ViewModel rather than only when
+        // the Social tab is opened.
+        viewModelScope.launch {
+            repo.unseenEventCount.collect { count ->
+                _state.update { it.copy(unseenEvents = count) }
+            }
+        }
+        refreshUnseenCount()
+    }
+
+    /** Best-effort unseen-event count for the Social tab badge and banner. */
+    private fun refreshUnseenCount() {
+        if (!container.settingsRepository().hasKey) return
+        viewModelScope.launch { repo.unseenCount() }
     }
 
     /**
@@ -111,10 +126,7 @@ class EventsViewModel(
         }
         // Independent of the feed result: the count comes from Torn's own
         // tracking and is best-effort (0 on failure).
-        viewModelScope.launch {
-            val count = repo.unseenCount()
-            _state.update { it.copy(unseenEvents = count) }
-        }
+        refreshUnseenCount()
     }
 
     private fun describe(e: Throwable): String = ErrorMessages.forEvents(e)

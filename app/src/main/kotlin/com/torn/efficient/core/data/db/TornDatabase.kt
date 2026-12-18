@@ -14,7 +14,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         ChainTargetEntity::class,
         ChainStateEntity::class,
     ],
-    version = 6,
+    version = 8,
     exportSchema = true,
 )
 abstract class TornDatabase : RoomDatabase() {
@@ -24,7 +24,9 @@ abstract class TornDatabase : RoomDatabase() {
 
     companion object {
         // Migrations for historical schema versions (v1 at bc29a3e, v2 at a3cd6e8,
-        // v3 at 90acb3c, v4 at 01986a7, v5 = chain watcher, v6 = avatar URL).
+        // v3 at 90acb3c, v4 at 01986a7, v5 = chain watcher, v6 = avatar URL,
+        // v7 = drug-addiction percentage on the status main card,
+        // v8 = points balance on the status main card).
         // All changes are additive columns; no table is dropped or recreated.
         //
         // IMPORTANT: every statement is its own execSQL call. Android's
@@ -144,6 +146,22 @@ abstract class TornDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // v6 -> v7: drug-addiction percentage on the status main card (#107).
+                // Nullable: no addiction icon means no value, and legacy rows get null.
+                db.execSQL("ALTER TABLE status ADD COLUMN addictionPercent INTEGER")
+            }
+        }
+
+        val MIGRATION_7_8 = object : Migration(7, 8) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // v7 -> v8: Torn points balance on the status main card (#104).
+                // Renumbered from 6->7 when #107 (#118) landed first on develop.
+                db.execSQL("ALTER TABLE status ADD COLUMN points INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         fun build(context: Context): TornDatabase =
             Room.databaseBuilder(context, TornDatabase::class.java, "torn.db")
                 .addMigrations(
@@ -152,6 +170,8 @@ abstract class TornDatabase : RoomDatabase() {
                     MIGRATION_3_4,
                     MIGRATION_4_5,
                     MIGRATION_5_6,
+                    MIGRATION_6_7,
+                    MIGRATION_7_8,
                 )
                 // Destructive fallback retained for debug builds only; release
                 // builds must use the explicit migrations above.
