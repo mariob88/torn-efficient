@@ -67,6 +67,20 @@ class CooldownRowsTest {
         assertEquals(GameTarget.FactionCrimes, rows[1].target)
     }
 
+    @Test
+    fun `collapsed cooldowns show at most the first three rows`() {
+        val rows = (1..5).map { index ->
+            TimerRow("Row $index", null, nowMs + index * 1_000L, target = null)
+        }
+
+        assertEquals(
+            listOf("Row 1", "Row 2", "Row 3"),
+            visibleCooldownRows(rows, expanded = false).map { it.title },
+        )
+        assertEquals(rows, visibleCooldownRows(rows, expanded = true))
+        assertEquals(rows.take(3), visibleCooldownRows(rows.take(3), expanded = false))
+    }
+
     private fun status(
         cooldowns: Cooldowns? = null,
         education: EducationInfo? = null,
