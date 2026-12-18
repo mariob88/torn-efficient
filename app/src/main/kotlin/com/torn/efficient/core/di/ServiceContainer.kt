@@ -188,7 +188,10 @@ class ServiceContainer(context: Context) {
     /** SEC-11: "Remove key" also wipes every local trace of the player. */
     private val localDataPurger = LocalDataPurger(
         clearStatus = { database.statusDao().clear() },
-        clearEvents = { database.eventDao().clear() },
+        clearEvents = {
+            database.eventDao().clear()
+            eventsRepository.clearUnseenCount()
+        },
         clearChain = {
             database.chainDao().clearAll()
             database.chainDao().clearState()

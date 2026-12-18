@@ -185,8 +185,8 @@ private data class CommitState(val from: Int, val to: Int, val startN: Float)
 fun EventsScreen(
     container: ServiceContainer,
     modifier: Modifier = Modifier,
+    vm: EventsViewModel = viewModel { EventsViewModel(container) },
 ) {
-    val vm: EventsViewModel = viewModel { EventsViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
 
     if (!container.settingsRepository().hasKey) {

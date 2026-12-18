@@ -15,7 +15,7 @@ Background activity is deliberately minimal: **one periodic WorkManager safety n
 | `torn_periodic_refresh` | Periodic, unique | Every **15 minutes** (WorkManager's minimum), `KEEP` — the idle safety net. |
 | `torn_refresh_now` | One-shot, unique | Enqueued on demand (after key save, app open), `REPLACE`. |
 
-`RefreshWorker` does nothing when no API key is configured; otherwise it refreshes the status snapshot, evaluates notification transitions, and refreshes events — all through the [rate governor](/torn-efficient/reference/api-client/) at `BACKGROUND` priority. `cancel()` (used by the data purger) clears both pieces of work.
+`RefreshWorker` does nothing when no API key is configured; otherwise it refreshes the status snapshot, evaluates notification transitions, refreshes events, and updates the unseen-event count for the Social tab's red-dot badge — all through the [rate governor](/torn-efficient/reference/api-client/) at `BACKGROUND` priority. `cancel()` (used by the data purger) clears both pieces of work.
 
 This cadence is a ratified decision: see [ADR-004 · Fixed refresh cadence](/torn-efficient/project/decisions/adr-004-fixed-refresh-cadence/).
 

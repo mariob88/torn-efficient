@@ -3,6 +3,11 @@ package com.torn.efficient.feature.status
 import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.ui.browser.GameTarget
 
+internal const val CooldownCollapsedRowLimit = 3
+
+internal fun visibleCooldownRows(rows: List<TimerRow>, expanded: Boolean): List<TimerRow> =
+    if (expanded) rows else rows.take(CooldownCollapsedRowLimit)
+
 internal data class TimerRow(
     val title: String,
     val subtitle: String?,

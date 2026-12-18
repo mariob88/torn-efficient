@@ -7,6 +7,9 @@ import com.torn.efficient.core.data.mapper.toEntity
 import com.torn.efficient.core.model.TornEvent
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 
 /**
@@ -17,19 +20,35 @@ class EventsRepository(
     private val api: TornApi,
     private val dao: EventDao,
 ) {
+    private val _unseenEventCount = MutableStateFlow(0)
+
+    /**
+     * Latest unseen-event count from Torn's own tracking (`/user/newevents`).
+     * Shared so the Social tab badge and the events screen stay in sync, even
+     * when the Social screen is not composed.
+     */
+    val unseenEventCount: StateFlow<Int> = _unseenEventCount.asStateFlow()
+
     fun observe(limit: Int = 200): Flow<List<TornEvent>> =
         dao.observe(limit).map { list -> list.map { it.toDomain() } }
 
     /**
      * How many events the user has not seen yet, per Torn's own tracking
-     * (`/user/newevents`). Returns 0 on failure: the indicator is optional.
+     * (`/user/newevents`). Updates [unseenEventCount]; returns 0 on failure
+     * because the indicator is optional.
      */
     suspend fun unseenCount(): Int = try {
-        api.getUnseenEventCount()
+        api.getUnseenEventCount().also { _unseenEventCount.value = it }
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
+        _unseenEventCount.value = 0
         0
+    }
+
+    /** Drops the cached indicator after "Remove key" purges local data. */
+    fun clearUnseenCount() {
+        _unseenEventCount.value = 0
     }
 
     suspend fun refresh(limit: Int = 50): Result<Unit> = runCatching {

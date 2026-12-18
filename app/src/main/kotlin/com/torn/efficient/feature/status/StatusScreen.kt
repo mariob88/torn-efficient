@@ -332,19 +332,12 @@ private fun StatusHeader(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    if (refreshing) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(20.dp),
-                            strokeWidth = 2.dp,
+                    IconButton(onClick = { links.open(GameTarget.City) }) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(R.drawable.ic_map),
+                            contentDescription = "Open city map",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else {
-                        IconButton(onClick = onRefresh) {
-                            Icon(
-                                imageVector = Icons.Filled.Refresh,
-                                contentDescription = "Refresh",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
                     }
                 }
 
@@ -390,35 +383,47 @@ private fun StatusHeader(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                        .padding(vertical = 8.dp),
                 ) {
-                    Text(
-                        Formatting.money(status.money),
-                        style = MaterialTheme.typography.titleLarge,
-                        modifier = Modifier.gameLink(
-                            { links.open(GameTarget.Bank) },
-                            "Open bank",
-                            minTouchTarget = 0.dp,
-                            shape = RoundedCornerShape(12.dp),
-                        ),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    PointsPill(status.points, links)
+                    Column {
+                        Text(
+                            Formatting.money(status.money),
+                            style = MaterialTheme.typography.titleLarge,
+                            modifier = Modifier.gameLink(
+                                { links.open(GameTarget.Bank) },
+                                "Open bank",
+                                minTouchTarget = 0.dp,
+                                shape = RoundedCornerShape(12.dp),
+                            ),
+                        )
+                        Spacer(Modifier.height(2.dp))
+                        PointsBalance(status.points, links)
+                    }
                     Spacer(Modifier.weight(1f))
                     Text(
                         "Updated ${Formatting.relative(status.lastUpdated / 1000L, nowMs)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    Spacer(Modifier.width(16.dp))
-                    Icon(
-                        imageVector = ImageVector.vectorResource(R.drawable.ic_map),
-                        contentDescription = "Open city map",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier
-                            .size(24.dp)
-                            .gameLink({ links.open(GameTarget.City) }, "Open city map"),
-                    )
+                    if (refreshing) {
+                        Box(
+                            modifier = Modifier.size(48.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        }
+                    } else {
+                        IconButton(onClick = onRefresh) {
+                            Icon(
+                                imageVector = Icons.Filled.Refresh,
+                                contentDescription = "Refresh",
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -426,37 +431,32 @@ private fun StatusHeader(
 }
 
 /**
- * The points balance as a pill right next to the TC balance (#104): same type
- * size as the money amount, and highlighted while pressed like the other pills.
- * Single tap opens the Points Store, double tap the Points Market. One
- * pointerInput drives both gestures (a stacked clickable would swallow the
- * first tap of a double tap); accessibility gets the single tap as the click
- * action and the double tap as a custom action.
+ * The points balance as a muted line under the TC balance (#104): single tap
+ * opens the Points Store, double tap the Points Market. One pointerInput
+ * drives both gestures (a stacked clickable would swallow the first tap of a
+ * double tap); accessibility gets the single tap as the click action and the
+ * double tap as a custom action.
  */
 @Composable
-private fun PointsPill(points: Long, links: GameLinkHandler) {
+private fun PointsBalance(points: Long, links: GameLinkHandler) {
     val linksState = rememberUpdatedState(links)
     val scope = rememberCoroutineScope()
-    // Press feedback like the other pills' highlight: a tint while held AND a
-    // short flash after release, so a quick tap is visibly acknowledged too
-    // (a hold-only tint vanishes before the eye catches it). A real ripple is
-    // not reachable here: the double-tap gesture needs a single pointerInput,
-    // and a stacked clickable would swallow the first tap.
+    // Press feedback without a pill background: the muted line tints while
+    // held AND flashes briefly after release, so a quick tap is acknowledged
+    // too (a hold-only tint vanishes before the eye catches it).
     var pressed by remember { mutableStateOf(false) }
     var flash by remember { mutableStateOf(false) }
-    val pillShape = RoundedCornerShape(50)
-    val backgroundColor by animateColorAsState(
+    val contentColor by animateColorAsState(
         targetValue = if (pressed || flash) {
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)
+            MaterialTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+            MaterialTheme.colorScheme.onSurfaceVariant
         },
-        label = "pointsPillBackground",
+        label = "pointsBalanceColor",
     )
-    Box(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
-            .clip(pillShape)
-            .background(backgroundColor, pillShape)
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {
@@ -494,11 +494,19 @@ private fun PointsPill(points: Long, links: GameLinkHandler) {
                     },
                 )
             }
-            .padding(horizontal = 8.dp, vertical = 2.dp),
+            .padding(vertical = 2.dp),
     ) {
+        Icon(
+            imageVector = ImageVector.vectorResource(R.drawable.ic_points),
+            contentDescription = null,
+            tint = contentColor,
+            modifier = Modifier.size(12.dp),
+        )
+        Spacer(Modifier.width(4.dp))
         Text(
             "${Formatting.number(points)} points",
-            style = MaterialTheme.typography.bodyLarge,
+            style = MaterialTheme.typography.labelMedium,
+            color = contentColor,
             maxLines = 1,
         )
     }

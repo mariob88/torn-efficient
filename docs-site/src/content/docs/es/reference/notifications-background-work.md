@@ -15,7 +15,7 @@ La actividad en segundo plano es deliberadamente mínima: **una red de seguridad
 | `torn_periodic_refresh` | Periódico, único | Cada **15 minutos** (mínimo de WorkManager), `KEEP` — la red de seguridad en reposo. |
 | `torn_refresh_now` | Disparo único, único | Encolado bajo demanda (tras guardar clave, abrir la app), `REPLACE`. |
 
-`RefreshWorker` no hace nada si no hay clave API configurada; en otro caso refresca la instantánea de estado, evalúa las transiciones de notificación y refresca eventos — todo a través del [regulador de tasa](/torn-efficient/es/reference/api-client/) con prioridad `BACKGROUND`. `cancel()` (usado por el purgador de datos) limpia ambas piezas de trabajo.
+`RefreshWorker` no hace nada si no hay clave API configurada; en otro caso refresca la instantánea de estado, evalúa las transiciones de notificación, refresca eventos y actualiza el recuento de eventos no vistos para el punto rojo de la pestaña Social — todo a través del [regulador de tasa](/torn-efficient/es/reference/api-client/) con prioridad `BACKGROUND`. `cancel()` (usado por el purgador de datos) limpia ambas piezas de trabajo.
 
 Este ritmo es una decisión ratificada: ver [ADR-004 · Ritmo de refresco fijo](/torn-efficient/es/project/decisions/adr-004-fixed-refresh-cadence/).
 

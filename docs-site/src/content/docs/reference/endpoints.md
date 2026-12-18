@@ -18,7 +18,7 @@ The app models only the handful of endpoints it actually uses (performance rule 
 | `faction?selections=rankedwars` | The next ranked war for the player's faction (separate enrichment call after the snapshot): filters out finished wars (`end == 0`) and picks the one with the earliest start. Best-effort — on failure the status refresh still succeeds without the war card. | `COOLDOWN` | `rankedwar:<id>` | Room `status` table (war fields of the singleton row) |
 | `user/{id}/profile` | Player scout profile (level, stats, location) — used to look up players by id. | `USER` | `profile:<id>` | Not cached — transient |
 | `torn/education` | Education course names (id → name map), fetched once per session and memoized in memory. | `BACKGROUND` | `education:courses` | In-memory memo only |
-| `user/newevents?selections=events&striptags=true` | Unseen-event count for the badge. | `USER` | `newevents` | Not cached — transient |
+| `user/newevents?selections=events&striptags=true` | Unseen-event count for the Social tab's red-dot badge and inline count. | `USER` | `newevents` | Not cached — transient |
 | `user?selections=events&limit=&from=&striptags=true` | Event feed with cursor-based deltas (`from` = last-seen timestamp) and upsert dedupe. | `USER` | `events:<from>:<limit>` | Room `events` table |
 | `user?selections=basic` | Key validation — a minimal call that succeeds iff the key is valid. | `USER` | `validate` | Validity flag in plain prefs (`key_valid`) |
 | `faction/{id}/chain` | Current chain snapshot for the chain watcher. When no chain is running Torn still answers with an idle placeholder (`max:10`, `timeout:0`, `end:<request time>`) — `end` is **not** an end signal. | `COOLDOWN` | `chain:<id>` | Not cached — transient |
