@@ -10,9 +10,12 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -30,9 +33,12 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.feature.chaining.ChainScreen
 import com.torn.efficient.feature.events.EventsScreen
+import com.torn.efficient.feature.events.EventsViewModel
 import com.torn.efficient.feature.session.SessionScreen
 import com.torn.efficient.feature.status.StatusScreen
 import com.torn.efficient.core.data.RefreshScope
@@ -110,6 +116,14 @@ fun AppRoot(
     }
 }
 
+/** Accessibility label for the Social tab icon, including the unread dot. */
+internal fun socialTabContentDescription(unseenEvents: Int): String =
+    if (unseenEvents > 0) {
+        "Social, $unseenEvents unseen ${if (unseenEvents == 1) "event" else "events"}"
+    } else {
+        "Social"
+    }
+
 /**
  * The 4-tab shell: a Scaffold with a centered top bar (current tab name) and
  * the bottom-aligned [NavigationBar]. Content fills the remaining space.
@@ -121,16 +135,38 @@ private fun MainShell(container: ServiceContainer, links: GameLinkHandler) {
     var index by rememberSaveable { mutableIntStateOf(0) }
     val selectedTab = tabs[index.coerceIn(0, tabs.size - 1)]
 
+    // Created here (not only inside EventsScreen) so the unseen-event count is
+    // fetched at shell start and shared with the Social tab badge.
+    val eventsVm: EventsViewModel = viewModel { EventsViewModel(container) }
+    val unseenEvents by container.eventsRepository().unseenEventCount
+        .collectAsStateWithLifecycle()
+
     Scaffold(
         modifier = Modifier.fillMaxSize(),
         topBar = { CenterAlignedTopAppBar(title = { Text(selectedTab.label) }) },
         bottomBar = {
             NavigationBar {
                 tabs.forEach { tab ->
+                    val showBadge = tab == Tab.SOCIAL && unseenEvents > 0
                     NavigationBarItem(
                         selected = selectedTab == tab,
                         onClick = { index = tabs.indexOf(tab) },
-                        icon = { Icon(tab.icon, contentDescription = tab.label) },
+                        icon = {
+                            if (showBadge) {
+                                BadgedBox(
+                                    badge = {
+                                        Badge(containerColor = MaterialTheme.colorScheme.error)
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = tab.icon,
+                                        contentDescription = socialTabContentDescription(unseenEvents),
+                                    )
+                                }
+                            } else {
+                                Icon(tab.icon, contentDescription = tab.label)
+                            }
+                        },
                         label = { Text(tab.label) },
                     )
                 }
@@ -144,7 +180,11 @@ private fun MainShell(container: ServiceContainer, links: GameLinkHandler) {
                     modifier = Modifier.fillMaxSize(),
                     onGoToAccount = { index = tabs.indexOf(Tab.ACCOUNT) },
                 )
-                Tab.SOCIAL -> EventsScreen(container = container, modifier = Modifier.fillMaxSize())
+                Tab.SOCIAL -> EventsScreen(
+                    container = container,
+                    modifier = Modifier.fillMaxSize(),
+                    vm = eventsVm,
+                )
                 Tab.CHAIN -> ChainScreen(container = container, modifier = Modifier.fillMaxSize(), links = links)
                 Tab.ACCOUNT -> SessionScreen(container = container, modifier = Modifier.fillMaxSize())
             }
