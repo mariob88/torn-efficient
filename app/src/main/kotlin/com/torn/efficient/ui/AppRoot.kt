@@ -3,14 +3,17 @@ package com.torn.efficient.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -155,7 +158,21 @@ private fun MainShell(container: ServiceContainer, links: GameLinkHandler) {
                             if (showBadge) {
                                 BadgedBox(
                                     badge = {
-                                        Badge(containerColor = MaterialTheme.colorScheme.error)
+                                        // Larger unread dot with a thick white ring so it
+                                        // stands out against the navigation bar in any theme.
+                                        Box(
+                                            modifier = Modifier
+                                                .size(14.dp)
+                                                .background(
+                                                    color = MaterialTheme.colorScheme.error,
+                                                    shape = CircleShape,
+                                                )
+                                                .border(
+                                                    width = 2.5.dp,
+                                                    color = Color.White,
+                                                    shape = CircleShape,
+                                                ),
+                                        )
                                     },
                                 ) {
                                     Icon(
