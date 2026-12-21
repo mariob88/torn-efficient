@@ -133,7 +133,7 @@ configurations.configureEach {
         // critical; patched in 1.85). Build-time only, not shipped in the APK.
         force(
             "org.bouncycastle:bcprov-jdk18on:1.85",
-            "org.bouncycastle:bcpkix-jdk18on:1.85",
+            "org.bouncycastle:bcpkix-jdk18on:1.87",
             "org.bouncycastle:bcutil-jdk18on:1.85",
         )
     }
