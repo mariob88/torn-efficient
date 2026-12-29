@@ -47,7 +47,7 @@ The **Filters** button (its label counts your active filters) toggles a collapsi
 
 ## Paging & refresh
 
-- The list is **cursor-paged**: scrolling near the end loads the next page automatically, and a **Load more** button is there as a fallback. The cursor is the opaque `to` value Torn returns in `_metadata.links.next` — the app never re-derives it.
+- The list is **cursor-paged**: scrolling near the end loads the next page automatically, and a **Load more** button is there as a fallback. Torn returns an opaque timestamp cursor in `_metadata.links` — the `from` parameter of the next link on the ongoing side, the `to` parameter of the prev link on the history side — and the app passes it through verbatim; it never re-derives it.
 - **Pull-to-refresh** restarts the first page of the current market side.
 - The ongoing side's ~15-minute server cache means refreshes are cheap but not always fresh — that is Torn's side, not a sync bug.
 
