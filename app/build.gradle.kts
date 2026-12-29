@@ -132,9 +132,9 @@ configurations.configureEach {
         // AGP lint tooling pulls Bouncy Castle 1.80.2 (GHSA-9pwp-9qqc-pr26,
         // critical; patched in 1.85). Build-time only, not shipped in the APK.
         force(
-            "org.bouncycastle:bcprov-jdk18on:1.85",
-            "org.bouncycastle:bcpkix-jdk18on:1.85",
-            "org.bouncycastle:bcutil-jdk18on:1.85",
+            "org.bouncycastle:bcprov-jdk18on:1.87",
+            "org.bouncycastle:bcpkix-jdk18on:1.87",
+            "org.bouncycastle:bcutil-jdk18on:1.87",
         )
     }
 }
