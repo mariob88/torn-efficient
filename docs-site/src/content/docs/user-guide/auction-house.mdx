@@ -1,0 +1,66 @@
+---
+title: 'Auction House'
+description: 'The Auctions tab: a read-only browser for Torn''s global auction house — ongoing and completed listings, client-side filters, and cursor paging.'
+sidebar:
+  label: 'Auctions'
+  order: 4
+enUpdated: '2026-12-29'
+---
+
+The **Auctions** tab (third bottom icon, a price tag) is a **read-only** browser for Torn's global auction house. It shows two sides of the market — listings that are still running and sales that already ended — and lets you slice them with client-side filters. It never bids, lists, or buys anything: the [read-only premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/) holds here exactly as everywhere else in the app.
+
+Unlike the other tabs, auction data is **not cached in Room**: Torn server-caches the ongoing side for about 15 minutes, so persisting it would mostly store stale listings. The list lives in memory while the tab is open and is refetched on demand (pull-to-refresh or re-entering the tab).
+
+## Ongoing vs History
+
+A two-tab row switches the whole screen between the two market sides:
+
+- **Ongoing** — listings that are still open. Torn caches this side globally for ~15 minutes, so a persistent note under the tabs explains that a refresh may return the same set.
+- **History** — completed (sold) listings, newest first.
+
+## Listing cards
+
+Each listing is a compact card:
+
+- **Item name** with a **rarity badge** (Yellow / Orange / Red) on unique items — the badge always carries its text, never colour alone.
+- **Type line** — the item type, plus the weapon/armor subtype for unique items.
+- **Stats line** — damage / accuracy / armor / quality when the item carries a stat block.
+- **Price** in TC (`Formatting.money`, e.g. "1,234,567 TC").
+- **Bids + time** — the bid count with a live countdown for ongoing rows, or the end date for history rows.
+- **Seller** — and the buyer once the sale is complete.
+
+## Filters
+
+The **Filters** button (its label counts your active filters) toggles a collapsible panel. Everything below runs **client-side over the pages already loaded** — the only server-side parameter is which market side you are viewing:
+
+| Control | What it does |
+|---------|--------------|
+| **Type** | Keep one item type (or Any). |
+| **Rarity** | Keep one unique-item rarity (or Any). |
+| **Ends** | Time window over the end time — on Ongoing it means "ends within…", on History "ended within…". |
+| **Min bids** | 0 / 1 / 5 / 10 / 20+ bids. |
+| **Sort** | End time, price high→low / low→high, bids, or a unique-item stat. |
+| **Item name / Seller** | Case-insensitive substring search. |
+| **Min / Max price (TC)** | Inclusive price bounds. |
+
+**Clear filters** appears once at least one filter is active.
+
+## Paging & refresh
+
+- The list is **cursor-paged**: scrolling near the end loads the next page automatically, and a **Load more** button is there as a fallback. The cursor is the opaque `to` value Torn returns in `_metadata.links.next` — the app never re-derives it.
+- **Pull-to-refresh** restarts the first page of the current market side.
+- The ongoing side's ~15-minute server cache means refreshes are cheap but not always fresh — that is Torn's side, not a sync bug.
+
+## States
+
+- **Not signed in** — no API key yet: the tab explains that browsing needs a key (the Account tab stores it).
+- **No listings / No matches** — the market side is empty, or your loaded pages contain nothing matching the filters.
+- **Couldn't load listings** — the mapped [error message](/torn-efficient/reference/api-client/) (invalid key, rate limit, daily limit…) with a **Retry** button.
+
+---
+
+**Related**
+
+- [User guide → Events & forums](/torn-efficient/user-guide/events-forums/)
+- [Reference → Endpoints used](/torn-efficient/reference/endpoints/)
+- [Project → Decisions: ADR-007 read-only premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/)

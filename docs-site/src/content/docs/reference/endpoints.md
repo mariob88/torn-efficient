@@ -47,6 +47,14 @@ Forum traffic uses the same governor as every other endpoint: user-initiated rea
 
 The forum is read-only and fully paged: nothing is stored locally, so lists are rebuilt from the API each time they are opened. This keeps the cache surface (and the destructive-migration blast radius) small.
 
+## Auction house endpoints (`AuctionApiV2.kt`)
+
+| Path | Purpose | Priority | Coalescing key | Data lands in |
+|------|---------|----------|----------------|---------------|
+| `market/auctionhouse?cat=ongoing\|complete&limit=&to=` | The global auction house — ongoing (still-open) or complete (sold) listings. Cursor-paged with the opaque `to` value Torn returns in `_metadata.links.next`; `limit` is clamped to 1–100. | `USER` | `auctions:<cat>:<cursor>` | In-memory only, while the Auctions tab is open — **not persisted** (Torn server-caches the ongoing side for ~15 min, so a local cache would mostly store stale rows) |
+
+All filtering (type, rarity, end window, bids, price bounds, name/seller search) and sorting runs **client-side** over the pages already loaded — the only server-side parameter is which market side you are viewing.
+
 ## FFScouter endpoints (`FfScouterApiV1.kt`)
 
 FFScouter is an **optional third-party** source of battle-stat estimates — the war window and the chain list show its numbers next to the players Torn's API cannot score. It is **off by default** and gated by the `ffscouter_enabled` preference; while the gate is off the client makes no request at all ([ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/)).
@@ -75,7 +83,7 @@ Spec version built against: **1.26.0** (2026-12-15), pinned in `FfScouterApiV1Te
 
 ## Model files
 
-DTOs live next to the client in `core/api/model/` (`Models.kt`, `ForumModels.kt`, `FfScouterModels.kt`) with pure DTO→domain mappers in `model/WarMappers.kt`, `core/api/FfScouterApiV1.kt` and `core/data/mapper/Mappers.kt`. See the [code map](/torn-efficient/reference/code-map/) for the full file list.
+DTOs live next to the client in `core/api/model/` (`Models.kt`, `ForumModels.kt`, `FfScouterModels.kt`, `AuctionModels.kt`) with pure DTO→domain mappers in `model/WarMappers.kt`, `core/api/FfScouterApiV1.kt` and `core/data/mapper/Mappers.kt`, `core/data/mapper/AuctionMappers.kt`. See the [code map](/torn-efficient/reference/code-map/) for the full file list.
 
 ---
 
