@@ -1,0 +1,167 @@
+package com.torn.efficient.feature.auctions.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.torn.efficient.core.model.AuctionCategory
+import com.torn.efficient.core.model.AuctionListing
+import com.torn.efficient.core.model.AuctionRarity
+import com.torn.efficient.core.model.AuctionUniqueItem
+import com.torn.efficient.ui.Formatting
+
+/**
+ * One listing row (text-only, plan §10): item name + rarity badge, type line,
+ * price / bids / time, seller. Ongoing listings show a countdown; history rows
+ * show the end date.
+ */
+@Composable
+fun AuctionCard(
+    listing: AuctionListing,
+    category: AuctionCategory,
+    nowMs: Long,
+    modifier: Modifier = Modifier,
+) {
+    val item = listing.item
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            // Name + rarity badge (badge carries text, never colour alone).
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = item?.name ?: "Unknown item",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f),
+                )
+                RarityBadge((item as? AuctionUniqueItem)?.rarity)
+            }
+
+            // Type line: item type (+ weapon/armor subtype for uniques).
+            val subType = (item as? AuctionUniqueItem)?.subType
+            Text(
+                text = buildString {
+                    append(item?.type?.token ?: "Unknown type")
+                    if (!subType.isNullOrBlank()) {
+                        append(" · ")
+                        append(subType)
+                    }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            // Stats line for unique items that carry a stat block.
+            val stats = (item as? AuctionUniqueItem)?.stats
+            if (stats != null) {
+                Text(
+                    text = buildStatsLine(stats.damage, stats.accuracy, stats.armor, stats.quality),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            Spacer(Modifier.height(2.dp))
+
+            // Price / bids / time row.
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    text = Formatting.money(listing.price.toLong()),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = buildTimeLine(listing, category, nowMs),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+
+            // Seller (+ buyer on completed sales).
+            val buyer = listing.buyer
+            Text(
+                text = buildString {
+                    append("Seller: ")
+                    append(listing.seller?.name ?: "unknown")
+                    if (buyer != null) {
+                        append(" · Buyer: ")
+                        append(buyer.name)
+                    }
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+/** Coloured text badge for unique-item rarity; null renders nothing. */
+@Composable
+private fun RarityBadge(rarity: AuctionRarity?) {
+    if (rarity == null) return
+    val (background, foreground) = when (rarity) {
+        AuctionRarity.YELLOW -> Color(0xFFF1C40F) to Color.Black
+        AuctionRarity.ORANGE -> Color(0xFFE67E22) to Color.White
+        AuctionRarity.RED -> Color(0xFFC0392B) to Color.White
+    }
+    Text(
+        text = rarity.name.lowercase().replaceFirstChar { it.uppercase() },
+        style = MaterialTheme.typography.labelSmall,
+        color = foreground,
+        modifier = Modifier
+            .clip(RoundedCornerShape(4.dp))
+            .background(background)
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
+}
+
+/** "Ended 3h ago" for ongoing rows past their end; countdown otherwise. */
+private fun buildTimeLine(listing: AuctionListing, category: AuctionCategory, nowMs: Long): String {
+    val bids = if (listing.bids == 1) "1 bid" else "${listing.bids} bids"
+    return when (category) {
+        AuctionCategory.ONGOING -> {
+            val countdown = Formatting.countdownFrom(listing.timestamp, nowMs)
+            "$bids · ${countdown ?: "ended"}"
+        }
+
+        AuctionCategory.COMPLETE -> "$bids · ${Formatting.dateTime(listing.timestamp, nowMs)}"
+    }
+}
+
+/** Compact stat line for unique items; omits missing stats. */
+private fun buildStatsLine(damage: Double?, accuracy: Double?, armor: Double?, quality: Double?): String =
+    buildList {
+        damage?.let { add("DMG ${trimStat(it)}") }
+        accuracy?.let { add("ACC ${trimStat(it)}") }
+        armor?.let { add("ARM ${trimStat(it)}") }
+        quality?.let { add("Q ${trimStat(it)}") }
+    }.joinToString(" · ")
+
+/** "5" instead of "5.0" for whole stats; keeps one decimal otherwise. */
+private fun trimStat(value: Double): String =
+    if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()

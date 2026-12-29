@@ -41,6 +41,20 @@ object ErrorMessages {
         }
     }
 
+    fun forAuctions(e: Throwable): String = when (e) {
+        is InvalidKeyException -> "API key invalid or expired — check the Account tab."
+        is NetworkException -> "Couldn't reach Torn. Pull down to retry."
+        is DailyLimitException -> "Torn daily read limit reached. Try again later."
+        is RateLimitException -> "Too many requests. Please wait a moment."
+        is AccessLevelException -> "Your key lacks the access level for this data."
+        is ApiResponseException -> "API error [${e.code}]."
+        is ApiException -> "API error."
+        else -> {
+            Log.w(TAG, "Unhandled exception type: ${e::class.simpleName}")
+            "Something went wrong. Try again later."
+        }
+    }
+
     fun forFactionWar(e: Throwable): String = when (e) {
         is InvalidKeyException -> "API key invalid or expired."
         is NetworkException -> "Couldn't reach Torn."

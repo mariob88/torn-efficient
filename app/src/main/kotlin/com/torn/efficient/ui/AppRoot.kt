@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.feature.auctions.AuctionsScreen
 import com.torn.efficient.feature.chaining.ChainScreen
 import com.torn.efficient.feature.events.EventsScreen
 import com.torn.efficient.feature.events.EventsViewModel
@@ -53,6 +54,7 @@ import com.torn.efficient.ui.browser.LocalGameLinks
 private enum class Tab(val label: String, val icon: ImageVector) {
     STATUS("Status", Icons.Filled.Home),
     SOCIAL("Social", SocialIcon),
+    AUCTIONS("Auctions", AuctionsIcon),
     CHAIN("Chain", Icons.Filled.Build),
     ACCOUNT("Account", Icons.Filled.AccountCircle),
 }
@@ -85,6 +87,45 @@ private val SocialIcon = ImageVector.Builder(
         }.nodes,
         // Solid black, like the generated Material icons: the Icon composable
         // recolors it with the tab tint.
+        fill = SolidColor(Color.Black),
+    )
+}.build()
+
+/**
+ * Price-tag icon for the Auctions tab ("local offer" Material glyph). Like
+ * [SocialIcon], it is hand-built because material-icons-extended is not a
+ * dependency; the Icon composable recolors it with the tab tint.
+ */
+internal val AuctionsIcon = ImageVector.Builder(
+    name = "AuctionsIcon",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).apply {
+    addPath(
+        pathData = PathBuilder().apply {
+            // Material "local_offer" (price tag) outline (24dp grid).
+            moveTo(21.41f, 11.58f)
+            lineTo(12.41f, 2.58f)
+            curveTo(12.04f, 2.21f, 11.55f, 2f, 11.03f, 2f)
+            lineTo(4f, 2f)
+            curveTo(2.9f, 2f, 2f, 2.9f, 2f, 4f)
+            lineTo(2f, 11.03f)
+            curveTo(2f, 11.55f, 2.21f, 12.04f, 2.59f, 12.41f)
+            lineTo(11.58f, 21.41f)
+            curveTo(12.36f, 22.19f, 13.63f, 22.19f, 14.41f, 21.41f)
+            lineTo(21.41f, 14.41f)
+            curveTo(22.19f, 13.63f, 22.19f, 12.36f, 21.41f, 11.58f)
+            close()
+            // Tag hole.
+            moveTo(6.5f, 8f)
+            curveTo(5.67f, 8f, 5f, 7.33f, 5f, 6.5f)
+            curveTo(5f, 5.67f, 5.67f, 5f, 6.5f, 5f)
+            curveTo(7.33f, 5f, 8f, 5.67f, 8f, 6.5f)
+            curveTo(8f, 7.33f, 7.33f, 8f, 6.5f, 8f)
+            close()
+        }.nodes,
         fill = SolidColor(Color.Black),
     )
 }.build()
@@ -201,6 +242,10 @@ private fun MainShell(container: ServiceContainer, links: GameLinkHandler) {
                     container = container,
                     modifier = Modifier.fillMaxSize(),
                     vm = eventsVm,
+                )
+                Tab.AUCTIONS -> AuctionsScreen(
+                    container = container,
+                    modifier = Modifier.fillMaxSize(),
                 )
                 Tab.CHAIN -> ChainScreen(container = container, modifier = Modifier.fillMaxSize(), links = links)
                 Tab.ACCOUNT -> SessionScreen(container = container, modifier = Modifier.fillMaxSize())
