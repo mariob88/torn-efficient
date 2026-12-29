@@ -144,8 +144,8 @@ internal fun sortAuctions(
         AuctionCategory.COMPLETE -> listings.sortedByDescending { it.timestamp }
     }
 
-    AuctionSortMode.PRICE_DESC -> listings.sortedByDescending { it.price.toLong() }
-    AuctionSortMode.PRICE_ASC -> listings.sortedBy { it.price.toLong() }
+    AuctionSortMode.PRICE_DESC -> listings.sortedByDescending { it.price }
+    AuctionSortMode.PRICE_ASC -> listings.sortedBy { it.price }
     AuctionSortMode.BIDS -> listings.sortedByDescending { it.bids }
     AuctionSortMode.QUALITY -> listings.sortedByDescending { it.uniqueStat { it.quality } }
     AuctionSortMode.DAMAGE -> listings.sortedByDescending { it.uniqueStat { it.damage } }

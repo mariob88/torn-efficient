@@ -23,7 +23,7 @@ class AuctionFiltersTest {
 
     private fun listing(
         id: Long,
-        price: Int = 100,
+        price: Long = 100,
         bids: Int = 0,
         timestamp: Long = now + 3_600,
         item: AuctionItem? = null,

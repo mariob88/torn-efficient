@@ -23,11 +23,16 @@ class AuctionApiV2(
         limit: Int,
         cursor: String?,
     ): AuctionPage {
+        // The cursor parameter name follows the category's sort direction
+        // (observed on the live API 2026-12-29): ongoing lists sort ascending,
+        // so the forward cursor is `from=`; complete sorts descending, so the
+        // older page is behind `to=` on `links.prev`.
+        val cursorParam = cat.cursorParam
         val params = buildMap {
             put("cat", cat.wire)
             put("limit", limit.coerceIn(1, 100).toString())
             put("comment", "torn-efficient")
-            if (!cursor.isNullOrBlank()) put("to", cursor)
+            if (!cursor.isNullOrBlank()) put(cursorParam, cursor)
         }
         val json = requester.request(
             "market/auctionhouse",
@@ -37,29 +42,33 @@ class AuctionApiV2(
         )
         val dto = TornJson.decodeFromString<AuctionHouseResponseDto>(json)
         val listings = dto.auctionhouse.orEmpty().map { it.toDomain() }
+        val cursorLink = when (cat) {
+            AuctionCategory.ONGOING -> dto.metadata?.links?.next
+            AuctionCategory.COMPLETE -> dto.metadata?.links?.prev
+        }
         return AuctionPage(
             listings = listings,
-            nextCursor = extractToCursor(dto.metadata?.links?.next),
+            nextCursor = extractCursorParam(cursorLink, cursorParam),
             delaySeconds = dto.auctionhouse_delay,
         )
     }
 }
 
 /**
- * Extract the `to` cursor value from a Torn pagination link.
+ * Extract [param]'s value from a Torn pagination link.
  *
- * `_metadata.links.next` is an absolute URL carrying the cursor as the `to`
- * query parameter (without the API key). The cursor is kept opaque (string):
+ * `_metadata.links` entries are absolute URLs carrying the timestamp cursor as
+ * a query parameter (without the API key). The cursor is kept opaque (string):
  * the next request re-issues it through [TornUrl.build] so key handling stays
  * in one place. Returns null when the link is absent/malformed or carries no
- * `to` parameter — callers treat that as "no more pages".
+ * such parameter — callers treat that as "no more pages".
  */
-internal fun extractToCursor(link: String?): String? {
+internal fun extractCursorParam(link: String?, param: String): String? {
     if (link.isNullOrBlank()) return null
     return runCatching {
         URI(link).query
             ?.split('&')
-            ?.firstOrNull { it.startsWith("to=") }
+            ?.firstOrNull { it.startsWith("$param=") }
             ?.substringAfter('=')
             ?.let { URLDecoder.decode(it, "UTF-8") }
     }.getOrNull()?.takeIf { it.isNotBlank() }

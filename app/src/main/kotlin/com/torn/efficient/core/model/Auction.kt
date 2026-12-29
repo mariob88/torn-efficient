@@ -16,6 +16,18 @@ enum class AuctionCategory(val wire: String, val label: String) {
     COMPLETE("complete", "History"),
     ;
 
+    /**
+     * Name of the timestamp cursor parameter the live API uses to page this
+     * category (observed 2026-12-29): ongoing sorts ascending so the forward
+     * cursor is `from`; complete sorts descending so the older page is behind
+     * `to` on `links.prev`.
+     */
+    val cursorParam: String
+        get() = when (this) {
+            ONGOING -> "from"
+            COMPLETE -> "to"
+        }
+
     companion object {
         /** Lenient parse of the `cat` query parameter; unknown → [COMPLETE]. */
         fun fromWire(value: String?): AuctionCategory =
@@ -132,14 +144,15 @@ data class AuctionUniqueItem(
 /**
  * One auction listing. [timestamp] is the auction end time (UNIX seconds):
  * future for ongoing listings, past for complete ones. [price] is the whole-
- * listing bid (there is no quantity). [buyer] is null on zero-bid listings.
+ * listing bid (there is no quantity; Long — rare uniques exceed Int.MAX_VALUE).
+ * [buyer] is null on zero-bid listings.
  */
 data class AuctionListing(
     val id: Long,
     val seller: AuctionUserRef?,
     val buyer: AuctionUserRef?,
     val timestamp: Long,
-    val price: Int,
+    val price: Long,
     val bids: Int,
     val item: AuctionItem?,
 )

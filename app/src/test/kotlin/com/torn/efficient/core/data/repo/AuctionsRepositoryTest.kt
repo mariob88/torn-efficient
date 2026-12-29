@@ -82,12 +82,33 @@ class AuctionsRepositoryTest {
             {
               "auctionhouse": [],
               "_metadata": {
-                "links": {"next": "https://api.torn.com/v2/market/auctionhouse?cat=ongoing&limit=50&to=1700000999"}
+                "links": {
+                  "prev": null,
+                  "next": "https://api.torn.com/v2/market/auctionhouse?&limit=50&cat=ongoing&sort=asc&from=1700000999"
+                }
               }
             }
         """.trimIndent()
         val repo = AuctionsRepository.create({ "k" }, { mockClient(json) })
         val page = repo.getAuctionHouse(AuctionCategory.ONGOING)
+        assertEquals("1700000999", page.nextCursor)
+    }
+
+    @Test
+    fun `complete pages back through the to cursor on prev`() = runTest {
+        val json = """
+            {
+              "auctionhouse": [],
+              "_metadata": {
+                "links": {
+                  "prev": "https://api.torn.com/v2/market/auctionhouse?&limit=50&sort=desc&to=1700000999",
+                  "next": null
+                }
+              }
+            }
+        """.trimIndent()
+        val repo = AuctionsRepository.create({ "k" }, { mockClient(json) })
+        val page = repo.getAuctionHouse(AuctionCategory.COMPLETE)
         assertEquals("1700000999", page.nextCursor)
     }
 
@@ -102,7 +123,7 @@ class AuctionsRepositoryTest {
     // --- Parameter passing ---
 
     @Test
-    fun `request carries cat, limit, comment and the to cursor`() = runTest {
+    fun `request carries cat, limit, comment and the cursor param`() = runTest {
         val urlCaptor = mutableListOf<String>()
         val client = HttpClient(MockEngine) {
             install(ContentNegotiation) { json(TornJson) }
@@ -120,7 +141,11 @@ class AuctionsRepositoryTest {
         assertTrue(url.contains("cat=ongoing"))
         assertTrue(url.contains("limit=25"))
         assertTrue(url.contains("comment=torn-efficient"))
-        assertTrue(url.contains("to=1700000000"))
+        assertTrue(url.contains("from=1700000000"))
+
+        urlCaptor.clear()
+        repo.getAuctionHouse(AuctionCategory.COMPLETE, cursor = "1700000000")
+        assertTrue(urlCaptor.single().contains("to=1700000000"))
     }
 
     @Test

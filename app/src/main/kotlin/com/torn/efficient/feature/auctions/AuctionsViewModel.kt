@@ -20,7 +20,7 @@ data class AuctionsUiState(
     val sortMode: AuctionSortMode = AuctionSortMode.END_TIME,
     /** Raw listings from all loaded pages (unfiltered). */
     val listings: List<AuctionListing> = emptyList(),
-    /** Opaque `to` cursor for the next page; null = exhausted. */
+    /** Opaque timestamp cursor for the next page; null = exhausted. */
     val nextCursor: String? = null,
     /** First page / category switch in flight. */
     val isLoading: Boolean = false,

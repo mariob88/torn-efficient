@@ -91,7 +91,7 @@ fun AuctionCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = Formatting.money(listing.price.toLong()),
+                    text = Formatting.money(listing.price),
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.primary,
                 )

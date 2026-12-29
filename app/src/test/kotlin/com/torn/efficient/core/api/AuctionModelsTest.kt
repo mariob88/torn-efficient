@@ -137,17 +137,36 @@ class AuctionModelsTest {
     // --- Pagination cursor extraction ---
 
     @Test
-    fun `extractToCursor pulls the to parameter from a next link`() {
-        val link = "https://api.torn.com/v2/market/auctionhouse?cat=ongoing&limit=50&to=1700000000"
-        assertEquals("1700000000", extractToCursor(link))
+    fun `extractCursorParam pulls the named parameter from a link`() {
+        // Live wire 2026-12-29: ongoing pages forward with from=, complete
+        // pages back with to= (on links.prev).
+        val ongoingNext = "https://api.torn.com/v2/market/auctionhouse?&limit=100&cat=ongoing&sort=asc&from=1798576635"
+        assertEquals("1798576635", extractCursorParam(ongoingNext, "from"))
+        val completePrev = "https://api.torn.com/v2/market/auctionhouse?&limit=100&sort=desc&to=1798531756"
+        assertEquals("1798531756", extractCursorParam(completePrev, "to"))
+        assertNull(extractCursorParam(ongoingNext, "to"))
     }
 
     @Test
-    fun `extractToCursor returns null for missing or malformed links`() {
-        assertNull(extractToCursor(null))
-        assertNull(extractToCursor(""))
-        assertNull(extractToCursor("https://api.torn.com/v2/market/auctionhouse?cat=ongoing"))
-        assertNull(extractToCursor("not a url"))
+    fun `extractCursorParam returns null for missing or malformed links`() {
+        assertNull(extractCursorParam(null, "from"))
+        assertNull(extractCursorParam("", "from"))
+        assertNull(extractCursorParam("https://api.torn.com/v2/market/auctionhouse?cat=ongoing", "from"))
+        assertNull(extractCursorParam("not a url", "from"))
+    }
+
+    @Test
+    fun `billion-TC price decodes as Long`() {
+        // Regression: rare uniques sell for > Int.MAX_VALUE TC (observed live
+        // 2026-12-29, e.g. 8330869620); an Int price field fails the whole decode.
+        val json = """
+            {"auctionhouse": [{
+              "id": 777, "timestamp": 1700000600, "price": 8330869620, "bids": 17,
+              "item": {"id": 683, "uid": 1, "name": "Rare Unique", "type": "Weapon", "bonuses": []}
+            }]}
+        """.trimIndent()
+        val dto = decode(json)
+        assertEquals(8330869620L, dto.auctionhouse!!.single().toDomain().price)
     }
 
     @Test
@@ -158,13 +177,16 @@ class AuctionModelsTest {
               "auctionhouse_timestamp": 1700000000,
               "auctionhouse_delay": 900,
               "_metadata": {
-                "links": {"next": "https://api.torn.com/v2/market/auctionhouse?to=42"},
+                "links": {
+                  "prev": null,
+                  "next": "https://api.torn.com/v2/market/auctionhouse?&limit=100&cat=ongoing&sort=asc&from=42"
+                },
                 "page": 1
               }
             }
         """.trimIndent()
         val dto = decode(json)
         assertEquals(900, dto.auctionhouse_delay)
-        assertEquals("42", extractToCursor(dto.metadata?.links?.next))
+        assertEquals("42", extractCursorParam(dto.metadata?.links?.next, "from"))
     }
 }

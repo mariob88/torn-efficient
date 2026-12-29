@@ -69,7 +69,7 @@ internal fun AuctionListingDto.toDomain(): AuctionListing = AuctionListing(
     seller = seller?.toDomain(),
     buyer = buyer?.toDomain(),
     timestamp = timestamp ?: 0L,
-    price = price ?: 0,
+    price = price ?: 0L,
     bids = bids ?: 0,
     item = item?.toDomain(),
 )

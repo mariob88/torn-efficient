@@ -37,8 +37,11 @@ data class AuctionListingDto(
     val buyer: AuctionUserRefDto? = null,
     /** Auction end time (UNIX seconds). */
     val timestamp: Long? = null,
-    /** Current bid / final price — whole listing, there is no quantity. */
-    val price: Int? = null,
+    /**
+     * Current bid / final price — whole listing, there is no quantity.
+     * Long, not Int: rare uniques sell for billions of TC (> Int.MAX_VALUE).
+     */
+    val price: Long? = null,
     val bids: Int? = null,
     val item: AuctionItemDto? = null,
 )
