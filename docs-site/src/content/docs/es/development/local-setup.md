@@ -35,8 +35,8 @@ Todas las versiones de dependencias viven en un solo lugar, `gradle/libs.version
 | AGP | 9.4.1 |
 | Kotlin (+ plugins serialization, compose) | 2.5.0 |
 | Compose BOM | 2026.12.00 |
-| Room | 2.8.5 (KSP 2.3.15) |
-| Ktor client | 3.6.2 |
+| Room | 2.8.5 (KSP 2.3.16) |
+| Ktor client | 3.6.3 |
 | kotlinx-serialization-json | 1.13.0 |
 | coroutines | 1.11.0 |
 | WorkManager | 2.12.0 |
