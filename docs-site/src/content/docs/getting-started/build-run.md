@@ -43,6 +43,34 @@ Per `AGENTS.md §3`, every app change must be verified on-device:
 4. **Exercise**: Navigate changed screens (tap/swipe via `adb shell input`)
 5. **Verify**: Screenshot (`adb exec-out screencap -p`) + `logcat` for crashes
 
+## Parallel device testing
+
+Multiple agents (or humans) may test against the **same Waydroid instance** at the same time. A plain `install -r` clobbers the other agents' app, so give each test stream its own applicationId:
+
+```bash
+# Build as com.torn.efficient.<slug> (slug is sanitized to [a-z0-9_])
+./gradlew assembleDebug -PagentId=my-feature
+AGENT_ID=my-feature ./gradlew assembleDebug   # equivalent, via env var
+
+adb -s 192.168.240.112:5555 install -r app/build/outputs/apk/debug/app-debug.apk
+
+# Launch: the activity class keeps the namespace package, so a suffixed build
+# needs the fully-qualified component (the relative .MainActivity form
+# resolves against the suffixed package and fails)
+adb -s 192.168.240.112:5555 shell am start -n com.torn.efficient.my-feature/com.torn.efficient.MainActivity
+```
+
+The suffix applies to **debug builds only** — release keeps `com.torn.efficient`. Each variant has its own data directory: `adb shell pm clear com.torn.efficient.my-feature` resets one agent's state without touching the others or restarting the container.
+
+Device-wide operations — restarting the Waydroid session, changing density/locale/rotation — affect the whole container and must not run concurrently. Serialize them with the flock wrapper:
+
+```bash
+tools/device-lock waydroid session stop
+tools/device-lock -- sh -c 'waydroid session stop && waydroid session start'
+```
+
+Per-package operations (`install -r`, `am start`, `pm clear`, `screencap`, `logcat`) are safe to run in parallel without the lock. Override the lockfile with `TORN_DEVICE_LOCK` and the wait timeout with `TORN_LOCK_TIMEOUT` (default 600 s).
+
 ## Common issues
 
 | Error | Fix |
@@ -51,6 +79,7 @@ Per `AGENTS.md §3`, every app change must be verified on-device:
 | `JDK 17 required` | Install Temurin 17: `sudo apt install temurin-17-jdk` or use SDKMAN |
 | `adb: device not found` | Start Waydroid: `waydroid session start` |
 | `Keystore error on install` | Uninstall first: `adb uninstall com.torn.efficient` |
+| `Activity class … does not exist` launching a suffixed build | Use the fully-qualified component: `am start -n com.torn.efficient.<slug>/com.torn.efficient.MainActivity` — the relative `.MainActivity` form resolves against the suffixed package |
 
 ## CI commands
 

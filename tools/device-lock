@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# Serialize device-wide operations on the shared Waydroid instance.
+#
+# Why: parallel agents build and test side by side, each with their own
+# applicationId (build with -PagentId=<slug>, see AGENTS.md §3), so app
+# installs never clobber each other. But a few operations affect the WHOLE
+# Android container and must not run concurrently: restarting the Waydroid
+# session, changing device-wide settings (density, locale, rotation), or
+# anything else that rips the rug out from under another agent's tests.
+# Wrap those in this lock; everything else (install -r, am start, pm clear,
+# screencap, logcat) is per-package and safe to run in parallel.
+#
+# Usage:
+#   tools/device-lock <command> [args...]   run one command while holding the lock
+#   tools/device-lock --shell               interactive shell under the lock
+#
+# Examples:
+#   tools/device-lock waydroid session stop
+#   tools/device-lock -- sh -c 'waydroid session stop && waydroid session start'
+#
+# Environment:
+#   TORN_DEVICE_LOCK    lockfile path (default: ${XDG_RUNTIME_DIR:-/tmp}/torn-waydroid.lock)
+#   TORN_LOCK_TIMEOUT   seconds to wait for the lock (default 600; 0 = don't wait,
+#                       fail immediately if held)
+set -euo pipefail
+
+lock="${TORN_DEVICE_LOCK:-${XDG_RUNTIME_DIR:-/tmp}/torn-waydroid.lock}"
+timeout="${TORN_LOCK_TIMEOUT:-600}"
+
+flock_args=()
+if [ "$timeout" != "0" ]; then
+    flock_args+=(-w "$timeout")
+fi
+
+if [ "${1:-}" = "--shell" ]; then
+    shift
+    exec flock "${flock_args[@]+"${flock_args[@]}"}" "$lock" bash
+fi
+
+if [ $# -eq 0 ]; then
+    echo "usage: tools/device-lock <command> [args...] | --shell" >&2
+    exit 2
+fi
+
+exec flock "${flock_args[@]+"${flock_args[@]}"}" "$lock" "$@"

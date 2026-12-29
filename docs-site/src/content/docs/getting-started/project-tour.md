@@ -20,7 +20,7 @@ torn-efficient/
 │   └── supply-chain.md
 ├── hooks/                  # Git hooks (pre-push guard)
 ├── gradle/                 # Gradle wrapper + version catalog (libs.versions.toml)
-├── tools/                  # asset generators (app-icon: launcher icon set)
+├── tools/                  # dev tools (app-icon: launcher icon set; device-lock: flock wrapper for the shared Waydroid instance)
 ├── .github/workflows/      # ci.yml, docs.yml, push-guard.yml, release.yml
 ├── AGENTS.md               # Agent rules (canonical)
 ├── README.md               # Pointer to docs-site + build commands

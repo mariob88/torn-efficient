@@ -37,6 +37,11 @@ Read this **before** making any change. When in doubt, ask before acting.
   - Launch it (`am start -n com.torn.efficient/.MainActivity`), exercise the screens touched by the change (navigate with `adb shell input tap/swipe`), and verify with screenshots (`adb exec-out screencap -p`) and `logcat` for crashes.
   - Fix any crash, error, or visual regression found there, and re-verify. "Done" is only allowed once the app works on the device.
   - Docs-only PRs (no files under `app/`) are exempt from this check; the docs-site gates above are their equivalent.
+- **Parallel-agent device testing (shared Waydroid).** Several agents may test against the one Waydroid instance at the same time:
+  - Give each agent stream its own applicationId: `./gradlew assembleDebug -PagentId=<slug>` (or `AGENT_ID=<slug>`) builds the debug APK as `com.torn.efficient.<slug>`, installing side-by-side with the base package. Release builds are unaffected.
+  - Launch suffixed builds with the fully-qualified component: `am start -n com.torn.efficient.<slug>/com.torn.efficient.MainActivity` (the relative `.MainActivity` form resolves against the suffixed package and fails).
+  - Reset one agent's state with `pm clear com.torn.efficient.<slug>` — never by restarting the container.
+  - Serialize device-wide operations (Waydroid session restarts, density/locale/rotation changes) with `tools/device-lock <command>`; per-package operations (install, am start, pm clear, screencap, logcat) stay parallel.
 - Do not disable, weaken, or delete tests, lint, or CI to make a change pass.
 - The CI check (`Build and test`) is **required** for any merge; make it pass, don't bypass it.
 
