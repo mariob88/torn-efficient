@@ -56,6 +56,8 @@ Bumping a version is a change to that file — and per [Conventions](/torn-effic
 
 `assembleRelease` without a signing config produces an unsigned APK, and the Release workflow refuses to ship one. Signing credentials are never committed — see `docs/release-signing.md`.
 
+Testing in parallel with other agents on the shared Waydroid instance? Add `-PagentId=<slug>` to build a side-by-side applicationId — see [Build & run → Parallel device testing](/torn-efficient/getting-started/build-run/).
+
 ## Testing without an emulator
 
 Unit tests run on the JVM: networking uses Ktor's `MockEngine`, Room runs in-memory. CI needs no emulator either — see [Testing](/torn-efficient/development/testing/).

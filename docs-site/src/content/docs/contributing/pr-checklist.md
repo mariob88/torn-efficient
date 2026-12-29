@@ -23,6 +23,7 @@ CI tests are JVM-only by design, so *you* are the device farm:
   `adb -s 192.168.240.112:5555 install -r app/build/outputs/apk/debug/app-debug.apk`
 - [ ] Launch it (`am start -n com.torn.efficient/.MainActivity`) and **exercise every screen your change touches** — navigate with `adb shell input tap/swipe`.
 - [ ] Take screenshots (`adb exec-out screencap -p`) and check `logcat` for crashes.
+- [ ] **Parallel agents on the one Waydroid?** Build with `-PagentId=<slug>` so your APK installs as `com.torn.efficient.<slug>` side-by-side, launch with the fully-qualified component (`am start -n com.torn.efficient.<slug>/com.torn.efficient.MainActivity`), reset state with `pm clear com.torn.efficient.<slug>`, and serialize device-wide ops (Waydroid restarts) with `tools/device-lock` — see [Build & run](/torn-efficient/getting-started/build-run/).
 - [ ] Fix any crash, error, or visual regression found, then re-verify. "Done" is only allowed once the app works on the device.
 
 ## Content & process
