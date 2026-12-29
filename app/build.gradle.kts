@@ -49,6 +49,21 @@ check(configuredSigningValues == 0 || configuredSigningValues == releaseSigningV
 }
 val hasReleaseSigning = configuredSigningValues == releaseSigningValues.size
 
+// Parallel-agent device testing (AGENTS.md §3): building with -PagentId=<slug>
+// (or the AGENT_ID environment variable) gives the DEBUG build its own
+// applicationId, com.torn.efficient.<slug>, so several agents can install and
+// test different builds side by side on the one Waydroid instance without
+// overwriting each other. The namespace, code, and the release applicationId
+// are unchanged; the suffix applies to debug builds only.
+val agentIdRaw = ((findProperty("agentId") as String?)?.trim()?.takeIf { it.isNotEmpty() }
+    ?: System.getenv("AGENT_ID")?.trim()?.takeIf { it.isNotEmpty() })
+val agentIdSlug = agentIdRaw
+    ?.lowercase()
+    ?.map { c -> if (c.isLetterOrDigit() || c == '_') c else '_' }
+    ?.joinToString("")
+    ?.takeIf { it.isNotEmpty() }
+    ?.let { if (it.first().isDigit()) "a$it" else it }
+
 android {
     namespace = "com.torn.efficient"
     // compileSdk > targetSdk is intentional: the new dependency graph
@@ -82,6 +97,15 @@ android {
     }
 
     buildTypes {
+        debug {
+            // See agentIdSlug above: each parallel agent gets its own package
+            // (com.torn.efficient.<slug>) so installs never clobber each other
+            // on the shared Waydroid instance.
+            if (agentIdSlug != null) {
+                applicationIdSuffix = ".$agentIdSlug"
+                logger.lifecycle("torn-efficient: agent build — debug applicationId is com.torn.efficient.$agentIdSlug")
+            }
+        }
         release {
             isMinifyEnabled = true
             proguardFiles(

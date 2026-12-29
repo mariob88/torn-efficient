@@ -31,6 +31,11 @@ Open-source Android application (Kotlin) — an unofficial, offline-first compan
 ./gradlew testDebugUnitTest          # unit tests
 ./gradlew lintDebug                  # lint
 ./gradlew assembleRelease            # signed release APK (needs signing config)
+
+# Parallel-agent device testing: -PagentId=<slug> (or AGENT_ID=<slug>) installs
+# the debug APK as com.torn.efficient.<slug>, so several agents can test side by
+# side on the one Waydroid instance. Wrap device-wide operations in tools/device-lock.
+./gradlew assembleDebug -PagentId=my-feature
 ```
 
 Release signing credentials are never committed; see
@@ -66,7 +71,7 @@ Full contributing rules: [AGENTS.md](AGENTS.md) (read this first — it is share
 │   └── scripts/            #   code-map generator, path/link checks
 ├── docs/                   # repo-ops Markdown (git flow, signing, supply chain…)
 ├── hooks/                  # pre-push guard (no direct push to main/develop)
-├── tools/                  # asset generators (app-icon: launcher icon set)
+├── tools/                  # dev tools (app-icon: launcher icon set; device-lock: flock wrapper for the shared Waydroid instance)
 ├── .github/workflows/      # ci.yml, docs.yml, release.yml, push-guard.yml
 ├── AGENTS.md               # contributor & agent rules (this repo's constitution)
 └── README.md               # this file — pointer + quick links
