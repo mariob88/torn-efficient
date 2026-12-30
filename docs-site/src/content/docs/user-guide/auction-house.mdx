@@ -1,10 +1,10 @@
 ---
 title: 'Auction House'
-description: 'The Auctions tab: a read-only browser for Torn''s global auction house — ongoing and completed listings, client-side filters, and cursor paging.'
+description: 'The Auctions tab: a read-only browser for Torn''s global auction house — ongoing and completed listings, client-side filters, cursor paging, and per-item price history.'
 sidebar:
   label: 'Auctions'
   order: 4
-enUpdated: '2026-12-29'
+enUpdated: '2026-12-30'
 ---
 
 The **Auctions** tab (third bottom icon, a price tag) is a **read-only** browser for Torn's global auction house. It shows two sides of the market — listings that are still running and sales that already ended — and lets you slice them with client-side filters. It never bids, lists, or buys anything: the [read-only premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/) holds here exactly as everywhere else in the app.
@@ -29,6 +29,8 @@ Each listing is a compact card:
 - **Bids + time** — the bid count with a live countdown for ongoing rows, or the end date for history rows.
 - **Seller** — and the buyer once the sale is complete.
 
+Tapping any card opens that item's price history (see [Price history](#price-history)).
+
 ## Filters
 
 The **Filters** button (its label counts your active filters) toggles a collapsible panel. Everything below runs **client-side over the pages already loaded** — the only server-side parameter is which market side you are viewing:
@@ -50,6 +52,16 @@ The **Filters** button (its label counts your active filters) toggles a collapsi
 - The list is **cursor-paged**: scrolling near the end loads the next page automatically, and a **Load more** button is there as a fallback. Torn returns an opaque timestamp cursor in `_metadata.links` — the `from` parameter of the next link on the ongoing side, the `to` parameter of the prev link on the history side — and the app passes it through verbatim; it never re-derives it.
 - **Pull-to-refresh** restarts the first page of the current market side.
 - The ongoing side's ~15-minute server cache means refreshes are cheap but not always fresh — that is Torn's side, not a sync bug.
+
+## Price history
+
+Tap any listing card to open its **price history** sheet for that item (close it with the ✕ or by tapping outside the sheet). The sheet loads the item's recorded completed sales, newest first — up to the **200 most recent** — and shows:
+
+- **Average**, **lowest**, and **highest** recorded sale price in TC.
+- The individual sales: price, when the auction ended, bid count, and seller.
+- The window the statistics are based on: how many sales were counted, and whether older sales exist beyond the capped window.
+
+There is no chart — the summary numbers and the list are enough to see what an item has been fetching lately.
 
 ## States
 

@@ -51,7 +51,8 @@ The forum is read-only and fully paged: nothing is stored locally, so lists are 
 
 | Path | Purpose | Priority | Coalescing key | Data lands in |
 |------|---------|----------|----------------|---------------|
-| `market/auctionhouse?cat=ongoing\|complete&limit=&to=` | The global auction house — ongoing (still-open) or complete (sold) listings. Cursor-paged with the opaque `to` value Torn returns in `_metadata.links.next`; `limit` is clamped to 1–100. | `USER` | `auctions:<cat>:<cursor>` | In-memory only, while the Auctions tab is open — **not persisted** (Torn server-caches the ongoing side for ~15 min, so a local cache would mostly store stale rows) |
+| `market/auctionhouse?cat=ongoing\|complete&limit=&from=\|to=` | The global auction house — ongoing (still-open) or complete (sold) listings. Cursor-paged with an opaque timestamp: `from=` on `_metadata.links.next` to page forward (ongoing), `to=` on `_metadata.links.prev` to page back (complete). `limit` is clamped to 1–100. | `USER` | `auctions:<cat>:<cursor>` | In-memory only, while the Auctions tab is open — **not persisted** (Torn server-caches the ongoing side for ~15 min, so a local cache would mostly store stale rows) |
+| `market/{itemId}/auctionhouse?cat=complete&limit=&to=` | One item's recorded completed sales, newest first — powers the price-history sheet (up to 2 pages = 200 sales). Older sales page back with `to=` on `_metadata.links.prev`; `limit` is clamped to 1–100. | `USER` | `auctions:item:<itemId>:<cursor>` | In-memory only, for the lifetime of the open sheet |
 
 All filtering (type, rarity, end window, bids, price bounds, name/seller search) and sorting runs **client-side** over the pages already loaded — the only server-side parameter is which market side you are viewing.
 
