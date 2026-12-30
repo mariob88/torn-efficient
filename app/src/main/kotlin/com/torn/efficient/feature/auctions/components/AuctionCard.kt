@@ -28,7 +28,8 @@ import com.torn.efficient.ui.Formatting
  * One listing row (text-only, plan §10): item name + rarity badge, type line,
  * price / bids / time, seller. Ongoing listings show a countdown; history rows
  * show the end date. Tapping a card opens the item's price history when
- * [onClick] is provided.
+ * [onClick] is provided. Own listings (`user/auctionhouse`) omit the seller,
+ * so a null seller renders as "Your listing".
  */
 @Composable
 fun AuctionCard(
@@ -123,12 +124,17 @@ private fun AuctionCardContent(
             )
         }
 
-        // Seller (+ buyer on completed sales).
+        // Seller (+ buyer on completed sales). Own listings have no seller.
+        val seller = listing.seller
         val buyer = listing.buyer
         Text(
             text = buildString {
-                append("Seller: ")
-                append(listing.seller?.name ?: "unknown")
+                if (seller == null) {
+                    append("Your listing")
+                } else {
+                    append("Seller: ")
+                    append(seller.name)
+                }
                 if (buyer != null) {
                     append(" · Buyer: ")
                     append(buyer.name)

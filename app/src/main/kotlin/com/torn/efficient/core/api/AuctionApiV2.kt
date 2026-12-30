@@ -23,34 +23,13 @@ class AuctionApiV2(
         limit: Int,
         cursor: String?,
     ): AuctionPage {
-        // The cursor parameter name follows the category's sort direction
-        // (observed on the live API 2026-12-29): ongoing lists sort ascending,
-        // so the forward cursor is `from=`; complete sorts descending, so the
-        // older page is behind `to=` on `links.prev`.
-        val cursorParam = cat.cursorParam
-        val params = buildMap {
-            put("cat", cat.wire)
-            put("limit", limit.coerceIn(1, 100).toString())
-            put("comment", "torn-efficient")
-            if (!cursor.isNullOrBlank()) put(cursorParam, cursor)
-        }
         val json = requester.request(
             "market/auctionhouse",
-            params,
+            params(cat, limit, cursor),
             priority = ApiPriority.USER,
             coalesceKey = "auctions:${cat.wire}:${cursor.orEmpty()}",
         )
-        val dto = TornJson.decodeFromString<AuctionHouseResponseDto>(json)
-        val listings = dto.auctionhouse.orEmpty().map { it.toDomain() }
-        val cursorLink = when (cat) {
-            AuctionCategory.ONGOING -> dto.metadata?.links?.next
-            AuctionCategory.COMPLETE -> dto.metadata?.links?.prev
-        }
-        return AuctionPage(
-            listings = listings,
-            nextCursor = extractCursorParam(cursorLink, cursorParam),
-            delaySeconds = dto.auctionhouse_delay,
-        )
+        return decode(json).toPage(cat)
     }
 
     override suspend fun getItemAuctionHistory(
@@ -58,29 +37,64 @@ class AuctionApiV2(
         limit: Int,
         cursor: String?,
     ): AuctionPage {
-        // Per-item complete history is descending like the global complete
-        // feed (observed live 2026-12-30): older sales are behind `to=` on
-        // `links.prev`.
-        val cursorParam = AuctionCategory.COMPLETE.cursorParam
-        val params = buildMap {
-            put("cat", AuctionCategory.COMPLETE.wire)
-            put("limit", limit.coerceIn(1, 100).toString())
-            put("comment", "torn-efficient")
-            if (!cursor.isNullOrBlank()) put(cursorParam, cursor)
-        }
         val json = requester.request(
             "market/$itemId/auctionhouse",
-            params,
+            params(AuctionCategory.COMPLETE, limit, cursor),
             priority = ApiPriority.USER,
             coalesceKey = "auctions:item:$itemId:${cursor.orEmpty()}",
         )
-        val dto = TornJson.decodeFromString<AuctionHouseResponseDto>(json)
-        val listings = dto.auctionhouse.orEmpty().map { it.toDomain() }
-        return AuctionPage(
-            listings = listings,
-            nextCursor = extractCursorParam(dto.metadata?.links?.prev, cursorParam),
-        )
+        return decode(json).toPage(AuctionCategory.COMPLETE)
     }
+
+    override suspend fun getMyAuctionHouse(
+        cat: AuctionCategory,
+        limit: Int,
+        cursor: String?,
+    ): AuctionPage {
+        // Own listings are sell-side (no `seller` field). Sort explicitly so
+        // the paging direction is deterministic: ongoing ascending (soonest
+        // end first -> next/from), complete descending (most recent first ->
+        // prev/to), matching the global feed convention.
+        val sort = if (cat == AuctionCategory.ONGOING) "ASC" else "DESC"
+        val json = requester.request(
+            "user/auctionhouse",
+            params(cat, limit, cursor) + ("sort" to sort),
+            priority = ApiPriority.USER,
+            coalesceKey = "auctions:mine:${cat.wire}:${cursor.orEmpty()}",
+        )
+        return decode(json).toPage(cat)
+    }
+
+    private fun params(cat: AuctionCategory, limit: Int, cursor: String?): Map<String, String> =
+        buildMap {
+            put("cat", cat.wire)
+            put("limit", limit.coerceIn(1, 100).toString())
+            put("comment", "torn-efficient")
+            if (!cursor.isNullOrBlank()) put(cat.cursorParam, cursor)
+        }
+
+    private fun decode(json: String): AuctionHouseResponseDto =
+        TornJson.decodeFromString<AuctionHouseResponseDto>(json)
+}
+
+/**
+ * Map a decoded auction response to a page of domain listings.
+ *
+ * The cursor parameter name follows the category's sort direction (observed
+ * on the live API 2026-12-29/30): ongoing sorts ascending so the forward
+ * cursor is `from=` on `links.next`; complete sorts descending so the older
+ * page is behind `to=` on `links.prev`.
+ */
+private fun AuctionHouseResponseDto.toPage(cat: AuctionCategory): AuctionPage {
+    val cursorLink = when (cat) {
+        AuctionCategory.ONGOING -> metadata?.links?.next
+        AuctionCategory.COMPLETE -> metadata?.links?.prev
+    }
+    return AuctionPage(
+        listings = auctionhouse.orEmpty().map { it.toDomain() },
+        nextCursor = extractCursorParam(cursorLink, cat.cursorParam),
+        delaySeconds = auctionhouse_delay,
+    )
 }
 
 /**

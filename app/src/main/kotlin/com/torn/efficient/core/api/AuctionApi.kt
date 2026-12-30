@@ -19,8 +19,8 @@ interface AuctionApi {
      *
      * @param cat which side to browse.
      * @param limit page size (Torn max 100, default 20).
-     * @param cursor opaque `to` cursor from the previous page's
-     *   `_metadata.links.next`; null starts from the beginning.
+     * @param cursor opaque timestamp cursor from the previous page's
+     *   `_metadata.links` (ongoing `from` / complete `to`); null = first page.
      */
     suspend fun getAuctionHouse(
         cat: AuctionCategory,
@@ -39,6 +39,23 @@ interface AuctionApi {
      */
     suspend fun getItemAuctionHistory(
         itemId: Long,
+        limit: Int,
+        cursor: String? = null,
+    ): AuctionPage
+
+    /**
+     * Your own auction listings (`user/auctionhouse`, sell-side).
+     *
+     * Requires a Limited/Full/Custom key with sensitive data enabled;
+     * otherwise the API rejects the call with [AccessLevelException]. The
+     * response omits `seller` (it is always you).
+     *
+     * @param cat status filter: ongoing or complete.
+     * @param limit page size (Torn max 100, default 20).
+     * @param cursor opaque timestamp cursor from the previous page; null = first page.
+     */
+    suspend fun getMyAuctionHouse(
+        cat: AuctionCategory,
         limit: Int,
         cursor: String? = null,
     ): AuctionPage

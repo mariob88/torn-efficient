@@ -1,5 +1,6 @@
 package com.torn.efficient.core.data.repo
 
+import com.torn.efficient.core.api.AccessLevelException
 import com.torn.efficient.core.api.InvalidKeyException
 import com.torn.efficient.core.api.TornJson
 import com.torn.efficient.core.model.AuctionCategory
@@ -193,6 +194,66 @@ class AuctionsRepositoryTest {
         assertTrue(url.contains("to=1700000000"))
     }
 
+    @Test
+    fun `my listings request targets the user path with explicit sort and cursor`() = runTest {
+        val urlCaptor = mutableListOf<String>()
+        val client = HttpClient(MockEngine) {
+            install(ContentNegotiation) { json(TornJson) }
+            expectSuccess = false
+            engine {
+                addHandler { req ->
+                    urlCaptor.add(req.url.toString())
+                    val links = if (req.url.parameters["cat"] == "complete") {
+                        """{"prev": "https://api.torn.com/v2/user/auctionhouse?&limit=20&cat=complete&sort=DESC&to=1700000777", "next": null}"""
+                    } else {
+                        """{"prev": null, "next": "https://api.torn.com/v2/user/auctionhouse?&limit=20&cat=ongoing&sort=ASC&from=1700000888"}"""
+                    }
+                    respond(
+                        """{"auctionhouse": [], "_metadata": {"links": $links}}""",
+                        headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                    )
+                }
+            }
+        }
+        val repo = AuctionsRepository.create({ "k" }, { client })
+
+        val ongoing = repo.getMyAuctionHouse(AuctionCategory.ONGOING, limit = 20)
+        assertEquals("1700000888", ongoing.nextCursor)
+        val ongoingUrl = urlCaptor.single()
+        assertTrue(ongoingUrl.contains("user/auctionhouse"))
+        assertTrue(ongoingUrl.contains("cat=ongoing"))
+        assertTrue(ongoingUrl.contains("sort=ASC"))
+        assertTrue(ongoingUrl.contains("comment=torn-efficient"))
+        assertEquals(null, ongoing.delaySeconds)
+
+        urlCaptor.clear()
+        val complete = repo.getMyAuctionHouse(AuctionCategory.COMPLETE, limit = 20, cursor = "1700000000")
+        assertEquals("1700000777", complete.nextCursor)
+        val completeUrl = urlCaptor.single()
+        assertTrue(completeUrl.contains("user/auctionhouse"))
+        assertTrue(completeUrl.contains("cat=complete"))
+        assertTrue(completeUrl.contains("sort=DESC"))
+        assertTrue(completeUrl.contains("to=1700000000"))
+    }
+
+    @Test
+    fun `my listings decode without a seller`() = runTest {
+        val json = """
+            {
+              "auctionhouse": [
+                {"id": 7, "buyer": null, "timestamp": 1700000000, "price": 12345678901, "bids": 3,
+                 "item": {"id": 163, "name": "Energy Drink", "type": "Energy Drink"}}
+              ]
+            }
+        """.trimIndent()
+        val repo = AuctionsRepository.create({ "k" }, { mockClient(json) })
+        val page = repo.getMyAuctionHouse(AuctionCategory.ONGOING)
+        assertEquals(1, page.listings.size)
+        assertNull(page.listings[0].seller)
+        assertEquals(12345678901L, page.listings[0].price)
+        assertEquals("Energy Drink", page.listings[0].item?.name)
+    }
+
     // --- Error propagation ---
 
     @Test
@@ -201,5 +262,16 @@ class AuctionsRepositoryTest {
         val result = runCatching { repo.getAuctionHouse(AuctionCategory.ONGOING) }
         assertTrue(result.isFailure)
         assertTrue(result.exceptionOrNull() is InvalidKeyException)
+    }
+
+    @Test
+    fun `my listings access-level error maps to AccessLevelException`() = runTest {
+        val repo = AuctionsRepository.create(
+            { "k" },
+            { mockClient("""{"error": {"code": 16, "error": "Access level of this key is not high enough"}}""") },
+        )
+        val result = runCatching { repo.getMyAuctionHouse(AuctionCategory.ONGOING) }
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull() is AccessLevelException)
     }
 }

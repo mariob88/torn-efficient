@@ -45,6 +45,20 @@ class AuctionsRepository(
         cursor: String? = null,
     ): AuctionPage = auctionApi.getItemAuctionHistory(itemId, limit, cursor)
 
+    /**
+     * Your own auction listings (sell-side; ongoing or complete status).
+     * Requires a Limited/Full/Custom key with sensitive data access.
+     *
+     * @param cat status filter (ongoing / complete).
+     * @param limit page size (Torn max 100).
+     * @param cursor opaque cursor from the previous page; null = first page.
+     */
+    suspend fun getMyAuctionHouse(
+        cat: AuctionCategory,
+        limit: Int = PAGE_SIZE,
+        cursor: String? = null,
+    ): AuctionPage = auctionApi.getMyAuctionHouse(cat, limit, cursor)
+
     companion object {
         /** Page size for the browse flow (Torn max is 100). */
         const val PAGE_SIZE = 50
