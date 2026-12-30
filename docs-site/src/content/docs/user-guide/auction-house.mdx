@@ -1,22 +1,23 @@
 ---
 title: 'Auction House'
-description: 'The Auctions tab: a read-only browser for Torn''s global auction house — ongoing and completed listings, client-side filters, cursor paging, and per-item price history.'
+description: 'The Auctions tab: a read-only browser for Torn''s global auction house — ongoing and completed listings, your own listings, client-side filters, cursor paging, and per-item price history.'
 sidebar:
   label: 'Auctions'
   order: 4
 enUpdated: '2026-12-30'
 ---
 
-The **Auctions** tab (third bottom icon, a price tag) is a **read-only** browser for Torn's global auction house. It shows two sides of the market — listings that are still running and sales that already ended — and lets you slice them with client-side filters. It never bids, lists, or buys anything: the [read-only premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/) holds here exactly as everywhere else in the app.
+The **Auctions** tab (third bottom icon, a price tag) is a **read-only** browser for Torn's global auction house. It shows two sides of the market — listings that are still running and sales that already ended — plus your own listings, and lets you slice them with client-side filters. It never bids, lists, or buys anything: the [read-only premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/) holds here exactly as everywhere else in the app.
 
 Unlike the other tabs, auction data is **not cached in Room**: Torn server-caches the ongoing side for about 15 minutes, so persisting it would mostly store stale listings. The list lives in memory while the tab is open and is refetched on demand (pull-to-refresh or re-entering the tab).
 
-## Ongoing vs History
+## Ongoing, History and My listings
 
-A two-tab row switches the whole screen between the two market sides:
+A three-tab row switches the whole screen:
 
 - **Ongoing** — listings that are still open. Torn caches this side globally for ~15 minutes, so a persistent note under the tabs explains that a refresh may return the same set.
 - **History** — completed (sold) listings, newest first.
+- **My listings** — your own auctions (sell-side), with a status filter for **Ongoing** and **History** (completed). This tab calls `user/auctionhouse`, which needs a **Limited, Full or Custom** API key with **sensitive data** enabled; with a lower-access key it shows a "Needs a Limited key" state instead of an error. Own listings do not expose bids you placed on other auctions (Torn does not share that data), and the listing card says **Your listing** in place of a seller.
 
 ## Listing cards
 
@@ -27,7 +28,7 @@ Each listing is a compact card:
 - **Stats line** — damage / accuracy / armor / quality when the item carries a stat block.
 - **Price** in TC (`Formatting.money`, e.g. "1,234,567 TC").
 - **Bids + time** — the bid count with a live countdown for ongoing rows, or the end date for history rows.
-- **Seller** — and the buyer once the sale is complete.
+- **Seller** — and the buyer once the sale is complete; on **My listings** the seller line reads **Your listing** because the API omits it.
 
 Tapping any card opens that item's price history (see [Price history](#price-history)).
 
@@ -50,7 +51,7 @@ The **Filters** button (its label counts your active filters) toggles a collapsi
 ## Paging & refresh
 
 - The list is **cursor-paged**: scrolling near the end loads the next page automatically, and a **Load more** button is there as a fallback. Torn returns an opaque timestamp cursor in `_metadata.links` — the `from` parameter of the next link on the ongoing side, the `to` parameter of the prev link on the history side — and the app passes it through verbatim; it never re-derives it.
-- **Pull-to-refresh** restarts the first page of the current market side.
+- **Pull-to-refresh** restarts the first page of the active tab (the current market side, or the selected My listings status).
 - The ongoing side's ~15-minute server cache means refreshes are cheap but not always fresh — that is Torn's side, not a sync bug.
 
 ## Price history
@@ -68,6 +69,7 @@ There is no chart — the summary numbers and the list are enough to see what an
 - **Not signed in** — no API key yet: the tab explains that browsing needs a key (the Account tab stores it).
 - **No listings / No matches** — the market side is empty, or your loaded pages contain nothing matching the filters.
 - **Couldn't load listings** — the mapped [error message](/torn-efficient/reference/api-client/) (invalid key, rate limit, daily limit…) with a **Retry** button.
+- **Needs a Limited key** — the My listings tab was opened with a key that lacks the access level or sensitive-data scope; the message points to the Account tab to update the key.
 
 ---
 
