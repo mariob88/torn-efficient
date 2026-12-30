@@ -15,7 +15,7 @@ Background activity is deliberately minimal: **one periodic WorkManager safety n
 | `torn_periodic_refresh` | Periodic, unique | Every **15 minutes** (WorkManager's minimum), `KEEP` — the idle safety net. |
 | `torn_refresh_now` | One-shot, unique | Enqueued on demand (after key save, app open), `REPLACE`. |
 
-`RefreshWorker` does nothing when no API key is configured; otherwise it refreshes the status snapshot, evaluates notification transitions, refreshes events, and updates the unseen-event count for the Social tab's red-dot badge — all through the [rate governor](/torn-efficient/reference/api-client/) at `BACKGROUND` priority. `cancel()` (used by the data purger) clears both pieces of work.
+`RefreshWorker` does nothing when no API key is configured; otherwise it refreshes the status snapshot, evaluates notification transitions, refreshes events, updates the unseen-event count for the Social tab's red-dot badge, and — only while at least one stock price alert is enabled — evaluates those alerts against one `torn/stocks` call at `BACKGROUND` priority — all through the [rate governor](/torn-efficient/reference/api-client/). `cancel()` (used by the data purger) clears both pieces of work.
 
 This cadence is a ratified decision: see [ADR-004 · Fixed refresh cadence](/torn-efficient/project/decisions/adr-004-fixed-refresh-cadence/).
 
@@ -29,7 +29,11 @@ Notifications fire on **transitions**, not on every refresh — the last-seen st
 | Nerve full | `nerve_full` | 1002 | The nerve bar goes from not-full to full. | Crimes |
 | Travel started/arrived | `travel_last` | 2001 | The travel state changes (last timestamp recorded). | Travel |
 
-Two channels for game-state alerts, created once at startup (`NotificationChannels.kt`): `status` (amber, `IMPORTANCE_DEFAULT`) and `travel` (crimson, `IMPORTANCE_HIGH`). Two more serve the chain watcher: `chain_watch` (teal, low priority — the ongoing service notification) and `chain_alerts_v1` (purple, default — threshold alerts). Colors match the app palette so the channels are distinguishable at a glance.
+Two channels for game-state alerts, created once at startup (`NotificationChannels.kt`): `status` (amber, `IMPORTANCE_DEFAULT`) and `travel` (crimson, `IMPORTANCE_HIGH`). Two more serve the chain watcher: `chain_watch` (teal, low priority — the ongoing service notification) and `chain_alerts_v1` (purple, default — threshold alerts). A fifth, `stock_alerts` (green, default), serves the local stock price-target alerts. Colors match the app palette so the channels are distinguishable at a glance.
+
+### Stock price alerts (`core/data/StockAlertEvaluator.kt`)
+
+Stock alerts are **transition-only**, like the status alerts: the evaluator is a pure function — a notification fires only on the false → true crossing of the threshold, never while the condition stays true, and the alert re-arms automatically when the price crosses back. Creating, editing or re-enabling an alert seeds its crossed-state with the current price so an already-met threshold does not fire immediately. Evaluation runs on foreground Market-tab refreshes and piggybacks on the 15-minute worker (one `torn/stocks` call, only when alerts are enabled) — no polling loop. Tapping a stock alert deep-links into the stock's detail screen via the internal `APP_TARGET` contract below.
 
 ### Lock-screen privacy (SEC-08)
 
@@ -57,6 +61,7 @@ The three game-state alerts are deep links: tapping one opens `MainActivity` dir
 | Receiving | `MainActivity` (`launchMode="singleTop"`) | `handleIntent`/`onNewIntent` read the extra, `GameTarget.fromKey` maps it, and the browser host opens the target. |
 
 - **Keys are single-sourced.** The senders import `GAME_TARGET_EXTRA` and the `GameTarget.key` values (`gym`, `crimes`, `travel`) directly from `ui/browser/GameTarget.kt` — a deliberate, string-only exception to the downward dependency rule (see [Architecture → Overview](/torn-efficient/architecture/overview/)), so key drift between sender and receiver is impossible.
+- **A second, internal contract.** Stock price alerts deep-link to an *in-app* destination, not a Torn page: the sender (`StockAlertNotifier`) carries `ui/AppTarget.kt`'s `APP_TARGET_EXTRA` (`com.torn.efficient.extra.APP_TARGET`, e.g. `stock:1`), and `MainActivity` parses it with the same total-parsing rule — an unknown or stale value maps to `null` and the app opens on its normal screen. `AppTarget.fromKey` lives in pure Kotlin precisely so the parse is total and unit-tested.
 - **`fromKey` is total.** A missing, unknown, or stale key (e.g. a notification posted by an older app version whose extra outlives the upgrade) maps to no target: the app opens on its normal screen. A stale extra can never crash the app.
 - **Request codes stay the notification id** (1001/1002/2001) with `FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT`, so re-posting the same alert replaces it instead of stacking.
 - **Timer reminders pass no key yet** — they are not in the link inventory, so they open the app on its normal screen. The plumbing (`TimerReceiver.EXTRA_TARGET` → `Notifier.builder`) already accepts a key for when one is wanted.
@@ -76,6 +81,7 @@ For time-critical countdowns the user has explicitly armed (double-tapping a bar
 |-----------|----------|
 | Periodic refresh | API key present (worker no-ops without one). |
 | Local notifications | `POST_NOTIFICATIONS` permission (Android 13+) + transition actually occurring. |
+| Stock price alerts | `POST_NOTIFICATIONS` (requested once, on first alert creation) + an enabled alert whose threshold crosses on a refresh. |
 | Clock-app timers | A clock app that resolves `AlarmClock.ACTION_SET_TIMER` (AOSP/LineageOS DeskClock and most OEM clocks). |
 | Exact-alarm fallback | No clock app handled the timer + `SCHEDULE_EXACT_ALARM` permission on Android 12+. |
 | Chain watcher | User starts it from the Chain tab (needs an API key + faction membership); threshold alerts additionally need `POST_NOTIFICATIONS`. |

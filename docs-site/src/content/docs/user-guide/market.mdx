@@ -1,0 +1,72 @@
+---
+title: 'Market'
+description: 'The Market tab: read-only Torn stock browsing, the watchlist, price alerts, the detail chart, and the Portfolio view.'
+sidebar:
+  label: 'Market'
+  order: 5
+enUpdated: '2026-12-30'
+---
+
+import Screenshot from '../../../components/Screenshot.astro';
+import marketList from '../../../assets/screenshots/market-list.webp';
+import marketDetail from '../../../assets/screenshots/market-detail.webp';
+
+The **Market** tab (fourth bottom icon) is a read-only window on Torn's stock market: live prices, a detail chart, a local watchlist and local price alerts. Nothing is bought or sold in the app — trading stays on Torn, and the tab can open Torn's stock page in the [in-app browser](/torn-efficient/user-guide/at-a-glance-cards/). The read-only premise is untouched ([ADR-007](/torn-efficient/project/decisions/adr-007-read-only-api-premise/)); the design decisions behind the tab (custom Canvas chart, `coil-svg` logos, local watchlist/alerts) are recorded in [ADR-010](/torn-efficient/project/decisions/adr-010-readonly-market-tab/).
+
+## Market view
+
+The default view lists every Torn stock:
+
+- **Search** matches on name and acronym; the **All / Watchlist** chip narrows the list to your starred stocks; the sort chips reorder by name, price, market cap or investor count.
+- **Rows** show the official stock logo — Torn serves the SVGs from its own image host and the app decodes them with Coil's `coil-svg`, with a monogram circle as the permanent fallback — plus the name and acronym, market cap and investor count, the current price, and a watchlist star.
+- Once a stock's detail has been fetched and cached, the row also shows the change % and a small sparkline. The list endpoint carries no history, so rows stay neutral until the detail screen has cached one.
+- The list refreshes on **tab entry**, on **pull-to-refresh**, and when you **return from the in-app browser** after visiting Torn's stock page — there is no background polling loop.
+
+<Screenshot src={marketList} alt="The Market tab: search box, All/Watchlist and sort chips, and stock rows with logos, prices and sparklines" caption="The Market view — 35 Torn stocks, cached change % and sparklines, watchlist stars." />
+
+## Stock detail
+
+Tapping a row opens the detail screen:
+
+- **Header** — logo, name, acronym, current price, and the exact change for the selected range (the one place the exact value is shown).
+- **Range pills** `1H 1D 1W 1M 1Y ALL` pick the chart window; the screen opens on **1W**.
+- **Chart** — a custom Compose Canvas area chart (no chart library, no candlesticks: Torn exposes no OHLC). Drag **horizontally** to scrub a price + timestamp tooltip; drag **vertically** and the page scrolls instead. High/low labels sit on the chart edges and Start / End / High / Low rows below it.
+- **Shareholder bonus** card — bonus description, type (active / passive), requirement, estimated unlock cost and frequency.
+- The **star** toggles the watchlist; the **bell** manages the stock's price alert.
+
+<Screenshot src={marketDetail} alt="The stock detail screen: header, range pills with 1W selected, and the price chart" caption="The detail screen — range pills default to 1W; the chart scrubs horizontally and scrolls vertically." />
+
+## Watchlist
+
+The watchlist is **purely local**: a star on a row or on the detail screen adds or removes the stock, the **Watchlist** chip filters to starred stocks, and the selection survives restarts. It lives in Room (`stock_watchlist`) and is wiped, like all cached data, when you remove your API key.
+
+## Price alerts
+
+The bell on the detail screen opens the alert editor: pick a direction (**above** / **below** a threshold) and a price. Alerts **cross**, they don't latch:
+
+- A notification fires only on the false → true transition — never while the condition stays true — and the alert **re-arms automatically** when the price crosses back.
+- Creating, editing or re-enabling an alert whose threshold is *already* met seeds its state with the current price, so it does not fire immediately.
+- Alerts are evaluated on **Market-tab refreshes** while the app is in the foreground, and piggyback on the existing 15-minute background worker when any alert is enabled — one extra `torn/stocks` call per cadence, never a loop.
+- Notifications use the private-visibility `stock_alerts` channel; tapping one deep-links straight into that stock's detail screen (the internal `APP_TARGET` contract, same total-parsing rules as the game-target links).
+- On Android 13+ the notification permission is requested the first time you create an alert; if you deny it, the alert still saves and the editor offers a settings shortcut.
+
+## Portfolio view
+
+The **Portfolio** toggle at the top switches the tab to your holdings:
+
+- Holdings and purchase transactions come from `user/stocks`, which requires a **Limited** key. Without one the Portfolio view shows a "Limited key required" state — the Market view remains fully usable.
+- The summary card shows the portfolio value, the **estimated cost basis** (weighted average of the purchase transactions) and the **estimated total return** in money and percent — all labelled as estimates; the app computes no realized P/L.
+- Each holding row shows shares, value and the change % when a cached detail exists.
+
+## Offline & caching
+
+Everything the Market tab renders is cached first in Room (database v9): the stock list, your holdings and transactions, per-range chart caches, the watchlist and the alerts. The screens render the cache instantly and refresh in the background, so the tab also works offline with the last cached snapshot ([Offline-first](/torn-efficient/architecture/offline-first/)). Removing the API key wipes all of it together with the rest of the local data.
+
+---
+
+**Related**
+
+- [Reference → Endpoints used](/torn-efficient/reference/endpoints/)
+- [Reference → Data & storage](/torn-efficient/reference/data-storage/)
+- [Reference → Notifications & background work](/torn-efficient/reference/notifications-background-work/)
+- [ADR-010 · Read-only Market tab](/torn-efficient/project/decisions/adr-010-readonly-market-tab/)

@@ -17,6 +17,9 @@ sidebar:
 - Notifications: energy, nerve, travel; channels, gating
 - Appearance: dark/light, animations toggle
 
+### ✅ Shipped (v0.7.0)
+- Market tab (read-only): stock list with SVG logos, search/sort/watchlist filter, detail chart with range pills and scrub, local watchlist, transition-only price alerts, Portfolio view with estimated cost basis (Limited key) — see [ADR-010](/torn-efficient/project/decisions/adr-010-readonly-market-tab/)
+
 ### 🎯 Next (v1) — Actions & on-demand browser
 - **Tappable data** — energy → gym, nerve → crimes, health → hospital, etc.
 - **Warmed WebView** — foreground-warm (kept across an in-app sign-in hand-off, e.g. Google's "tap yes" 2FA), <100ms tap response, <1.5s first paint
