@@ -54,6 +54,8 @@ kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-
 
 coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
 coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
+# Torn stock logos are SVG; the same Coil family decodes them (no custom parser).
+coil-svg = { group = "io.coil-kt.coil3", name = "coil-svg", version.ref = "coil" }
 # Coil 3 moved Cache-Control handling (Coil 2's `respectCacheHeaders`) into
 # this dedicated artifact; Torn's image CDN sends `max-age=2678400, immutable`.
 coil-network-cache-control = { group = "io.coil-kt.coil3", name = "coil-network-cache-control", version.ref = "coil" }

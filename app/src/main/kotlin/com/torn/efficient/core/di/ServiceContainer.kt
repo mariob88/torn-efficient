@@ -14,6 +14,7 @@ import coil3.disk.directory
 import coil3.memory.MemoryCache
 import coil3.network.cachecontrol.CacheControlCacheStrategy
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.svg.SvgDecoder
 import com.torn.efficient.core.api.FfScouterApiV1
 import com.torn.efficient.core.api.RateGovernor
 import com.torn.efficient.core.api.TornApi
@@ -30,12 +31,14 @@ import com.torn.efficient.core.data.repo.FactionWarRepository
 import com.torn.efficient.core.data.repo.FfScouterRepository
 import com.torn.efficient.core.data.repo.ForumRepository
 import com.torn.efficient.core.data.repo.StatusRepository
+import com.torn.efficient.core.data.repo.StockRepository
 import com.torn.efficient.core.data.RefreshBus
 import com.torn.efficient.core.notif.ChainAlarmReceiver
 import com.torn.efficient.core.notif.ChainAlertNotifier
 import com.torn.efficient.core.notif.ChainWatchService
 import com.torn.efficient.core.notif.NotificationScheduler
 import com.torn.efficient.core.notif.RefreshScheduler
+import com.torn.efficient.core.notif.StockAlertNotifier
 import com.torn.efficient.core.timer.TimerService
 import io.ktor.client.HttpClient
 import kotlinx.coroutines.CoroutineScope
@@ -76,6 +79,9 @@ class ServiceContainer(context: Context) {
     val imageLoader: ImageLoader by lazy {
         ImageLoader.Builder(appContext)
             .components {
+                // Torn stock logos are SVG; the same Coil pipeline decodes
+                // them alongside the existing avatar fetcher.
+                add(SvgDecoder.Factory())
                 add(
                     OkHttpNetworkFetcherFactory(
                         cacheStrategy = { CacheControlCacheStrategy() },
@@ -109,6 +115,11 @@ class ServiceContainer(context: Context) {
     private val factionWarRepository = FactionWarRepository(api, statusRepository)
     private val eventsRepository = EventsRepository(api, database.eventDao())
     private val chainRepository = ChainRepository(database.chainDao())
+    private val stockRepository = StockRepository(
+        api = api,
+        dao = database.stockDao(),
+        alertSink = { events -> StockAlertNotifier.post(appContext, events) },
+    )
     private val forumRepository = ForumRepository.create(
         keyProvider = { settings.apiKey() },
         defaultClient = { httpClient },
@@ -196,6 +207,7 @@ class ServiceContainer(context: Context) {
             database.chainDao().clearAll()
             database.chainDao().clearState()
         },
+        clearStocks = { database.stockDao().clearAll() },
         clearFfScouter = { ffScouterRepository.clear() },
         cancelRefresh = { RefreshScheduler.cancel(appContext) },
         clearNotifications = { notificationScheduler.clearState() },
@@ -214,6 +226,7 @@ class ServiceContainer(context: Context) {
     fun eventsRepository(): EventsRepository = eventsRepository
     fun forumRepository(): ForumRepository = forumRepository
     fun chainRepository(): ChainRepository = chainRepository
+    fun stockRepository(): StockRepository = stockRepository
     fun api(): TornApi = api
     fun ffScouterRepository(): FfScouterRepository = ffScouterRepository
     fun settingsRepository(): SettingsRepository = settings

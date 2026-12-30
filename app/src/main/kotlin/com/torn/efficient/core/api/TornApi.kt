@@ -8,8 +8,12 @@ import com.torn.efficient.core.api.model.UserBasicProfileDto
 import com.torn.efficient.core.api.model.UserListRowDto
 import com.torn.efficient.core.api.model.UserSearchResponseDto
 import com.torn.efficient.core.model.PlayerScout
+import com.torn.efficient.core.model.Stock
+import com.torn.efficient.core.model.StockDetail
+import com.torn.efficient.core.model.StockRange
 import com.torn.efficient.core.model.TornEvent
 import com.torn.efficient.core.model.UserStatus
+import com.torn.efficient.core.model.UserStock
 import com.torn.efficient.core.model.WarInfo
 
 /**
@@ -106,4 +110,28 @@ interface TornApi {
      * Priority `USER`; coalesced per player.
      */
     suspend fun getUserBasic(playerId: Long): UserBasicProfileDto?
+
+    // --- stock market endpoints -------------------------------------------
+
+    /**
+     * All Torn stocks with market + bonus metadata (`torn/stocks`).
+     * Public-key accessible; no performance/change fields in this payload.
+     * Priority is parametric so the 15-minute background alert check can run
+     * at `BACKGROUND` while tab refresh uses `USER`.
+     */
+    suspend fun getStocks(priority: ApiPriority = ApiPriority.USER): List<Stock>
+
+    /**
+     * One stock plus its chart for [range] (`torn/{id}/stocks?cat=...`).
+     * The response also carries all six performance periods; history is
+     * normalized oldest-first by the mapper.
+     */
+    suspend fun getStockDetail(stockId: Int, range: StockRange): StockDetail
+
+    /**
+     * The caller's stock holdings, purchase transactions and bonus progress
+     * (`user/stocks`). Requires a **Limited** key; throws
+     * [AccessLevelException] for a Public/Minimal key.
+     */
+    suspend fun getUserStocks(): List<UserStock>
 }

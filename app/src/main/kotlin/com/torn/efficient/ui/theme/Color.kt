@@ -1,5 +1,7 @@
 package com.torn.efficient.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
 // Torn-inspired palette: dark, with a crimson accent.
@@ -34,3 +36,16 @@ val CombatColor = Color(0xFFEF5350)
 val HospitalColor = Color(0xFFF06292)
 val JailColor = Color(0xFFA1887F)
 val SystemColor = Color(0xFF9E9E9E)
+
+// Stock-market gain/loss colors tuned for contrast on light and dark surfaces.
+// Always paired with a +/− sign and arrow, never color alone.
+private val GainLight = Color(0xFF1B7F3B)
+private val GainDark = Color(0xFF4CAF7A)
+private val LossLight = Color(0xFFC62828)
+private val LossDark = Color(0xFFFF6B6B)
+
+@Composable
+fun gainColor(): Color = if (isSystemInDarkTheme()) GainDark else GainLight
+
+@Composable
+fun lossColor(): Color = if (isSystemInDarkTheme()) LossDark else LossLight

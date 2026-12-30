@@ -200,6 +200,9 @@ dependencies {
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
     implementation(libs.coil.network.cache.control)
+    // Stock-market logos from Torn are SVG; coil-svg decodes them in the same
+    // Coil pipeline. Justified in the PR (real brand assets, no custom parser).
+    implementation(libs.coil.svg)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

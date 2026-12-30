@@ -70,6 +70,9 @@ class ChainWatcherTest {
         override suspend fun getFactionSearch(name: String): List<FactionSearchRowDto> = error("unused")
         override suspend fun searchUsers(query: SearchFilters.Query): UserSearchResponseDto = error("unused")
         override suspend fun getUserBasic(playerId: Long): UserBasicProfileDto? = error("unused")
+        override suspend fun getStocks(priority: com.torn.efficient.core.api.ApiPriority) = error("unused")
+        override suspend fun getStockDetail(stockId: Int, range: com.torn.efficient.core.model.StockRange) = error("unused")
+        override suspend fun getUserStocks(): List<com.torn.efficient.core.model.UserStock> = error("unused")
     }
 
     /** In-memory stand-in for the Room DAO: only the state singleton is real. */

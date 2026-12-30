@@ -13,14 +13,21 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         EventEntity::class,
         ChainTargetEntity::class,
         ChainStateEntity::class,
+        StockEntity::class,
+        UserStockEntity::class,
+        StockTransactionEntity::class,
+        StockChartCacheEntity::class,
+        StockWatchlistEntity::class,
+        PriceAlertEntity::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = true,
 )
 abstract class TornDatabase : RoomDatabase() {
     abstract fun statusDao(): StatusDao
     abstract fun eventDao(): EventDao
     abstract fun chainDao(): ChainDao
+    abstract fun stockDao(): StockDao
 
     companion object {
         // Migrations for historical schema versions (v1 at bc29a3e, v2 at a3cd6e8,
@@ -162,6 +169,56 @@ abstract class TornDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_8_9 = object : Migration(8, 9) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                // v8 -> v9: stock market tab. Purely additive — new tables only,
+                // no existing table or column is touched.
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `stocks` (" +
+                        "`id` INTEGER NOT NULL, `name` TEXT NOT NULL, `acronym` TEXT NOT NULL, " +
+                        "`logoUrl` TEXT, `portfolioLogoUrl` TEXT, `price` REAL NOT NULL, " +
+                        "`marketCap` INTEGER NOT NULL, `shares` INTEGER NOT NULL, " +
+                        "`investors` INTEGER NOT NULL, `bonusPassive` INTEGER NOT NULL, " +
+                        "`bonusFrequency` INTEGER NOT NULL, `bonusRequirement` INTEGER NOT NULL, " +
+                        "`bonusDescription` TEXT, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `user_stocks` (" +
+                        "`stockId` INTEGER NOT NULL, `shares` INTEGER NOT NULL, " +
+                        "`bonusAvailable` INTEGER NOT NULL, `bonusIncrement` INTEGER NOT NULL, " +
+                        "`bonusProgress` INTEGER NOT NULL, `bonusFrequency` INTEGER NOT NULL, " +
+                        "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`stockId`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `stock_transactions` (" +
+                        "`stockId` INTEGER NOT NULL, `transactionId` INTEGER NOT NULL, " +
+                        "`shares` INTEGER NOT NULL, `price` REAL NOT NULL, " +
+                        "`timestamp` INTEGER NOT NULL, PRIMARY KEY(`stockId`, `transactionId`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `stock_chart_cache` (" +
+                        "`stockId` INTEGER NOT NULL, `range` TEXT NOT NULL, " +
+                        "`fetchedAt` INTEGER NOT NULL, `payload` TEXT NOT NULL, " +
+                        "PRIMARY KEY(`stockId`, `range`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `stock_watchlist` (" +
+                        "`stockId` INTEGER NOT NULL, `addedAt` INTEGER NOT NULL, PRIMARY KEY(`stockId`))",
+                )
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `stock_alerts` (" +
+                        "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `stockId` INTEGER NOT NULL, " +
+                        "`direction` TEXT NOT NULL, `threshold` REAL NOT NULL, " +
+                        "`enabled` INTEGER NOT NULL, `conditionMet` INTEGER NOT NULL, " +
+                        "`lastTriggeredAt` INTEGER, `lastTriggeredPrice` REAL, " +
+                        "`createdAt` INTEGER NOT NULL)",
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_stock_alerts_stockId` ON `stock_alerts` (`stockId`)",
+                )
+            }
+        }
+
         fun build(context: Context): TornDatabase =
             Room.databaseBuilder(context, TornDatabase::class.java, "torn.db")
                 .addMigrations(
@@ -172,6 +229,7 @@ abstract class TornDatabase : RoomDatabase() {
                     MIGRATION_5_6,
                     MIGRATION_6_7,
                     MIGRATION_7_8,
+                    MIGRATION_8_9,
                 )
                 // Destructive fallback retained for debug builds only; release
                 // builds must use the explicit migrations above.

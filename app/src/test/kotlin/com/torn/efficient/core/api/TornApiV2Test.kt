@@ -718,6 +718,129 @@ class TornApiV2Test {
     }
 
     @Test
+    fun `decodes torn stocks list from v2`() = runTest {
+        val json = """
+            {"stocks": [
+              {"id": 1, "name": "Torn & Co", "acronym": "TNC",
+               "images": {"logo": "https://img/logo.svg"},
+               "market": {"price": 1157.48, "cap": 32800000000000, "shares": 1000000, "investors": 31800},
+               "bonus": {"passive": true, "frequency": 7, "requirement": 1500000, "description": "Weekly"}}
+            ]}
+        """.trimIndent()
+        val urls = mutableListOf<String>()
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        try {
+            val api = TornApiV2(
+                keyProvider = { "k" },
+                governor = governor,
+                scope = scope,
+                client = mockClient(json, urls),
+            )
+            val stocks = api.getStocks()
+            assertEquals(1, stocks.size)
+            assertEquals(1, stocks.single().id)
+            assertEquals("TNC", stocks.single().acronym)
+            assertEquals(1157.48, stocks.single().price, 0.0001)
+            assertEquals("https://img/logo.svg", stocks.single().logoUrl)
+            val url = urls.single()
+            assertTrue(url.contains("/v2/torn/stocks"))
+            assertTrue(!url.contains("cat="))
+        } finally {
+            governor.stop()
+        }
+    }
+
+    @Test
+    fun `stock detail sends cat range and maps performances`() = runTest {
+        val json = """
+            {"stocks": {
+              "id": 1, "name": "Torn & Co", "acronym": "TNC",
+              "market": {"price": 100.0, "cap": 1000, "shares": 10, "investors": 2},
+              "chart": {
+                "performance": {
+                  "last_week": {"change": 5.0, "change_percentage": 5.0, "start": 95.0, "end": 100.0, "high": 101.0, "low": 94.0}
+                },
+                "history": [
+                  {"timestamp": 200, "price": 100.0},
+                  {"timestamp": 100, "price": 95.0}
+                ]
+              }
+            }}
+        """.trimIndent()
+        val urls = mutableListOf<String>()
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        try {
+            val api = TornApiV2(
+                keyProvider = { "k" },
+                governor = governor,
+                scope = scope,
+                client = mockClient(json, urls),
+            )
+            val detail = api.getStockDetail(1, com.torn.efficient.core.model.StockRange.WEEK)
+            assertEquals(1, detail.stock.id)
+            assertEquals(5.0, detail.performance(com.torn.efficient.core.model.StockRange.WEEK)!!.change, 0.0)
+            assertEquals(listOf(95.0, 100.0), detail.history.map { it.price })
+            val url = urls.single()
+            assertTrue(url.contains("/v2/torn/1/stocks"))
+            assertTrue(url.contains("cat=week"))
+        } finally {
+            governor.stop()
+        }
+    }
+
+    @Test
+    fun `user stocks decodes holdings and preserves error 16`() = runTest {
+        val json = """
+            {"stocks": [
+              {"id": 1, "shares": 100,
+               "bonus": {"available": true, "increment": 5, "progress": 10, "frequency": 10},
+               "transactions": [{"id": 9, "shares": 100, "price": 90.0, "timestamp": 1700000000}]}
+            ]}
+        """.trimIndent()
+        val urls = mutableListOf<String>()
+        val scope = backgroundScope
+        val governor = newGovernor(scope)
+        governor.start()
+        try {
+            val api = TornApiV2(
+                keyProvider = { "k" },
+                governor = governor,
+                scope = scope,
+                client = mockClient(json, urls),
+            )
+            val holdings = api.getUserStocks()
+            assertEquals(1, holdings.size)
+            assertEquals(100L, holdings.single().shares)
+            assertEquals(1, holdings.single().transactions.size)
+            assertTrue(holdings.single().bonus!!.available)
+            val url = urls.single()
+            assertTrue(url.contains("/v2/user/stocks"))
+        } finally {
+            governor.stop()
+        }
+
+        val scope2 = backgroundScope
+        val governor2 = newGovernor(scope2)
+        governor2.start()
+        try {
+            val api = TornApiV2(
+                keyProvider = { "k" },
+                governor = governor2,
+                scope = scope2,
+                client = mockClient("""{"error":{"code":16,"error":"Access level of this key is not high enough"}}"""),
+            )
+            val result = runCatching { api.getUserStocks() }
+            assertTrue(result.exceptionOrNull() is AccessLevelException)
+        } finally {
+            governor2.stop()
+        }
+    }
+
+    @Test
     fun `throws InvalidKeyException when no key is configured`() = runTest {
         val scope = backgroundScope
         val governor = newGovernor(scope)

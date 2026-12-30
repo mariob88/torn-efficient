@@ -9,8 +9,13 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import com.torn.efficient.core.di.ServiceContainer
+import com.torn.efficient.ui.APP_TARGET_EXTRA
 import com.torn.efficient.ui.AppRoot
+import com.torn.efficient.ui.AppTarget
 import com.torn.efficient.ui.browser.BrowserHost
 import com.torn.efficient.ui.browser.GAME_TARGET_EXTRA
 import com.torn.efficient.ui.browser.GameTarget
@@ -19,6 +24,9 @@ import com.torn.efficient.ui.theme.TornEfficientTheme
 class MainActivity : ComponentActivity() {
 
     private lateinit var host: BrowserHost
+
+    /** Internal app destination from a notification (consumed by AppRoot). */
+    private var pendingAppTarget by mutableStateOf<AppTarget?>(null)
 
     private val notificationPermission =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -41,7 +49,12 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             TornEfficientTheme {
-                AppRoot(container = container, host = host)
+                AppRoot(
+                    container = container,
+                    host = host,
+                    pendingAppTarget = pendingAppTarget,
+                    onAppTargetConsumed = { pendingAppTarget = null },
+                )
             }
         }
 
@@ -88,7 +101,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        val target = GameTarget.fromKey(intent?.getStringExtra(GAME_TARGET_EXTRA)) ?: return
+        if (intent == null) return
+        val appTarget = AppTarget.fromKey(intent.getStringExtra(APP_TARGET_EXTRA))
+        if (appTarget != null) {
+            // Clear so an activity recreation does not replay a stale destination.
+            intent.removeExtra(APP_TARGET_EXTRA)
+            if (host.isOpen) host.close()
+            pendingAppTarget = appTarget
+            return
+        }
+        val target = GameTarget.fromKey(intent.getStringExtra(GAME_TARGET_EXTRA)) ?: return
         host.open(target)
     }
 }

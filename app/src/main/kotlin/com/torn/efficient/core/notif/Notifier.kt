@@ -10,6 +10,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.torn.efficient.MainActivity
 import com.torn.efficient.R
+import com.torn.efficient.ui.APP_TARGET_EXTRA
 import com.torn.efficient.ui.browser.GAME_TARGET_EXTRA
 
 /**
@@ -33,12 +34,18 @@ object Notifier {
      * page (plan §11). The request code stays the notification id, so
      * re-posting replaces the previous notification instead of stacking.
      */
-    fun openApp(context: Context, id: Int, targetKey: String? = null): PendingIntent = PendingIntent.getActivity(
+    fun openApp(
+        context: Context,
+        id: Int,
+        targetKey: String? = null,
+        appTargetKey: String? = null,
+    ): PendingIntent = PendingIntent.getActivity(
         context,
         id,
         Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
             if (targetKey != null) putExtra(GAME_TARGET_EXTRA, targetKey)
+            if (appTargetKey != null) putExtra(APP_TARGET_EXTRA, appTargetKey)
         },
         PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
     )
@@ -61,8 +68,9 @@ object Notifier {
         title: String,
         text: String,
         targetKey: String? = null,
+        appTargetKey: String? = null,
     ): NotificationCompat.Builder {
-        val openApp = openApp(context, id, targetKey)
+        val openApp = openApp(context, id, targetKey, appTargetKey)
         val publicVersion = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_stat_torn)
             .setContentTitle(PUBLIC_TITLE)

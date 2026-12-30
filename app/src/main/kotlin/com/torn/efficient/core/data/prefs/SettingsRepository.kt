@@ -116,6 +116,11 @@ class SettingsRepository(
         get() = plain.getLong(FFSCOUTER_CHECKED_AT, 0L)
         set(value) = plain.edit().putLong(FFSCOUTER_CHECKED_AT, value).apply()
 
+    /** True once the Android 13+ notification permission was requested for a stock alert. */
+    var stockAlertPermissionAsked: Boolean
+        get() = plain.getBoolean(STOCK_ALERT_PERMISSION_ASKED, false)
+        set(value) = plain.edit().putBoolean(STOCK_ALERT_PERMISSION_ASKED, value).apply()
+
     /**
      * Explicitly remove the stored FFScouter key and its check timestamp.
      * Leaves [ffScouterEnabled] and the Torn API key/data untouched; callers
@@ -147,5 +152,6 @@ class SettingsRepository(
         private const val KEY_LAST_SEARCH_FILTERS = "chain_last_search_filters"
         private const val FFSCOUTER_ENABLED = "ffscouter_enabled"
         private const val FFSCOUTER_CHECKED_AT = "ffscouter_checked_at"
+        private const val STOCK_ALERT_PERMISSION_ASKED = "stock_alert_permission_asked"
     }
 }

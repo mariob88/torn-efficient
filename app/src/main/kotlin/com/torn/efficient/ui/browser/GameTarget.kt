@@ -159,6 +159,8 @@ sealed interface GameTarget {
     data object StockMarket : GameTarget {
         override val key = "stocks"
         override val title = "Stock market"
+        // Trading on the Torn stock page can change holdings and prices.
+        override val refresh get() = setOf(RefreshScope.STOCKS)
     }
 
     data object Racing : GameTarget {
