@@ -6,8 +6,10 @@ import com.torn.efficient.core.api.ErrorMessages
 import com.torn.efficient.core.data.repo.AuctionsRepository
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.AuctionCategory
+import com.torn.efficient.core.model.AuctionItemType
 import com.torn.efficient.core.model.AuctionListing
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
@@ -35,6 +37,19 @@ data class AuctionsUiState(
     val dataDelayedSeconds: Int? = null,
 )
 
+/** State of the per-item price-history sheet (plan §7, Phase 2). */
+data class PriceHistoryState(
+    val itemId: Long,
+    val itemName: String,
+    val itemType: AuctionItemType?,
+    /** Recorded completed sales, newest first (capped window). */
+    val listings: List<AuctionListing> = emptyList(),
+    val isLoading: Boolean = true,
+    val error: String? = null,
+    /** True when older sales exist beyond the capped window. */
+    val hasOlderSales: Boolean = false,
+)
+
 /**
  * Auction House browser ViewModel: browse ongoing/complete listings with
  * client-side filters, cursor paging and pull-to-refresh. Read-only — there
@@ -48,6 +63,10 @@ class AuctionsViewModel(
 
     private val _state = MutableStateFlow(AuctionsUiState())
     val state: StateFlow<AuctionsUiState> = _state
+
+    private val _priceHistory = MutableStateFlow<PriceHistoryState?>(null)
+    val priceHistory: StateFlow<PriceHistoryState?> = _priceHistory
+    private var historyJob: Job? = null
 
     private var started = false
 
@@ -132,6 +151,60 @@ class AuctionsViewModel(
         _state.update { it.copy(sortMode = mode) }
     }
 
+    // --- Price history sheet (Phase 2) --------------------------------------
+
+    /** Open the price-history sheet for the tapped listing's item. */
+    fun openPriceHistory(listing: AuctionListing) {
+        val item = listing.item ?: return
+        loadPriceHistory(item.id, item.name, item.type)
+    }
+
+    /** Retry the price-history fetch after an error. */
+    fun retryPriceHistory() {
+        val current = _priceHistory.value ?: return
+        loadPriceHistory(current.itemId, current.itemName, current.itemType)
+    }
+
+    fun closePriceHistory() {
+        historyJob?.cancel()
+        historyJob = null
+        _priceHistory.value = null
+    }
+
+    private fun loadPriceHistory(itemId: Long, itemName: String, itemType: AuctionItemType?) {
+        historyJob?.cancel()
+        _priceHistory.value = PriceHistoryState(itemId, itemName, itemType)
+        historyJob = viewModelScope.launch {
+            try {
+                val window = loadPriceHistoryWindow(HISTORY_MAX_PAGES) { cursor ->
+                    repo.getItemAuctionHistory(
+                        itemId = itemId,
+                        limit = HISTORY_PAGE_SIZE,
+                        cursor = cursor,
+                    )
+                }
+                _priceHistory.value = PriceHistoryState(
+                    itemId = itemId,
+                    itemName = itemName,
+                    itemType = itemType,
+                    listings = window.listings,
+                    isLoading = false,
+                    hasOlderSales = window.hasOlderSales,
+                )
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _priceHistory.value = PriceHistoryState(
+                    itemId = itemId,
+                    itemName = itemName,
+                    itemType = itemType,
+                    isLoading = false,
+                    error = describe(e),
+                )
+            }
+        }
+    }
+
     private fun loadFirstPage() {
         _state.update { it.copy(isLoading = true, error = null) }
         viewModelScope.launch {
@@ -157,4 +230,12 @@ class AuctionsViewModel(
     }
 
     private fun describe(e: Throwable): String = ErrorMessages.forAuctions(e)
+
+    companion object {
+        /** Sales fetched per price-history request (Torn max 100). */
+        const val HISTORY_PAGE_SIZE = 100
+
+        /** Pages fetched when the sheet opens (cap: 200 most recent sales). */
+        const val HISTORY_MAX_PAGES = 2
+    }
 }

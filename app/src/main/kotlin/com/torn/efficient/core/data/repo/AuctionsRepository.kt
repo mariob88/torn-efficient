@@ -32,6 +32,19 @@ class AuctionsRepository(
         cursor: String? = null,
     ): AuctionPage = auctionApi.getAuctionHouse(cat, limit, cursor)
 
+    /**
+     * Recorded sales history for one item (most recent sales first).
+     *
+     * @param itemId Torn item type id (not the per-instance `uid`).
+     * @param limit page size (Torn max 100).
+     * @param cursor opaque `to` cursor from the previous page; null = newest sales.
+     */
+    suspend fun getItemAuctionHistory(
+        itemId: Long,
+        limit: Int = PAGE_SIZE,
+        cursor: String? = null,
+    ): AuctionPage = auctionApi.getItemAuctionHistory(itemId, limit, cursor)
+
     companion object {
         /** Page size for the browse flow (Torn max is 100). */
         const val PAGE_SIZE = 50

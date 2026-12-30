@@ -166,6 +166,33 @@ class AuctionsRepositoryTest {
         assertTrue(urlCaptor.single().contains("limit=100"))
     }
 
+    @Test
+    fun `item history request targets the item path and pages via to cursor`() = runTest {
+        val urlCaptor = mutableListOf<String>()
+        val client = HttpClient(MockEngine) {
+            install(ContentNegotiation) { json(TornJson) }
+            expectSuccess = false
+            engine {
+                addHandler { req ->
+                    urlCaptor.add(req.url.toString())
+                    respond(
+                        """{"auctionhouse": [], "_metadata": {"links": {"prev": "https://api.torn.com/v2/market/483/auctionhouse?&limit=100&sort=desc&to=1700000999", "next": null}}}""",
+                        headers = headersOf(HttpHeaders.ContentType, "application/json"),
+                    )
+                }
+            }
+        }
+        val repo = AuctionsRepository.create({ "k" }, { client })
+        val page = repo.getItemAuctionHistory(itemId = 483, limit = 25, cursor = "1700000000")
+        assertEquals("1700000999", page.nextCursor)
+        val url = urlCaptor.single()
+        assertTrue(url.contains("market/483/auctionhouse"))
+        assertTrue(url.contains("cat=complete"))
+        assertTrue(url.contains("limit=25"))
+        assertTrue(url.contains("comment=torn-efficient"))
+        assertTrue(url.contains("to=1700000000"))
+    }
+
     // --- Error propagation ---
 
     @Test

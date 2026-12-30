@@ -52,6 +52,35 @@ class AuctionApiV2(
             delaySeconds = dto.auctionhouse_delay,
         )
     }
+
+    override suspend fun getItemAuctionHistory(
+        itemId: Long,
+        limit: Int,
+        cursor: String?,
+    ): AuctionPage {
+        // Per-item complete history is descending like the global complete
+        // feed (observed live 2026-12-30): older sales are behind `to=` on
+        // `links.prev`.
+        val cursorParam = AuctionCategory.COMPLETE.cursorParam
+        val params = buildMap {
+            put("cat", AuctionCategory.COMPLETE.wire)
+            put("limit", limit.coerceIn(1, 100).toString())
+            put("comment", "torn-efficient")
+            if (!cursor.isNullOrBlank()) put(cursorParam, cursor)
+        }
+        val json = requester.request(
+            "market/$itemId/auctionhouse",
+            params,
+            priority = ApiPriority.USER,
+            coalesceKey = "auctions:item:$itemId:${cursor.orEmpty()}",
+        )
+        val dto = TornJson.decodeFromString<AuctionHouseResponseDto>(json)
+        val listings = dto.auctionhouse.orEmpty().map { it.toDomain() }
+        return AuctionPage(
+            listings = listings,
+            nextCursor = extractCursorParam(dto.metadata?.links?.prev, cursorParam),
+        )
+    }
 }
 
 /**

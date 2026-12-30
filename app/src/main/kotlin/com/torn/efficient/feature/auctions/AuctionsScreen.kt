@@ -37,6 +37,7 @@ import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.AuctionCategory
 import com.torn.efficient.feature.auctions.components.AuctionCard
 import com.torn.efficient.feature.auctions.components.FilterBar
+import com.torn.efficient.feature.auctions.components.PriceHistorySheet
 import com.torn.efficient.ui.Formatting
 import com.torn.efficient.ui.components.EmptyState
 import com.torn.efficient.ui.AuctionsIcon
@@ -56,6 +57,7 @@ fun AuctionsScreen(
 ) {
     val vm: AuctionsViewModel = viewModel { AuctionsViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val priceHistory by vm.priceHistory.collectAsStateWithLifecycle()
 
     // Load on entry (first page only once a key exists; late sign-in is
     // picked up because the effect re-runs when the tab re-enters composition).
@@ -81,6 +83,16 @@ fun AuctionsScreen(
         ) {
             AuctionsBody(state = state, nowMs = nowMs, vm = vm)
         }
+    }
+
+    // Price-history sheet: opened by tapping a listing card (Phase 2).
+    val history = priceHistory
+    if (history != null) {
+        PriceHistorySheet(
+            state = history,
+            onDismiss = vm::closePriceHistory,
+            onRetry = vm::retryPriceHistory,
+        )
     }
 }
 
@@ -192,6 +204,11 @@ private fun AuctionsBody(
                         listing = listing,
                         category = state.category,
                         nowMs = nowMs,
+                        onClick = if (listing.item != null) {
+                            { vm.openPriceHistory(listing) }
+                        } else {
+                            null
+                        },
                         modifier = Modifier.padding(horizontal = 16.dp),
                     )
                 }

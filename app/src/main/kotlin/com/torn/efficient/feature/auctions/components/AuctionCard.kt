@@ -27,7 +27,8 @@ import com.torn.efficient.ui.Formatting
 /**
  * One listing row (text-only, plan §10): item name + rarity badge, type line,
  * price / bids / time, seller. Ongoing listings show a countdown; history rows
- * show the end date.
+ * show the end date. Tapping a card opens the item's price history when
+ * [onClick] is provided.
  */
 @Composable
 fun AuctionCard(
@@ -35,88 +36,107 @@ fun AuctionCard(
     category: AuctionCategory,
     nowMs: Long,
     modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    if (onClick != null) {
+        Card(
+            onClick = onClick,
+            modifier = modifier.fillMaxWidth(),
+        ) {
+            AuctionCardContent(listing, category, nowMs)
+        }
+    } else {
+        Card(modifier = modifier.fillMaxWidth()) {
+            AuctionCardContent(listing, category, nowMs)
+        }
+    }
+}
+
+@Composable
+private fun AuctionCardContent(
+    listing: AuctionListing,
+    category: AuctionCategory,
+    nowMs: Long,
 ) {
     val item = listing.item
-    Card(modifier = modifier.fillMaxWidth()) {
-        Column(
-            Modifier
-                .fillMaxWidth()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(12.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        // Name + rarity badge (badge carries text, never colour alone).
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            // Name + rarity badge (badge carries text, never colour alone).
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Text(
-                    text = item?.name ?: "Unknown item",
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f),
-                )
-                RarityBadge((item as? AuctionUniqueItem)?.rarity)
-            }
-
-            // Type line: item type (+ weapon/armor subtype for uniques).
-            val subType = (item as? AuctionUniqueItem)?.subType
             Text(
-                text = buildString {
-                    append(item?.type?.token ?: "Unknown type")
-                    if (!subType.isNullOrBlank()) {
-                        append(" · ")
-                        append(subType)
-                    }
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                text = item?.name ?: "Unknown item",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f),
             )
+            RarityBadge((item as? AuctionUniqueItem)?.rarity)
+        }
 
-            // Stats line for unique items that carry a stat block.
-            val stats = (item as? AuctionUniqueItem)?.stats
-            if (stats != null) {
-                Text(
-                    text = buildStatsLine(stats.damage, stats.accuracy, stats.armor, stats.quality),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        // Type line: item type (+ weapon/armor subtype for uniques).
+        val subType = (item as? AuctionUniqueItem)?.subType
+        Text(
+            text = buildString {
+                append(item?.type?.token ?: "Unknown type")
+                if (!subType.isNullOrBlank()) {
+                    append(" · ")
+                    append(subType)
+                }
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
 
-            Spacer(Modifier.height(2.dp))
-
-            // Price / bids / time row.
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Text(
-                    text = Formatting.money(listing.price),
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    text = buildTimeLine(listing, category, nowMs),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-
-            // Seller (+ buyer on completed sales).
-            val buyer = listing.buyer
+        // Stats line for unique items that carry a stat block.
+        val stats = (item as? AuctionUniqueItem)?.stats
+        if (stats != null) {
             Text(
-                text = buildString {
-                    append("Seller: ")
-                    append(listing.seller?.name ?: "unknown")
-                    if (buyer != null) {
-                        append(" · Buyer: ")
-                        append(buyer.name)
-                    }
-                },
+                text = buildStatsLine(stats.damage, stats.accuracy, stats.armor, stats.quality),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+
+        Spacer(Modifier.height(2.dp))
+
+        // Price / bids / time row.
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                text = Formatting.money(listing.price),
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Text(
+                text = buildTimeLine(listing, category, nowMs),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+
+        // Seller (+ buyer on completed sales).
+        val buyer = listing.buyer
+        Text(
+            text = buildString {
+                append("Seller: ")
+                append(listing.seller?.name ?: "unknown")
+                if (buyer != null) {
+                    append(" · Buyer: ")
+                    append(buyer.name)
+                }
+            },
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
