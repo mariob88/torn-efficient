@@ -114,8 +114,10 @@ private fun AuctionsBody(
     }
 
     // Auto-load the next page when scrolling near the end of the list.
+    // Keyed remember: derivedStateOf must see the current cursor/size, not
+    // the first-composition state it would otherwise capture.
     val listState = rememberLazyListState()
-    val nearEnd by remember {
+    val nearEnd by remember(state.nextCursor, state.listings.size) {
         derivedStateOf {
             state.nextCursor != null &&
                 listState.firstVisibleItemIndex >= (state.listings.size - 5).coerceAtLeast(0)
