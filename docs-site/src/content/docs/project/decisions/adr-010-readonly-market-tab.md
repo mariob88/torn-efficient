@@ -29,7 +29,14 @@ Ship a **read-only Market tab** with these choices:
   whose return refreshes the stock cache.
 - **One new dependency: `coil-svg`.** Torn serves the stock logos as SVG from its own image host
   (`www.torn.com/images/v2/stock-market/logos/*.svg`). Coil with the SVG decoder renders them with a
-  monogram-circle fallback; no other image library, no vendored SVGs, no bitmap caching of logos.
+  monogram-circle fallback; no other image library, no vendored SVGs, no bundled logo assets.
+- **SVG parser security note.** `coil-svg` decodes with `com.caverock:androidsvg-aar:1.4`, an old,
+  effectively unmaintained parser with historical XXE / entity-expansion concerns. Exposure is
+  bounded: logo URLs come only from Torn API responses over HTTPS (system trust anchors only,
+  cleartext denied in `network_security_config.xml`), never from user input; Coil caps memory (10 %)
+  and disk (50 MB) caches, and the image fetcher has explicit connect/read/write/call timeouts; any
+  decode failure falls back to the monogram circle. Revisit the decoder if a maintained alternative
+  appears or Torn stops serving SVG.
 - **Hand-written Compose Canvas chart.** `StockChart` / `StockChartGeometry` draw the area chart
   (line + gradient fill, high/low labels, scrub crosshair) in ~200 lines of pure Kotlin geometry +
   Canvas. No chart library, no candlesticks (Torn exposes no OHLC). Gesture contract: horizontal drag
@@ -53,9 +60,10 @@ Ship a **read-only Market tab** with these choices:
 - Positive: the market feature adds no navigation framework, no chart library, no polling loop and no
   new host that sees the API key; every piece of the new state is cache-first and wiped with the rest
   of the local data on key removal.
-- Negative/accepted: SVG logos are re-fetched per process (Coil memory cache only) — cheap, and Torn's
-  CDN headers make disk caching of them unnecessary; alert timing is "as fresh as the last refresh",
-  not exact to the second; the Limited-key requirement is surfaced, not worked around.
+- Negative/accepted: SVG logos ride the same bounded Coil cache as avatars (10 % memory, 50 MB disk,
+  honoring Torn's `Cache-Control` headers), so a logo can stay cached until its header expires; alert
+  timing is "as fresh as the last refresh", not exact to the second; the Limited-key requirement is
+  surfaced, not worked around.
 
 ## Alternatives considered
 

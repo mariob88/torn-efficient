@@ -41,9 +41,11 @@ import com.torn.efficient.core.notif.RefreshScheduler
 import com.torn.efficient.core.notif.StockAlertNotifier
 import com.torn.efficient.core.timer.TimerService
 import io.ktor.client.HttpClient
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import okhttp3.OkHttpClient
 
 /**
  * Manual dependency injection (no DI framework in v0 — keeps the dependency list short).
@@ -66,15 +68,26 @@ class ServiceContainer(context: Context) {
     private val httpClient: HttpClient = TornHttp.client()
 
     /**
-     * Avatar image pipeline. Separate OkHttp stack from [httpClient]: the Ktor
-     * client injects the API key into `api.torn.com` URLs, while this one only
-     * ever sees public `profileimages.torn.com` URLs handed over by the API.
+     * Avatar and stock-logo image pipeline. Separate OkHttp stack from
+     * [httpClient]: the Ktor client injects the API key into `api.torn.com`
+     * URLs, while this one only ever sees public image URLs handed over by the
+     * API (`profileimages.torn.com`, `www.torn.com` stock logos).
      *
      * The CDN serves content-addressed pictures with
      * `Cache-Control: public, max-age=2678400, immutable`, so the cache-control
      * strategy keeps them for the header lifetime; Coil sizes each request from
-     * the modifier and downsamples at decode time.
+     * the modifier and downsamples at decode time. The explicit timeouts keep a
+     * stalled logo/avatar request bounded.
      */
+    private val imageHttpClient: OkHttpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(TornHttp.CONNECT_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+            .readTimeout(TornHttp.SOCKET_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+            .writeTimeout(TornHttp.SOCKET_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+            .callTimeout(TornHttp.REQUEST_TIMEOUT_MILLIS, TimeUnit.MILLISECONDS)
+            .build()
+    }
+
     @OptIn(ExperimentalCoilApi::class)
     val imageLoader: ImageLoader by lazy {
         ImageLoader.Builder(appContext)
@@ -84,6 +97,7 @@ class ServiceContainer(context: Context) {
                 add(SvgDecoder.Factory())
                 add(
                     OkHttpNetworkFetcherFactory(
+                        callFactory = { imageHttpClient },
                         cacheStrategy = { CacheControlCacheStrategy() },
                     ),
                 )

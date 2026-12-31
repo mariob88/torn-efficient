@@ -4,7 +4,12 @@ description: 'Configuración del cliente Ktor, clases de prioridad de RateGovern
 sidebar:
   label: 'Cliente API y regulador de tasa'
   order: 0
+enUpdated: '2026-12-31'
 ---
+
+import TranslationNotice from '../../../../components/TranslationNotice.astro';
+
+<TranslationNotice enUpdated="2026-12-31" />
 
 Todo el tráfico a Torn pasa por un único cliente Ktor endurecido (motor OkHttp) y un único `RateGovernor`. No hay Retrofit — las peticiones se construyen a mano para que la clave, la URL y el manejo de errores permanezcan centralizados. La lista completa de endpoints está en [Endpoints de Torn usados](/torn-efficient/es/reference/endpoints/).
 

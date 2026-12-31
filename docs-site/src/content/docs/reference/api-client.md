@@ -17,7 +17,7 @@ The opt-in FFScouter client shares that same Ktor transport (User-Agent, timeout
 - Timeouts: 10 s connect, 20 s read/write.
 - `expectSuccess = false` — the client never throws on non-2xx, so error handling is explicit in `TornRequester.kt` rather than hidden in Ktor.
 
-Avatar pictures use a **separate** Coil/OkHttp stack (`ServiceContainer.imageLoader`), configured only for `profileimages.torn.com` URLs handed over by the API. Keeping it separate means the API key can never be attached to an image request — only the Ktor clients (`api.torn.com`, and `ffscouter.com` for the opt-in FFScouter calls) ever receive it (see [ADR-008](/torn-efficient/project/decisions/adr-008-torn-image-cdn/)).
+Avatar pictures and stock logos use a **separate** Coil/OkHttp stack (`ServiceContainer.imageLoader`), configured only for `profileimages.torn.com` and `www.torn.com` URLs handed over by the API, with explicit connect/read/write/call timeouts and bounded memory (10 %) and disk (50 MB) caches. Keeping it separate means the API key can never be attached to an image request — only the Ktor clients (`api.torn.com`, and `ffscouter.com` for the opt-in FFScouter calls) ever receive it (see [ADR-008](/torn-efficient/project/decisions/adr-008-torn-image-cdn/) and [ADR-010](/torn-efficient/project/decisions/adr-010-readonly-market-tab/)).
 
 ## The rate governor (`core/api/RateGovernor.kt`)
 

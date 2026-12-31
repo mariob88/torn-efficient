@@ -14,6 +14,9 @@ securityCrypto = "1.1.0"
 tink = "1.24.0"
 work = "2.12.0"
 coil = "3.7.0"
+# Explicit OkHttp pin (previously transitive via Ktor/Coil). Needed for the
+# Coil image fetcher timeouts; tracked for CVE-2026-129482 before pinning.
+okhttp = "5.5.1"
 junit = "4.13.2"
 
 [libraries]
@@ -59,6 +62,7 @@ coil-svg = { group = "io.coil-kt.coil3", name = "coil-svg", version.ref = "coil"
 # Coil 3 moved Cache-Control handling (Coil 2's `respectCacheHeaders`) into
 # this dedicated artifact; Torn's image CDN sends `max-age=2678400, immutable`.
 coil-network-cache-control = { group = "io.coil-kt.coil3", name = "coil-network-cache-control", version.ref = "coil" }
+okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutines" }
 
 junit = { group = "junit", name = "junit", version.ref = "junit" }
