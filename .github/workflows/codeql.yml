@@ -1,9 +1,10 @@
 name: CodeQL
 
-# Static analysis (SAST) for the Kotlin/Android app and the docs-site JS/TS.
-# Results appear under Security → Code scanning. Pull requests are analysed
-# with the read-only token plus the job-scoped security-events: write needed
-# to upload results; no other job gets that permission.
+# Static analysis (SAST) for the docs-site JS/TS. Kotlin/Android is covered by
+# Android Lint, whose SARIF report is uploaded to code scanning from the CI
+# workflow (the CodeQL Kotlin extractor rejects Kotlin 2.5.0 for now).
+# Results appear under Security → Code scanning. Jobs get only the read-only
+# token plus the job-scoped security-events: write needed to upload results.
 
 on:
   push:
@@ -22,43 +23,24 @@ permissions:
 
 jobs:
   analyze:
-    name: Analyze (${{ matrix.language }})
+    name: Analyze (javascript-typescript)
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
       packages: read
       security-events: write
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - language: java-kotlin
-            build-mode: autobuild
-          - language: javascript-typescript
-            build-mode: none
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Set up JDK 17
-        if: matrix.language == 'java-kotlin'
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
-        with:
-          distribution: temurin
-          java-version: "17"
-
       - name: Initialize CodeQL
         uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          languages: ${{ matrix.language }}
-          build-mode: ${{ matrix.build-mode }}
-
-      - name: Autobuild
-        if: matrix.build-mode == 'autobuild'
-        uses: github/codeql-action/autobuild@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+          languages: javascript-typescript
+          build-mode: none
 
       - name: Perform CodeQL analysis
         uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
-          category: /language:${{ matrix.language }}
+          category: /language:javascript-typescript

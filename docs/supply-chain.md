@@ -92,10 +92,15 @@ token prefixes). It scans every tracked text file with no path exclusions
 (`gradle/verification-metadata.xml` holds only checksums and scans clean). It is
 a safety net, not a replacement for a full scanner.
 
-A separate [CodeQL workflow](./../.github/workflows/codeql.yml) runs static
-analysis (SAST) for `java-kotlin` and `javascript-typescript` on pushes to
-`main`/`develop`, on pull requests, and weekly; only the analyze job holds
-`security-events: write` to upload results to code scanning.
+SAST coverage has two parts. The [CodeQL workflow](./../.github/workflows/codeql.yml)
+analyses `javascript-typescript` (docs-site) on pushes to `main`/`develop`, on
+pull requests, and weekly; only the analyze job holds `security-events: write`
+to upload results to code scanning. Kotlin/Android is covered by Android Lint,
+whose `lintDebug` SARIF report the `build` job uploads to code scanning via
+`upload-sarif` (that job is the only other one with `security-events: write`).
+CodeQL's Kotlin extractor currently rejects Kotlin 2.5.0 (supports
+< 2.4.30), so `java-kotlin` is omitted from the CodeQL matrix until upstream
+adds support.
 
 GitHub's own scanning is a repository setting, not a file in the tree:
 

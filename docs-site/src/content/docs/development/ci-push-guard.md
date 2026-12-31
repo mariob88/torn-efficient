@@ -22,7 +22,7 @@ Steps, in order:
 2. **Validate Gradle wrapper** — `gradle/actions/wrapper-validation`.
 3. **JDK 17** (Temurin) + Gradle setup.
 4. `./gradlew testDebugUnitTest --stacktrace`
-5. `./gradlew lintDebug --stacktrace`
+5. `./gradlew lintDebug --stacktrace` — the SARIF report is then uploaded to Security → Code scanning (Android Lint is the Kotlin SAST gate; the upload is skipped for forked PRs whose token is read-only)
 6. `./gradlew assembleDebug`
 
 This job is **required for any merge**. Do not disable or weaken it to make a change pass (AGENTS.md §3).
@@ -43,7 +43,7 @@ The hook rejects any push whose remote ref is `refs/heads/main` or `refs/heads/d
 
 ## CodeQL analysis (`.github/workflows/codeql.yml`)
 
-Runs on pushes to `main`/`develop`, on pull requests to them, and weekly: analyses `java-kotlin` (Gradle autobuild with JDK 17) and `javascript-typescript` for the docs-site, uploading results to Security → Code scanning. Only the analyze job holds `security-events: write`; it also gets `actions: read` and `packages: read`, nothing else.
+Runs on pushes to `main`/`develop`, on pull requests to them, and weekly: analyses `javascript-typescript` for the docs-site and uploads results to Security → Code scanning. Only the analyze job holds `security-events: write`; it also gets `actions: read` and `packages: read`, nothing else. `java-kotlin` is omitted because CodeQL's Kotlin extractor currently rejects Kotlin 2.5.0 (supports < 2.4.30); Android Lint's SARIF upload in `ci.yml` covers Kotlin until CodeQL adds support.
 
 ## Docs site CI (`.github/workflows/docs.yml`)
 
