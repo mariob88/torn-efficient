@@ -45,8 +45,9 @@ jobs:
             echo "::error::A credential file is tracked in git."
             exit 1
           fi
-          # Common secret formats in tracked text files.
-          matches=$(git grep -InE '(-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[0-9A-Za-z]{36,})' -- . ':!gradle/verification-metadata.xml' || true)
+          # Common secret formats in tracked text files. No path exclusions:
+          # gradle/verification-metadata.xml holds only checksums and scans clean.
+          matches=$(git grep -InE '(-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|AIza[0-9A-Za-z_-]{35}|gh[pousr]_[0-9A-Za-z]{36,})' -- . || true)
           if [ -n "$matches" ]; then
             echo "$matches"
             echo "::error::Potential secret material found in tracked files."

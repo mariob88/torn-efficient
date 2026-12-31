@@ -44,3 +44,24 @@ updates:
       - "github-actions"
     commit-message:
       prefix: "chore(deps):"
+
+  # docs-site (Astro/Starlight) npm dependencies; grouped into one PR per week
+  # so the docs toolchain stays current without flooding the queue.
+  - package-ecosystem: "npm"
+    directory: "/docs-site"
+    target-branch: develop
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "04:00"
+      timezone: "UTC"
+    open-pull-requests-limit: 10
+    labels:
+      - "dependencies"
+      - "npm"
+    commit-message:
+      prefix: "chore(deps):"
+    groups:
+      docs:
+        patterns:
+          - "*"

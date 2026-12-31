@@ -41,6 +41,10 @@ git config core.hooksPath hooks
 
 The hook rejects any push whose remote ref is `refs/heads/main` or `refs/heads/develop`, before it ever reaches the server. The **only** authorized bypass is the back-merge from `main` into `develop` during a release (`git push --no-verify`) — see [Release flow](/torn-efficient/development/release-flow/).
 
+## CodeQL analysis (`.github/workflows/codeql.yml`)
+
+Runs on pushes to `main`/`develop`, on pull requests to them, and weekly: analyses `java-kotlin` (Gradle autobuild with JDK 17) and `javascript-typescript` for the docs-site, uploading results to Security → Code scanning. Only the analyze job holds `security-events: write`; it also gets `actions: read` and `packages: read`, nothing else.
+
 ## Docs site CI (`.github/workflows/docs.yml`)
 
 For changes under `docs-site/**`: on PRs it runs `npm ci && npm run check` (`astro check` + build); on pushes to `main` it builds and deploys the Astro site to GitHub Pages. The deploy job is gated to `refs/heads/main`, so even a `workflow_dispatch` from another branch builds but never deploys.

@@ -42,8 +42,10 @@ Mutable tags (`@v4`) can be moved by the action owner; a SHA cannot. Dependabot
 update the SHA and the comment together. Review those PRs like any other
 dependency update.
 
-Both ecosystems target `develop` (`target-branch: develop`), so dependency PRs
-never land on `main` directly — see [git flow](./gitflow.md).
+Dependabot also covers the Gradle graph and the `docs-site/` npm dependencies
+(Astro/Starlight/build tooling). All three ecosystems target `develop`
+(`target-branch: develop`), so dependency PRs never land on `main` directly —
+see [git flow](./gitflow.md).
 
 ## Least-privilege CI permissions
 
@@ -61,7 +63,7 @@ job that genuinely needs them.
 - `dependencyLocking { lockAllConfigurations() }` and the committed
   `app/gradle.lockfile` / `settings-gradle.lockfile` pin the full resolved
   graph, so a version cannot change silently.
-- Dependabot keeps Gradle and Actions dependencies current.
+- Dependabot keeps Gradle, Actions, and `docs-site/` npm dependencies current.
 
 ### Gradle dependency verification
 
@@ -86,7 +88,14 @@ The `build` job in `.github/workflows/ci.yml` runs a best-effort secret scan on
 every push and pull request. It fails when a credential file (`keystore.properties`,
 `local.properties`, `*.jks`, `*.pem`, `*.p12`, …) is tracked, or when a tracked
 text file matches a known secret format (private-key headers, AWS/GCP/GitHub
-token prefixes). It is a safety net, not a replacement for a full scanner.
+token prefixes). It scans every tracked text file with no path exclusions
+(`gradle/verification-metadata.xml` holds only checksums and scans clean). It is
+a safety net, not a replacement for a full scanner.
+
+A separate [CodeQL workflow](./../.github/workflows/codeql.yml) runs static
+analysis (SAST) for `java-kotlin` and `javascript-typescript` on pushes to
+`main`/`develop`, on pull requests, and weekly; only the analyze job holds
+`security-events: write` to upload results to code scanning.
 
 GitHub's own scanning is a repository setting, not a file in the tree:
 
@@ -107,6 +116,15 @@ gitleaks detect --source . --no-git
 The repository already ignores keystores, `local.properties`, and
 `keystore.properties`, and the API key is stored encrypted at rest (never in
 source, Room, logs, or WorkManager input data).
+
+## TLS and certificate pinning
+
+`res/xml/network_security_config.xml` (SEC-03) denies cleartext for every host
+and trusts system CAs only. Certificate pinning is deliberately deferred:
+OkHttp 5.5.1 is still affected by CVE-2026-129482 (trailing-dot
+`CertificatePinner` bypass) and no fixed release is published yet — tracked in
+[#135](https://github.com/mariob88/torn-efficient/issues/135). Once a fixed
+OkHttp ships, enable pinning with a rotation plan.
 
 ## PR-only workflow guard
 
