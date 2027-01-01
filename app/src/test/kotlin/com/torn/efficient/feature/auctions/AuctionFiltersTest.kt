@@ -2,6 +2,7 @@ package com.torn.efficient.feature.auctions
 
 import com.torn.efficient.core.model.AuctionCategory
 import com.torn.efficient.core.model.AuctionItem
+import com.torn.efficient.core.model.AuctionItemBonus
 import com.torn.efficient.core.model.AuctionItemStats
 import com.torn.efficient.core.model.AuctionItemType
 import com.torn.efficient.core.model.AuctionListing
@@ -46,6 +47,7 @@ class AuctionFiltersTest {
         type: AuctionItemType? = AuctionItemType.WEAPON,
         rarity: AuctionRarity? = AuctionRarity.RED,
         stats: AuctionItemStats? = null,
+        bonuses: List<AuctionItemBonus> = emptyList(),
     ) = AuctionUniqueItem(
         id = 2L,
         uid = 100L,
@@ -53,9 +55,12 @@ class AuctionFiltersTest {
         type = type,
         subType = null,
         stats = stats,
-        bonuses = emptyList(),
+        bonuses = bonuses,
         rarity = rarity,
     )
+
+    private fun bonus(id: Int, title: String = "Bonus$id", value: Int = 10) =
+        AuctionItemBonus(id = id, title = title, description = "$title desc", value = value)
 
     // --- Empty filters pass everything through ---
 
@@ -90,6 +95,84 @@ class AuctionFiltersTest {
         val filters = AuctionFilterState(rarity = AuctionRarity.RED)
         val result = applyAuctionFilters(list, filters, AuctionCategory.ONGOING, now)
         assertEquals(listOf(1L), result.map { it.id })
+    }
+
+    // --- Bonuses ---
+
+    @Test
+    fun `bonus filter matches any selected bonus`() {
+        val list = listOf(
+            listing(1, item = unique(bonuses = listOf(bonus(1)))),
+            listing(2, item = unique(bonuses = listOf(bonus(2)))),
+            listing(3, item = unique(bonuses = listOf(bonus(1), bonus(2)))),
+            listing(4, item = unique(bonuses = listOf(bonus(3)))),
+            listing(5, item = stackable()),
+        )
+        val filters = AuctionFilterState(bonusIds = setOf(1, 2))
+        val result = applyAuctionFilters(list, filters, AuctionCategory.ONGOING, now)
+        assertEquals(listOf(1L, 2L, 3L), result.map { it.id })
+    }
+
+    @Test
+    fun `bonus filter keeps only listings carrying the selected bonus`() {
+        val list = listOf(
+            listing(1, item = unique(bonuses = listOf(bonus(17, "Impenetrable", 21)))),
+            listing(2, item = unique(bonuses = listOf(bonus(68, "Powerful", 15)))),
+        )
+        val filters = AuctionFilterState(bonusIds = setOf(17))
+        val result = applyAuctionFilters(list, filters, AuctionCategory.ONGOING, now)
+        assertEquals(listOf(1L), result.map { it.id })
+    }
+
+    @Test
+    fun `available bonuses are deduplicated by id and sorted by title`() {
+        val list = listOf(
+            listing(1, item = unique(bonuses = listOf(bonus(68, "Powerful", 15), bonus(17, "Impenetrable", 21)))),
+            listing(2, item = unique(bonuses = listOf(bonus(17, "Impenetrable", 23)))),
+            listing(3, item = stackable()),
+        )
+        assertEquals(
+            listOf(AuctionBonusOption(17, "Impenetrable"), AuctionBonusOption(68, "Powerful")),
+            availableBonuses(list),
+        )
+    }
+
+    // --- Damage / accuracy ranges ---
+
+    @Test
+    fun `damage range is inclusive and excludes items without damage`() {
+        val list = listOf(
+            listing(1, item = unique(stats = AuctionItemStats(damage = 10.0, accuracy = null, armor = null, quality = null))),
+            listing(2, item = unique(stats = AuctionItemStats(damage = 50.0, accuracy = null, armor = null, quality = null))),
+            listing(3, item = unique(stats = AuctionItemStats(damage = 90.0, accuracy = null, armor = null, quality = null))),
+            listing(4, item = unique(stats = AuctionItemStats(damage = null, accuracy = 40.0, armor = null, quality = null))),
+            listing(5, item = stackable()),
+        )
+        val filters = AuctionFilterState(damageRange = 10f..50f)
+        val result = applyAuctionFilters(list, filters, AuctionCategory.ONGOING, now)
+        assertEquals(listOf(1L, 2L), result.map { it.id })
+    }
+
+    @Test
+    fun `accuracy range filters uniques and excludes items without accuracy`() {
+        val list = listOf(
+            listing(1, item = unique(stats = AuctionItemStats(damage = null, accuracy = 30.0, armor = null, quality = null))),
+            listing(2, item = unique(stats = AuctionItemStats(damage = null, accuracy = 70.0, armor = null, quality = null))),
+            listing(3, item = unique(stats = AuctionItemStats(damage = 60.0, accuracy = null, armor = null, quality = null))),
+        )
+        val filters = AuctionFilterState(accuracyRange = 25.5f..65.0f)
+        val result = applyAuctionFilters(list, filters, AuctionCategory.ONGOING, now)
+        assertEquals(listOf(1L), result.map { it.id })
+    }
+
+    @Test
+    fun `stat slider bounds round up to the next ten with a minimum fallback`() {
+        assertEquals(AuctionStatBounds(10f, 10f), statSliderBounds(emptyList()))
+        val list = listOf(
+            listing(1, item = unique(stats = AuctionItemStats(damage = 90.27, accuracy = 70.23, armor = null, quality = null))),
+            listing(2, item = unique(stats = AuctionItemStats(damage = 12.0, accuracy = 5.0, armor = null, quality = null))),
+        )
+        assertEquals(AuctionStatBounds(100f, 80f), statSliderBounds(list))
     }
 
     // --- Price / bids ---
@@ -247,6 +330,17 @@ class AuctionFiltersTest {
             type = AuctionItemType.WEAPON,
             minPrice = 1,
             nameQuery = "x",
+        )
+        assertEquals(3, filters.activeCount)
+        assertTrue(!filters.isEmpty)
+    }
+
+    @Test
+    fun `activeCount includes bonus and stat range filters`() {
+        val filters = AuctionFilterState(
+            bonusIds = setOf(1),
+            damageRange = 10f..50f,
+            accuracyRange = 0f..40f,
         )
         assertEquals(3, filters.activeCount)
         assertTrue(!filters.isEmpty)

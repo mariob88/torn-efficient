@@ -5,6 +5,8 @@ import com.torn.efficient.core.model.AuctionItemType
 import com.torn.efficient.core.model.AuctionListing
 import com.torn.efficient.core.model.AuctionRarity
 import com.torn.efficient.core.model.AuctionUniqueItem
+import kotlin.math.ceil
+import kotlin.math.max
 
 /**
  * Client-side filter + sort state for the Auction House browser.
@@ -21,6 +23,12 @@ data class AuctionFilterState(
     val type: AuctionItemType? = null,
     /** Rarity of unique items; null = any (common items only pass when null). */
     val rarity: AuctionRarity? = null,
+    /** Bonus ids to match (any of them); empty = any. */
+    val bonusIds: Set<Int> = emptySet(),
+    /** Inclusive damage bounds; null = any. Items without the stat are excluded when set. */
+    val damageRange: ClosedFloatingPointRange<Float>? = null,
+    /** Inclusive accuracy bounds; null = any. Items without the stat are excluded when set. */
+    val accuracyRange: ClosedFloatingPointRange<Float>? = null,
     /** Whole-listing price bounds (TC); null = unbounded. */
     val minPrice: Long? = null,
     val maxPrice: Long? = null,
@@ -37,6 +45,9 @@ data class AuctionFilterState(
     val isEmpty: Boolean
         get() = type == null &&
             rarity == null &&
+            bonusIds.isEmpty() &&
+            damageRange == null &&
+            accuracyRange == null &&
             minPrice == null &&
             maxPrice == null &&
             minBids == 0 &&
@@ -49,6 +60,9 @@ data class AuctionFilterState(
         get() = buildList {
             if (type != null) add(1)
             if (rarity != null) add(1)
+            if (bonusIds.isNotEmpty()) add(1)
+            if (damageRange != null) add(1)
+            if (accuracyRange != null) add(1)
             if (minPrice != null) add(1)
             if (maxPrice != null) add(1)
             if (minBids > 0) add(1)
@@ -100,8 +114,13 @@ internal fun applyAuctionFilters(
     val sellerQuery = filters.sellerQuery.trim().lowercase()
     return listings.filter { listing ->
         val item = listing.item
+        val unique = item as? AuctionUniqueItem
+        val itemBonusIds = unique?.bonuses?.mapTo(mutableSetOf()) { it.id } ?: emptySet()
         (filters.type == null || item?.type == filters.type) &&
-            (filters.rarity == null || (item as? AuctionUniqueItem)?.rarity == filters.rarity) &&
+            (filters.rarity == null || unique?.rarity == filters.rarity) &&
+            (filters.bonusIds.isEmpty() || filters.bonusIds.any { it in itemBonusIds }) &&
+            matchesStatRange(unique?.stats?.damage, filters.damageRange) &&
+            matchesStatRange(unique?.stats?.accuracy, filters.accuracyRange) &&
             (filters.minPrice == null || listing.price >= filters.minPrice) &&
             (filters.maxPrice == null || listing.price <= filters.maxPrice) &&
             listing.bids >= filters.minBids &&
@@ -110,6 +129,47 @@ internal fun applyAuctionFilters(
             matchesTimeWindow(listing.timestamp, category, filters.timeWindow, nowSeconds)
     }
 }
+
+/** Stat range match: null range = any; otherwise the item must carry the stat inside the range. */
+private fun matchesStatRange(value: Double?, range: ClosedFloatingPointRange<Float>?): Boolean =
+    range == null || (value != null && value.toFloat() in range)
+
+/** One bonus selectable in the Filters panel (id + display title). */
+data class AuctionBonusOption(val id: Int, val title: String)
+
+/** Distinct bonuses present on the loaded unique listings, sorted by title. */
+internal fun availableBonuses(listings: List<AuctionListing>): List<AuctionBonusOption> =
+    listings.asSequence()
+        .mapNotNull { it.item as? AuctionUniqueItem }
+        .flatMap { it.bonuses.asSequence() }
+        .distinctBy { it.id }
+        .map { AuctionBonusOption(it.id, it.title) }
+        .sortedBy { it.title.lowercase() }
+        .toList()
+
+/** Upper bounds for the damage / accuracy range sliders over the loaded listings. */
+data class AuctionStatBounds(
+    val damageMax: Float,
+    val accuracyMax: Float,
+)
+
+/** Slider bounds: the highest loaded stat rounded up to the next 10 (fallback 10). */
+internal fun statSliderBounds(listings: List<AuctionListing>): AuctionStatBounds {
+    var damage = 0.0
+    var accuracy = 0.0
+    listings.forEach { listing ->
+        val stats = (listing.item as? AuctionUniqueItem)?.stats ?: return@forEach
+        stats.damage?.let { damage = max(damage, it) }
+        stats.accuracy?.let { accuracy = max(accuracy, it) }
+    }
+    return AuctionStatBounds(
+        damageMax = sliderCeiling(damage),
+        accuracyMax = sliderCeiling(accuracy),
+    )
+}
+
+private fun sliderCeiling(observed: Double): Float =
+    max(10f, (ceil(observed / 10.0) * 10.0).toFloat())
 
 /** End-time window match; see [AuctionTimeWindow] for the per-category semantics. */
 internal fun matchesTimeWindow(

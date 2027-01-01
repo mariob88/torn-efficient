@@ -1,24 +1,35 @@
 package com.torn.efficient.feature.auctions.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.torn.efficient.core.model.AuctionCategory
+import com.torn.efficient.core.model.AuctionItemBonus
 import com.torn.efficient.core.model.AuctionListing
 import com.torn.efficient.core.model.AuctionRarity
 import com.torn.efficient.core.model.AuctionUniqueItem
@@ -104,6 +115,12 @@ private fun AuctionCardContent(
             )
         }
 
+        // Bonus titles on unique items; tapping one reveals its description.
+        val bonuses = (item as? AuctionUniqueItem)?.bonuses.orEmpty()
+        if (bonuses.isNotEmpty()) {
+            BonusTitleRow(bonuses)
+        }
+
         Spacer(Modifier.height(2.dp))
 
         // Price / bids / time row.
@@ -143,6 +160,61 @@ private fun AuctionCardContent(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** Wrapping row of bonus title chips; each chip reveals its description on tap. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BonusTitleRow(bonuses: List<AuctionItemBonus>) {
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        bonuses.forEach { bonus -> BonusTitleChip(bonus) }
+    }
+}
+
+/**
+ * Subtle bonus pill. Tapping toggles a small anchored popover with the bonus
+ * description; the tap is consumed here so it never opens the card's price
+ * history sheet.
+ */
+@Composable
+private fun BonusTitleChip(bonus: AuctionItemBonus) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        Text(
+            text = bonus.title,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier
+                .clip(RoundedCornerShape(4.dp))
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .clickable { expanded = !expanded }
+                .padding(horizontal = 6.dp, vertical = 2.dp),
+        )
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false },
+        ) {
+            Column(
+                modifier = Modifier
+                    .widthIn(max = 260.dp)
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = bonus.title,
+                    style = MaterialTheme.typography.labelLarge,
+                )
+                Text(
+                    text = bonus.description.ifBlank { "No description available." },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 

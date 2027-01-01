@@ -98,6 +98,8 @@ fun AuctionsScreen(
             state = history,
             onDismiss = vm::closePriceHistory,
             onRetry = vm::retryPriceHistory,
+            onToggleSameBonuses = vm::toggleSameBonuses,
+            onSelectBonusValue = vm::selectBonusValue,
         )
     }
 }
@@ -182,9 +184,13 @@ private fun ColumnScope.GlobalFeedBody(
     }
 
     if (showFilters) {
+        val bonusOptions = remember(state.listings) { availableBonuses(state.listings) }
+        val statBounds = remember(state.listings) { statSliderBounds(state.listings) }
         FilterBar(
             filters = state.filters,
             sortMode = state.sortMode,
+            availableBonuses = bonusOptions,
+            statBounds = statBounds,
             onFilters = { next -> vm.setFilters { next } },
             onSortMode = vm::setSortMode,
             onClear = vm::clearFilters,

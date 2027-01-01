@@ -7,8 +7,10 @@ import com.torn.efficient.core.api.ErrorMessages
 import com.torn.efficient.core.data.repo.AuctionsRepository
 import com.torn.efficient.core.di.ServiceContainer
 import com.torn.efficient.core.model.AuctionCategory
+import com.torn.efficient.core.model.AuctionItemBonus
 import com.torn.efficient.core.model.AuctionItemType
 import com.torn.efficient.core.model.AuctionListing
+import com.torn.efficient.core.model.AuctionUniqueItem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -77,6 +79,13 @@ data class PriceHistoryState(
     val error: String? = null,
     /** True when older sales exist beyond the capped window. */
     val hasOlderSales: Boolean = false,
+    /** Bonuses of the tapped listing (empty for stackables). */
+    val bonuses: List<AuctionItemBonus> = emptyList(),
+    /**
+     * Bonus filters chosen in the sheet: `bonus id -> rolled value`. Empty =
+     * all sales; the sheet offers the values present in the loaded window.
+     */
+    val bonusValueFilter: Map<Int, Int> = emptyMap(),
 )
 
 /**
@@ -290,13 +299,41 @@ class AuctionsViewModel(
     /** Open the price-history sheet for the tapped listing's item. */
     fun openPriceHistory(listing: AuctionListing) {
         val item = listing.item ?: return
-        loadPriceHistory(item.id, item.name, item.type)
+        val bonuses = (item as? AuctionUniqueItem)?.bonuses.orEmpty()
+        loadPriceHistory(item.id, item.name, item.type, bonuses)
     }
 
     /** Retry the price-history fetch after an error. */
     fun retryPriceHistory() {
         val current = _priceHistory.value ?: return
-        loadPriceHistory(current.itemId, current.itemName, current.itemType)
+        loadPriceHistory(current.itemId, current.itemName, current.itemType, current.bonuses)
+    }
+
+    /** Quick filter: match all of the tapped listing's exact bonus rolls. */
+    fun toggleSameBonuses() {
+        _priceHistory.update { current ->
+            if (current == null) return@update null
+            val own = current.bonuses.associate { it.id to it.value }
+            val alreadyMatching = current.bonusValueFilter == own
+            current.copy(bonusValueFilter = if (alreadyMatching) emptyMap() else own)
+        }
+    }
+
+    /**
+     * Filter the sheet by one bonus roll (`value == null` clears that bonus'
+     * filter; selecting the already-selected value toggles it off).
+     */
+    fun selectBonusValue(bonusId: Int, value: Int?) {
+        _priceHistory.update { current ->
+            if (current == null) return@update null
+            val next = current.bonusValueFilter.toMutableMap()
+            if (value == null || next[bonusId] == value) {
+                next.remove(bonusId)
+            } else {
+                next[bonusId] = value
+            }
+            current.copy(bonusValueFilter = next)
+        }
     }
 
     fun closePriceHistory() {
@@ -305,9 +342,19 @@ class AuctionsViewModel(
         _priceHistory.value = null
     }
 
-    private fun loadPriceHistory(itemId: Long, itemName: String, itemType: AuctionItemType?) {
+    private fun loadPriceHistory(
+        itemId: Long,
+        itemName: String,
+        itemType: AuctionItemType?,
+        bonuses: List<AuctionItemBonus>,
+    ) {
         historyJob?.cancel()
-        _priceHistory.value = PriceHistoryState(itemId, itemName, itemType)
+        _priceHistory.value = PriceHistoryState(
+            itemId = itemId,
+            itemName = itemName,
+            itemType = itemType,
+            bonuses = bonuses,
+        )
         historyJob = viewModelScope.launch {
             try {
                 val window = loadPriceHistoryWindow(HISTORY_MAX_PAGES) { cursor ->
@@ -324,6 +371,7 @@ class AuctionsViewModel(
                     listings = window.listings,
                     isLoading = false,
                     hasOlderSales = window.hasOlderSales,
+                    bonuses = bonuses,
                 )
             } catch (e: CancellationException) {
                 throw e
@@ -334,6 +382,7 @@ class AuctionsViewModel(
                     itemType = itemType,
                     isLoading = false,
                     error = describe(e),
+                    bonuses = bonuses,
                 )
             }
         }

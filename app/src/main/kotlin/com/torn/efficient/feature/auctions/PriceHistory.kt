@@ -2,6 +2,7 @@ package com.torn.efficient.feature.auctions
 
 import com.torn.efficient.core.model.AuctionListing
 import com.torn.efficient.core.model.AuctionPage
+import com.torn.efficient.core.model.AuctionUniqueItem
 
 /**
  * Price history (plan §7): pure helpers over the item's completed sales.
@@ -30,6 +31,43 @@ internal fun summarizePrices(listings: List<AuctionListing>): PriceHistorySummar
         highest = prices.max(),
         average = (total + prices.size / 2) / prices.size,
     )
+}
+
+/**
+ * Keep the completed sales whose item carries every selected bonus roll:
+ * each map entry is `bonus id -> rolled value`. An empty map returns all
+ * sales unchanged. Order-insensitive; extra bonuses on a sale are fine.
+ */
+internal fun filterSalesByBonusValues(
+    sales: List<AuctionListing>,
+    selected: Map<Int, Int>,
+): List<AuctionListing> {
+    if (selected.isEmpty()) return sales
+    return sales.filter { sale ->
+        val bonuses = (sale.item as? AuctionUniqueItem)?.bonuses.orEmpty()
+        selected.all { (id, value) ->
+            bonuses.any { it.id == id && it.value == value }
+        }
+    }
+}
+
+/**
+ * Distinct rolled values present in the window for [bonusId], ascending.
+ * [includeValue] (the tapped listing's own roll) is always offered even when
+ * no sale in the window matches it.
+ */
+internal fun availableBonusValues(
+    sales: List<AuctionListing>,
+    bonusId: Int,
+    includeValue: Int? = null,
+): List<Int> {
+    val values = sortedSetOf<Int>()
+    if (includeValue != null) values += includeValue
+    sales.forEach { sale ->
+        val item = sale.item as? AuctionUniqueItem ?: return@forEach
+        item.bonuses.firstOrNull { it.id == bonusId }?.let { values += it.value }
+    }
+    return values.toList()
 }
 
 /** One capped fetch of the item's sale history. */
