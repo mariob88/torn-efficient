@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.torn.efficient.core.model.AuctionItemBonus
 import com.torn.efficient.core.model.AuctionListing
+import com.torn.efficient.core.model.AuctionUniqueItem
 import com.torn.efficient.feature.auctions.PriceHistoryState
 import com.torn.efficient.feature.auctions.availableBonusValues
 import com.torn.efficient.feature.auctions.filterSalesByBonusValues
@@ -385,5 +386,23 @@ private fun SaleRow(listing: AuctionListing, nowMs: Long) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        val stats = (listing.item as? AuctionUniqueItem)?.stats
+        if (stats != null) {
+            val statLine = buildList {
+                stats.damage?.let { add("DMG ${trimSaleStat(it)}") }
+                stats.accuracy?.let { add("ACC ${trimSaleStat(it)}") }
+            }.joinToString(" · ")
+            if (statLine.isNotEmpty()) {
+                Text(
+                    text = statLine,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
+
+/** "5" instead of "5.0" for whole stats; keeps the API decimals otherwise. */
+private fun trimSaleStat(value: Double): String =
+    if (value % 1.0 == 0.0) value.toLong().toString() else value.toString()

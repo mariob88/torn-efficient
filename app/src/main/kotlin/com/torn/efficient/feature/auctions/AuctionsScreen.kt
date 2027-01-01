@@ -40,6 +40,8 @@ import com.torn.efficient.feature.auctions.components.FilterBar
 import com.torn.efficient.feature.auctions.components.PriceHistorySheet
 import com.torn.efficient.ui.AuctionsIcon
 import com.torn.efficient.ui.Formatting
+import com.torn.efficient.ui.browser.GameTarget
+import com.torn.efficient.ui.browser.LocalGameLinks
 import com.torn.efficient.ui.components.EmptyState
 import com.torn.efficient.ui.rememberClock
 
@@ -122,6 +124,21 @@ private fun AuctionsBody(
                     onClick = { vm.selectTab(tab) },
                     text = { Text(tab.label) },
                 )
+            }
+        }
+
+        // Open Torn's Auction House page in the in-app browser (for bidding or
+        // listing — this feature itself stays read-only).
+        val links = LocalGameLinks.current
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.End,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TextButton(onClick = { links.open(GameTarget.AuctionHouse) }) {
+                Text("Open auction house")
             }
         }
 
