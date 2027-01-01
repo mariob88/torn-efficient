@@ -8,6 +8,17 @@ sidebar:
 
 Curado a mano, del más reciente al más antiguo. Los releases de la app se cortan desde `main` (etiquetados `vX.Y.Z`); cada entrada enlaza los PRs que la entregaron. Los cambios solo de documentación y CI se listan brevemente — ver el [flujo de releases](/torn-efficient/es/development/release-flow/) para cómo se cortan las versiones.
 
+## v0.7.0 — 2027-01-01
+
+La pestaña Subastas de solo lectura, endurecimiento de seguridad y una actualización de dependencias parcheada.
+
+- **Pestaña Subastas** — una quinta pestaña inferior navega la casa de subastas global de Torn en solo lectura: En curso, Historial (ventas completadas) y Mis anuncios (clave Limited/con datos sensibles), rareza y bonificaciones de objetos únicos, filtros en cliente (tipo, rareza, bonificaciones, rangos de daño/precisión, ventana de fin, pujas, orden, nombre/vendedor, límites de precio), paginación automática por cursor con pull-to-refresh, y un botón Abrir casa de subastas para pujar o gestionar anuncios en el navegador interno; los anuncios viven solo en memoria, sin caché Room ([#133](https://github.com/mariob88/torn-efficient/pull/133))
+- **Historial de precios** — tocar cualquier anuncio de subasta abre una hoja por ítem con el precio medio, mínimo y máximo de hasta las 200 ventas completadas más recientes, un filtro por tirada de bonificación para únicos y la lista de ventas individuales ([#133](https://github.com/mariob88/torn-efficient/pull/133))
+- **Endurecimiento de seguridad** — análisis CodeQL para el sitio de docs y subida SARIF de Android Lint a code scanning, stream semanal de Dependabot para npm, escaneo de secretos de todo el árbol en CI, cookies de terceros rechazadas en el WebView principal mientras el popup OAuth conserva su sesión, y documentación explícita de que la clave separada de FFScouter va solo a ffscouter.com ([#137](https://github.com/mariob88/torn-efficient/pull/137))
+- **Dependencias de seguridad** — transitivas de build-tooling fijadas y parcheadas (Bouncy Castle 1.87, Guava 33.8.0-jre, commons-lang3 3.22.0, httpclient 4.5.14, jose4j 0.9.7, jdom2 2.0.6.1) para cerrar las alertas abiertas de Dependabot, más actualizaciones de runtime a core-ktx 1.20.0, KSP 2.3.16 y Ktor 3.6.3 ([#131](https://github.com/mariob88/torn-efficient/pull/131), [#139](https://github.com/mariob88/torn-efficient/pull/139))
+- **Pestaña Social** — el punto de eventos no vistos es más grande y lleva un anillo blanco para destacar sobre la barra de navegación oscura ([#130](https://github.com/mariob88/torn-efficient/pull/130))
+- **Tooling** — pruebas en dispositivo en paralelo con `applicationId` de debug por agente (`-PagentId=<slug>`) y un helper `device-lock` para operaciones compartidas de Waydroid ([#132](https://github.com/mariob88/torn-efficient/pull/132))
+
 ## v0.6.0 — 2026-12-18
 
 Pulido de la pestaña Estado, cooldowns en vivo y el punto de eventos no vistos en Social.
