@@ -4,7 +4,7 @@ description: 'The Auctions tab: a read-only browser for Torn''s global auction h
 sidebar:
   label: 'Auctions'
   order: 4
-enUpdated: '2026-12-30'
+enUpdated: '2027-01-01'
 ---
 
 The **Auctions** tab (third bottom icon, a price tag) is a **read-only** browser for Torn's global auction house. It shows two sides of the market — listings that are still running and sales that already ended — plus your own listings, and lets you slice them with client-side filters. It never bids, lists, or buys anything: the [read-only premise](/torn-efficient/project/decisions/adr-007-read-only-api-premise/) holds here exactly as everywhere else in the app.
@@ -26,6 +26,7 @@ Each listing is a compact card:
 - **Item name** with a **rarity badge** (Yellow / Orange / Red) on unique items — the badge always carries its text, never colour alone.
 - **Type line** — the item type, plus the weapon/armor subtype for unique items.
 - **Stats line** — damage / accuracy / armor / quality when the item carries a stat block.
+- **Bonuses** — the unique item's bonus titles as small pills; tapping a pill pops up its description (e.g. what "Impenetrable" actually does) without opening the price history.
 - **Price** in TC (`Formatting.money`, e.g. "1,234,567 TC").
 - **Bids + time** — the bid count with a live countdown for ongoing rows, or the end date for history rows.
 - **Seller** — and the buyer once the sale is complete; on **My listings** the seller line reads **Your listing** because the API omits it.
@@ -38,8 +39,10 @@ The **Filters** button (its label counts your active filters) toggles a collapsi
 
 | Control | What it does |
 |---------|--------------|
-| **Type** | Keep one item type (or Any). |
+| **Type** | Keep one item type (or Any). Weapon and Armor are promoted to the first two pills. |
 | **Rarity** | Keep one unique-item rarity (or Any). |
+| **Bonuses (any)** | Multi-select dropdown of bonus titles present in the loaded listings; a listing matches if it carries **any** selected bonus. |
+| **Damage / Accuracy** | Dual-thumb range sliders (0 up to the highest loaded stat, rounded up). When moved, listings without that stat are hidden. |
 | **Ends** | Time window over the end time — on Ongoing it means "ends within…", on History "ended within…". |
 | **Min bids** | 0 / 1 / 5 / 10 / 20+ bids. |
 | **Sort** | End time, price high→low / low→high, bids, or a unique-item stat. |
@@ -58,9 +61,10 @@ The **Filters** button (its label counts your active filters) toggles a collapsi
 
 Tap any listing card to open its **price history** sheet for that item (close it with the ✕ or by tapping outside the sheet). The sheet loads the item's recorded completed sales, newest first — up to the **200 most recent** — and shows:
 
-- **Average**, **lowest**, and **highest** recorded sale price in TC.
+- **Average**, **lowest**, and **highest** recorded sale price in TC, each in a large summary box (Average highlighted).
+- **Bonus-value filter** for unique items: the tapped listing's bonus roll is shown in the header (e.g. "Puncture 15"), with a **Same as listing** quick chip and one row per bonus. Each row offers **Any** plus every rolled value found in the loaded sales window (the listing's own value is always included), so you can compare e.g. `Puncture 15%` against `Puncture 16%`. The summary and the sales list update to the matching sales only; values that match nothing show an empty-state hint.
 - The individual sales: price, when the auction ended, bid count, and seller.
-- The window the statistics are based on: how many sales were counted, and whether older sales exist beyond the capped window.
+- The window the statistics are based on: how many sales were counted, and whether older sales exist beyond the capped window. Bonus matching is exact (`bonus id` + rolled value) and runs over the loaded window.
 
 There is no chart — the summary numbers and the list are enough to see what an item has been fetching lately.
 
