@@ -9,7 +9,7 @@ sidebar:
 ## Project status
 
 **Version**: 0.x (pre-1.0)
-**State**: Stable core — four tabs working, read-only API consumption
+**State**: Stable core — five tabs working, read-only API consumption
 **Next milestone**: Actions & on-demand browser (v1)
 
 | Area | Status |

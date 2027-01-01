@@ -8,6 +8,17 @@ sidebar:
 
 Human-curated, newest first. App releases are cut from `main` (tagged `vX.Y.Z`); every entry links the PR(s) that delivered it. Documentation and CI-only changes are listed briefly — see the [release flow](/torn-efficient/development/release-flow/) for how versions are cut.
 
+## v0.7.0 — 2027-01-01
+
+The read-only Auctions tab, security hardening and a patched dependency refresh.
+
+- **Auctions tab** — a fifth bottom tab browses Torn's global auction house read-only: Ongoing, History (completed sales) and My listings (Limited/sensitive-data key), unique-item rarity and bonus details, client-side filters (type, rarity, bonuses, damage/accuracy ranges, end window, bids, sort, name/seller, price bounds), automatic cursor paging with pull-to-refresh, and an Open auction house button for bidding or managing listings in the in-app browser; listings are kept in memory only, with no Room cache ([#133](https://github.com/mariob88/torn-efficient/pull/133))
+- **Price history** — tapping any auction listing opens a per-item sheet with average, lowest and highest prices across up to the 200 most recent completed sales, a bonus-roll filter for uniques, and the individual sales list ([#133](https://github.com/mariob88/torn-efficient/pull/133))
+- **Security hardening** — CodeQL analysis for the docs site and Android Lint SARIF upload to code scanning, a weekly npm Dependabot stream, full-tree secret scanning in CI, third-party cookies rejected in the main WebView while the OAuth popup keeps its session, and explicit documentation that the separate FFScouter key goes only to ffscouter.com ([#137](https://github.com/mariob88/torn-efficient/pull/137))
+- **Security dependencies** — pinned patched build-tooling transitives (Bouncy Castle 1.87, Guava 33.8.0-jre, commons-lang3 3.22.0, httpclient 4.5.14, jose4j 0.9.7, jdom2 2.0.6.1) to clear the open Dependabot alerts, plus runtime updates to core-ktx 1.20.0, KSP 2.3.16 and Ktor 3.6.3 ([#131](https://github.com/mariob88/torn-efficient/pull/131), [#139](https://github.com/mariob88/torn-efficient/pull/139))
+- **Social tab** — the unread-event dot is larger and gains a white ring so it stands out against the dark navigation bar ([#130](https://github.com/mariob88/torn-efficient/pull/130))
+- **Tooling** — parallel device testing with a per-agent debug `applicationId` (`-PagentId=<slug>`) and a `device-lock` helper for shared Waydroid operations ([#132](https://github.com/mariob88/torn-efficient/pull/132))
+
 ## v0.6.0 — 2026-12-18
 
 Status-tab polish, live cooldowns and the Social unread-event dot.

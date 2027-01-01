@@ -35,8 +35,8 @@ All dependency versions live in one place, `gradle/libs.versions.toml`. The curr
 | AGP | 9.4.1 |
 | Kotlin (+ serialization, compose plugins) | 2.5.0 |
 | Compose BOM | 2026.12.00 |
-| Room | 2.8.5 (KSP 2.3.15) |
-| Ktor client | 3.6.2 |
+| Room | 2.8.5 (KSP 2.3.16) |
+| Ktor client | 3.6.3 |
 | kotlinx-serialization-json | 1.13.0 |
 | coroutines | 1.11.0 |
 | WorkManager | 2.12.0 |
@@ -55,6 +55,8 @@ Bumping a version is a change to that file — and per [Conventions](/torn-effic
 ```
 
 `assembleRelease` without a signing config produces an unsigned APK, and the Release workflow refuses to ship one. Signing credentials are never committed — see `docs/release-signing.md`.
+
+Testing in parallel with other agents on the shared Waydroid instance? Add `-PagentId=<slug>` to build a side-by-side applicationId — see [Build & run → Parallel device testing](/torn-efficient/getting-started/build-run/).
 
 ## Testing without an emulator
 

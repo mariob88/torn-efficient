@@ -12,6 +12,7 @@ sidebar:
 - Status tab: vitals, battle stats, hospital/jail, cooldowns
 - Faction war: score bars, chains, member columns, scout
 - Events & forums: category tabs, feed, thread reader
+- Auctions: read-only browse of ongoing/complete global auction-house listings, client-side filters, cursor paging
 - Chain: Ready/Unavailable target list imported from your Torn lists, factions, advanced player search or player ids (tap to attack, drag to reorder), plus the API-backed chain watcher with threshold alerts
 - Account: API key entry/validation, Keystore, sign-out
 - Notifications: energy, nerve, travel; channels, gating

@@ -37,6 +37,8 @@ adb devices
 
 The IP `192.168.240.112:5555` is the default Waydroid ADB endpoint. Adjust if yours differs.
 
+Multiple agents testing against the one instance at the same time? Each stream builds its own applicationId with `-PagentId=<slug>` and serializes device-wide operations with `tools/device-lock` — see [Build & run → Parallel device testing](/torn-efficient/getting-started/build-run/).
+
 ## IDE
 
 - **Android Studio** Koala (2024.1.2) or later

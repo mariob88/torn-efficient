@@ -21,6 +21,7 @@ This repository is worked on with AI coding agents as well as humans, and it car
 ### Build & quality gates
 - Before any PR: `./gradlew testDebugUnitTest lintDebug`.
 - **On-device check is mandatory** before declaring anything done — build the debug APK, install it on the Waydroid instance, exercise the touched screens, check screenshots and logcat (see [PR checklist](/torn-efficient/contributing/pr-checklist/)).
+- **Parallel agents share the one Waydroid instance.** Build with `-PagentId=<slug>` for a side-by-side applicationId (`com.torn.efficient.<slug>`), launch with the fully-qualified component name, reset state with `pm clear`, and serialize device-wide ops with `tools/device-lock` (see [Build & run](/torn-efficient/getting-started/build-run/)).
 - Never disable, weaken, or delete tests, lint, or CI to make a change pass.
 
 ### App constraints
