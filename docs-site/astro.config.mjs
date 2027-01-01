@@ -117,6 +117,7 @@ export default defineConfig({
 						{ label: 'At-a-glance cards', slug: 'user-guide/at-a-glance-cards', translations: { es: 'Tarjetas de un vistazo' } },
 						{ label: 'Faction war window', slug: 'user-guide/faction-war-window', translations: { es: 'Ventana de guerra de facción' } },
 						{ label: 'Events & forums', slug: 'user-guide/events-forums', translations: { es: 'Eventos y foros' } },
+						{ label: 'Auctions', slug: 'user-guide/auction-house', translations: { es: 'Subastas' } },
 						{ label: 'Chain', slug: 'user-guide/chain', translations: { es: 'Cadena' } },
 						{ label: 'Account', slug: 'user-guide/account', translations: { es: 'Cuenta' } },
 						{ label: 'Notifications', slug: 'user-guide/notifications', translations: { es: 'Notificaciones' } },

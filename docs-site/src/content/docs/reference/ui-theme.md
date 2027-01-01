@@ -60,11 +60,11 @@ A small, fixed scale (default font family):
 
 - `ui/RememberAnimationsEnabled.kt` reads the system `ANIMATOR_DURATION_SCALE`; when the user has disabled animations, the war window renders a static bar instead of shimmering.
 - `ui/RememberClock.kt` drives a 1 Hz display clock that is active only while its screen is visible — no background ticking.
-- The bottom navigation uses a hand-built `SocialIcon` ImageVector rather than an icon-font dependency.
+- The bottom navigation uses hand-built `SocialIcon` / `AuctionsIcon` ImageVectors rather than an icon-font dependency.
 
 ## Shell (`ui/AppRoot.kt`)
 
-A private `Tab` enum (STATUS / SOCIAL / CHAIN / ACCOUNT) drives a `Scaffold` with a `CenterAlignedTopAppBar` and bottom `NavigationBar`; screen switching is a plain `when(selectedTab)` over the four feature screens, with the selected tab kept in `rememberSaveable`. No navigation library — see [Module map](/torn-efficient/architecture/module-map/) for how this fits together.
+A private `Tab` enum (STATUS / SOCIAL / AUCTIONS / CHAIN / ACCOUNT) drives a `Scaffold` with a `CenterAlignedTopAppBar` and bottom `NavigationBar`; screen switching is a plain `when(selectedTab)` over the five feature screens, with the selected tab kept in `rememberSaveable`. No navigation library — see [Module map](/torn-efficient/architecture/module-map/) for how this fits together.
 
 ---
 

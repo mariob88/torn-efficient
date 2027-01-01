@@ -196,6 +196,12 @@ sealed interface GameTarget {
         override val title = "API key"
     }
 
+    /** Torn's Auction House page (`amarket.php`) — browse, bid or list items. */
+    data object AuctionHouse : GameTarget {
+        override val key = "auctionhouse"
+        override val title = "Auction house"
+    }
+
     // --- entity pages ------------------------------------------------------
 
     data class Profile(val userId: Int) : GameTarget {
@@ -251,6 +257,7 @@ sealed interface GameTarget {
                 Jobs, Faction, FactionChain, FactionCrimes, Forums, Messages, Events, City,
                 Casino, Properties, StockMarket, Racing, Awards, HallOfFame, Missions,
                 HospitalView, JailView, ApiKeyPage, PointsStore, PointsMarket,
+                AuctionHouse,
             )
         }
 

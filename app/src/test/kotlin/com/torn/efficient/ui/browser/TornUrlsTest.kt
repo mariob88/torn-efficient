@@ -41,6 +41,7 @@ class TornUrlsTest {
         GameTarget.HospitalView to "https://www.torn.com/hospitalview.php",
         GameTarget.JailView to "https://www.torn.com/jailview.php",
         GameTarget.ApiKeyPage to "https://www.torn.com/preferences.php#tab=api",
+        GameTarget.AuctionHouse to "https://www.torn.com/amarket.php",
         GameTarget.Profile(123) to "https://www.torn.com/profiles.php?XID=123",
         GameTarget.Attack(456) to "https://www.torn.com/page.php?sid=attack&user2ID=456",
         GameTarget.Bazaar(789) to "https://www.torn.com/bazaar.php?userId=789",
