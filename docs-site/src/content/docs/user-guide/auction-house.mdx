@@ -19,6 +19,8 @@ A three-tab row switches the whole screen:
 - **History** — completed (sold) listings, newest first.
 - **My listings** — your own auctions (sell-side), with a status filter for **Ongoing** and **History** (completed). This tab calls `user/auctionhouse`, which needs a **Limited, Full or Custom** API key with **sensitive data** enabled; with a lower-access key it shows a "Needs a Limited key" state instead of an error. Own listings do not expose bids you placed on other auctions (Torn does not share that data), and the listing card says **Your listing** in place of a seller.
 
+An **Open auction house** button below the tabs opens Torn's own Auction House page in the in-app browser for anything this read-only tab does not do (bidding, listing, managing listings).
+
 ## Listing cards
 
 Each listing is a compact card:
@@ -63,7 +65,7 @@ Tap any listing card to open its **price history** sheet for that item (close it
 
 - **Average**, **lowest**, and **highest** recorded sale price in TC, each in a large summary box (Average highlighted).
 - **Bonus-value filter** for unique items: the tapped listing's bonus roll is shown in the header (e.g. "Puncture 15"), with a **Same as listing** quick chip and one row per bonus. Each row offers **Any** plus every rolled value found in the loaded sales window (the listing's own value is always included), so you can compare e.g. `Puncture 15%` against `Puncture 16%`. The summary and the sales list update to the matching sales only; values that match nothing show an empty-state hint.
-- The individual sales: price, when the auction ended, bid count, and seller.
+- The individual sales: price, when the auction ended, bid count, seller, and — for unique items — that sale's damage and accuracy values (`DMG` / `ACC`).
 - The window the statistics are based on: how many sales were counted, and whether older sales exist beyond the capped window. Bonus matching is exact (`bonus id` + rolled value) and runs over the loaded window.
 
 There is no chart — the summary numbers and the list are enough to see what an item has been fetching lately.
