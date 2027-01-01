@@ -52,7 +52,7 @@ Both links hand off to the system browser rather than opening an in-app view, an
 Your API key is stored **encrypted with your device's Android Keystore** (via `EncryptedSharedPreferences`). It is:
 
 - never written to plain storage or logs,
-- only ever sent to `api.torn.com` (and to `ffscouter.com` if you explicitly enable the opt-in battle-stat estimates),
+- only ever sent to `api.torn.com` — the opt-in FFScouter feature uses its own separate key, which is sent to `ffscouter.com`; your Torn API key is never sent to a third party,
 - and removed from memory when you remove it.
 
 Avatar images are fetched from `profileimages.torn.com` **without the key**: the API hands the app a public image URL, and the image request carries no credentials.
