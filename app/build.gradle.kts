@@ -153,12 +153,26 @@ android {
 
 configurations.configureEach {
     resolutionStrategy {
-        // AGP lint tooling pulls Bouncy Castle 1.80.2 (GHSA-9pwp-9qqc-pr26,
-        // critical; patched in 1.85). Build-time only, not shipped in the APK.
+        // SEC-04: the Android lint / KSP tooling classpaths pull transitive
+        // artifacts with open Dependabot alerts. All of these are build-time
+        // only and never shipped in the APK. Keep these in sync with the
+        // buildscript override block in build.gradle.kts.
         force(
+            // AGP lint tooling: GHSA-9pwp-9qqc-pr26 (critical), patched in
+            // 1.85; also covers the other Bouncy Castle 1.85+ advisories.
             "org.bouncycastle:bcprov-jdk18on:1.87",
             "org.bouncycastle:bcpkix-jdk18on:1.87",
             "org.bouncycastle:bcutil-jdk18on:1.87",
+            // GHSA-xxph-c9ww-hj94 (high), patched in 33.7.2.
+            "com.google.guava:guava:33.8.0-jre",
+            // GHSA-j288-q9x7-2f5v (medium), patched in 3.18.0.
+            "org.apache.commons:commons-lang3:3.22.0",
+            // GHSA-7r82-7xv7-xcpj (medium), patched in 4.5.13.
+            "org.apache.httpcomponents:httpclient:4.5.14",
+            // GHSA-3677-xxcr-wjqv (high), patched in 0.9.6.
+            "org.bitbucket.b_c:jose4j:0.9.7",
+            // GHSA-2363-cqg2-863c (high), patched in 2.0.6.1.
+            "org.jdom:jdom2:2.0.6.1",
         )
     }
 }
