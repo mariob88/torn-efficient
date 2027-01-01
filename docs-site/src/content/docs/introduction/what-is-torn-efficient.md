@@ -21,6 +21,7 @@ torn-efficient is an **unofficial Android application** for the [Torn](https://w
 - View your character **status** (vitals, battle stats, hospital/jail, cooldowns)
 - Browse **faction war** windows with live score bars and chain tracking
 - Read **events & forums** with category tabs and thread reader
+- Browse the **auction house** — ongoing and completed global listings with client-side filters (read-only)
 - Manage **chain** targets with persistent ordering
 - Configure **notifications** for energy, nerve, and travel
 - Follow the system **dark/light theme** (the app has no in-app appearance toggle yet)
@@ -34,7 +35,7 @@ torn-efficient is an **unofficial Android application** for the [Torn](https://w
 
 ## Status
 
-**v0 — stable core**. The four main tabs (Status, Social, Chain, Account) are functional for read-only use. **Chain has been redesigned** — watcher, target list and advanced search are complete. The **actions / on-demand browser** feature (tappable links opening a warmed WebView) is in design phase — see [Project → Roadmap](/torn-efficient/project/roadmap/).
+**v0 — stable core**. The five main tabs (Status, Social, Auctions, Chain, Account) are functional for read-only use. **Chain has been redesigned** — watcher, target list and advanced search are complete. The **actions / on-demand browser** feature (tappable links opening a warmed WebView) is in design phase — see [Project → Roadmap](/torn-efficient/project/roadmap/).
 
 ---
 

@@ -47,6 +47,16 @@ Forum traffic uses the same governor as every other endpoint: user-initiated rea
 
 The forum is read-only and fully paged: nothing is stored locally, so lists are rebuilt from the API each time they are opened. This keeps the cache surface (and the destructive-migration blast radius) small.
 
+## Auction house endpoints (`AuctionApiV2.kt`)
+
+| Path | Purpose | Priority | Coalescing key | Data lands in |
+|------|---------|----------|----------------|---------------|
+| `market/auctionhouse?cat=ongoing\|complete&limit=&from=\|to=` | The global auction house — ongoing (still-open) or complete (sold) listings. Cursor-paged with an opaque timestamp: `from=` on `_metadata.links.next` to page forward (ongoing), `to=` on `_metadata.links.prev` to page back (complete). `limit` is clamped to 1–100. | `USER` | `auctions:<cat>:<cursor>` | In-memory only, while the Auctions tab is open — **not persisted** (Torn server-caches the ongoing side for ~15 min, so a local cache would mostly store stale rows) |
+| `market/{itemId}/auctionhouse?cat=complete&limit=&to=` | One item's recorded completed sales, newest first — powers the price-history sheet (up to 2 pages = 200 sales). Older sales page back with `to=` on `_metadata.links.prev`; `limit` is clamped to 1–100. The sheet's bonus-roll filter (bonus id + value) runs client-side over this loaded window. | `USER` | `auctions:item:<itemId>:<cursor>` | In-memory only, for the lifetime of the open sheet |
+| `user/auctionhouse?cat=ongoing\|complete&limit=&sort=ASC\|DESC&from=\|to=` | Your own sell-side listings — powers the **My listings** tab. Requires a Limited/Full/Custom key with sensitive data (codes 7/16 → `AccessLevelException`, shown as a "needs access" state). Sends an explicit `sort` (`ASC` ongoing → `from=` on `links.next`, `DESC` complete → `to=` on `links.prev`); responses omit `seller`; `limit` is clamped to 1–100. | `USER` | `auctions:mine:<cat>:<cursor>` | In-memory only, while the Auctions tab is open — **not persisted** |
+
+All filtering (type, rarity, bonus titles, damage/accuracy ranges, end window, bids, price bounds, name/seller search) and sorting runs **client-side** over the pages already loaded — the only server-side parameters are which market side you are viewing and, on `user/auctionhouse`, the status (`ongoing` / `complete`) and sort direction.
+
 ## FFScouter endpoints (`FfScouterApiV1.kt`)
 
 FFScouter is an **optional third-party** source of battle-stat estimates — the war window and the chain list show its numbers next to the players Torn's API cannot score. It is **off by default** and gated by the `ffscouter_enabled` preference; while the gate is off the client makes no request at all ([ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/)).
@@ -75,7 +85,7 @@ Spec version built against: **1.26.0** (2026-12-15), pinned in `FfScouterApiV1Te
 
 ## Model files
 
-DTOs live next to the client in `core/api/model/` (`Models.kt`, `ForumModels.kt`, `FfScouterModels.kt`) with pure DTO→domain mappers in `model/WarMappers.kt`, `core/api/FfScouterApiV1.kt` and `core/data/mapper/Mappers.kt`. See the [code map](/torn-efficient/reference/code-map/) for the full file list.
+DTOs live next to the client in `core/api/model/` (`Models.kt`, `ForumModels.kt`, `FfScouterModels.kt`, `AuctionModels.kt`) with pure DTO→domain mappers in `model/WarMappers.kt`, `core/api/FfScouterApiV1.kt` and `core/data/mapper/Mappers.kt`, `core/data/mapper/AuctionMappers.kt`. See the [code map](/torn-efficient/reference/code-map/) for the full file list.
 
 ---
 
