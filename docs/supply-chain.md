@@ -63,6 +63,12 @@ job that genuinely needs them.
 - `dependencyLocking { lockAllConfigurations() }` and the committed
   `app/gradle.lockfile` / `settings-gradle.lockfile` pin the full resolved
   graph, so a version cannot change silently.
+- Dependabot also reports advisories in build-tooling-only transitive artifacts
+  (the AGP/KSP plugin classpath and the Android Lint tools) that never ship in
+  the APK. Those are pinned with `resolutionStrategy.force` in the root
+  `build.gradle.kts` (plugin classpath) and `app/build.gradle.kts` (lint/KSP
+  configurations). Bump both lists to at least the advisory's patched version
+  and regenerate the lockfile and verification metadata in the same PR.
 - Dependabot keeps Gradle, Actions, and `docs-site/` npm dependencies current.
 
 ### Gradle dependency verification
@@ -71,10 +77,10 @@ job that genuinely needs them.
 resolved graph, on top of dependency locking (which pins versions). A build
 fails if an artifact's bytes change even when its version does not.
 
-Regenerate after any dependency or plugin update:
+Regenerate after any dependency, override, or plugin update:
 
 ```bash
-./gradlew --write-verification-metadata sha256 clean testDebugUnitTest lintDebug assembleDebug assembleRelease
+./gradlew --write-verification-metadata sha256 --write-locks clean testDebugUnitTest lintDebug assembleDebug assembleRelease
 ```
 
 The metadata includes the Linux, macOS and Windows AAPT2 jars (the only
