@@ -1,0 +1,59 @@
+name: Bug report
+description: Something in the app or the docs site is wrong
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please fill out the template —
+        the more precise the reproduction, the faster the fix.
+  - type: checkboxes
+    id: area
+    attributes:
+      label: Area
+      description: Where does the bug happen?
+      options:
+        - label: Android app
+        - label: Docs site (docs-site/)
+        - label: Build / CI / tooling
+        - label: Other / not sure
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: Settings → About, or `adb shell dumpsys package com.torn.efficient | grep versionName`. Leave empty for docs-site/CI bugs.
+      placeholder: e.g. 0.7.0
+    validations:
+      required: false
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what actually happened.
+      placeholder: |
+        Steps to reproduce:
+        1. ...
+        2. ...
+      value: "```\n```\n"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: |
+        `adb logcat` output around the problem, or screenshots. Never paste your
+        API key — redact it.
+        Render this as a code block or screenshot.
+      render: text
+    validations:
+      required: false
+  - type: input
+    id: device
+    attributes:
+      label: Device / environment
+      description: For app bugs — device, Android version, or Waydroid build; for docs bugs — browser.
+      placeholder: e.g. Waydroid (Android 13), Pixel 8 / Android 15
+    validations:
+      required: false
