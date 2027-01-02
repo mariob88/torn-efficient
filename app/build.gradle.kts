@@ -66,10 +66,11 @@ val agentIdSlug = agentIdRaw
 
 android {
     namespace = "com.torn.efficient"
-    // compileSdk > targetSdk is intentional: the new dependency graph
+    // compileSdk tracks the newest SDK required by the dependency graph
     // (Compose BOM 2026.12.00, okhttp 5.x via ktor) declares AAR metadata
-    // requiring SDK 37.1+; targetSdk stays at 35 so runtime behavior is
-    // unchanged. Decision recorded in PR description (AGENTS.md §4).
+    // requiring SDK 37.1+. targetSdk tracks the latest stable API level (37);
+    // bumped from 35 to clear the OldTargetApi lint alert. Decision recorded
+    // in the PR description (AGENTS.md §4).
     compileSdk {
         version = release(37) {
             minorApiLevel = 2
@@ -79,7 +80,7 @@ android {
     defaultConfig {
         applicationId = "com.torn.efficient"
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 37
         versionCode = 10
         versionName = "0.7.0"
     }
@@ -108,6 +109,7 @@ android {
         }
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

@@ -5,7 +5,8 @@
 // Usage:  node tools/app-icon/generate-icons.mjs   (requires rsvg-convert)
 //
 // Outputs:
-//   - master.svg / round.svg: design sources (full-bleed square / circular clip)
+//   - master.svg / round.svg / legacy.svg: design sources (full-bleed square /
+//     circular clip / rounded-square clip for the pre-API-26 legacy icon)
 //   - docs-site/src/assets/logo.svg: docs-site header logo (copy of the master scene)
 //   - app/src/main/res/mipmap-<density>/ic_launcher{,_round}.png (48..192 px)
 //   - app/src/main/res/drawable/ic_launcher_{background,foreground}.xml
@@ -124,6 +125,9 @@ const scene = `
 
 const master = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}">${scene}</svg>`;
 const round = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}"><g clip-path="url(#circ)">${scene}</g></svg>`;
+// Pre-API-26 launcher icons have no adaptive mask, so the legacy square icon
+// carries its own rounded silhouette instead of filling every pixel.
+const legacy = `<svg xmlns="http://www.w3.org/2000/svg" width="${S}" height="${S}" viewBox="0 0 ${S} ${S}"><defs><clipPath id="rounded"><rect width="${S}" height="${S}" rx="22%" ry="22%"/></clipPath></defs><g clip-path="url(#rounded)">${scene}</g></svg>`;
 
 // --- Android VectorDrawable adaptive-icon layers (108dp viewport) ---
 // Background layer: full-bleed scene (void, stars, grid), scaled uniformly.
@@ -213,6 +217,7 @@ const densities = [
 ];
 writeFileSync(join(here, "master.svg"), master);
 writeFileSync(join(here, "round.svg"), round);
+writeFileSync(join(here, "legacy.svg"), legacy);
 // Docs-site header logo (imported as a Vite asset via the Starlight `logo` config).
 writeFileSync(join(root, "docs-site", "src", "assets", "logo.svg"), master);
 writeFileSync(join(res, "drawable", "ic_launcher_background.xml"), background);
@@ -221,11 +226,9 @@ for (const [name, size] of densities) {
   const dir = join(res, `mipmap-${name}`);
   mkdirSync(dir, { recursive: true });
   for (const variant of ["ic_launcher", "ic_launcher_round"]) {
-    const src = variant === "ic_launcher" ? master : round;
-    const svgPath = join(here, variant === "ic_launcher" ? "master.svg" : "round.svg");
-    writeFileSync(svgPath, src);
+    const svgPath = join(here, variant === "ic_launcher" ? "legacy.svg" : "round.svg");
     const out = join(dir, `${variant}.png`);
     execFileSync("rsvg-convert", ["-w", String(size), "-h", String(size), svgPath, "-o", out]);
   }
 }
-console.log("wrote master.svg, round.svg, adaptive vectors and 10 density PNGs");
+console.log("wrote master.svg, round.svg, legacy.svg, adaptive vectors and 10 density PNGs");

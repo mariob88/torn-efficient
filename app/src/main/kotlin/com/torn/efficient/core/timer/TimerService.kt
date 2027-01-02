@@ -7,6 +7,8 @@ import android.content.Intent
 import android.os.Build
 import android.provider.AlarmClock
 import android.provider.Settings
+import androidx.core.content.edit
+import androidx.core.net.toUri
 import com.torn.efficient.core.notif.NotificationChannels
 import com.torn.efficient.ui.browser.GAME_TARGET_EXTRA
 
@@ -57,7 +59,7 @@ class TimerService(private val context: Context) {
         // POST_NOTIFICATIONS. Exact alarms are irrelevant on this path.
         val seconds = timerLengthSeconds(atMs, nowMs)
         if (seconds > 0 && startClockTimer(label, seconds)) {
-            prefs.edit().putStringSet(KEY_LABELS, armedLabels() + label).apply()
+            prefs.edit { putStringSet(KEY_LABELS, armedLabels() + label) }
             return "Timer set: $label in ${durationText(atMs - nowMs)}"
         }
         if (!exactAlarmsAllowed()) return null
@@ -84,7 +86,7 @@ class TimerService(private val context: Context) {
             AlarmManager.AlarmClockInfo(atMs, buildShowIntent(id, targetKey)),
             pending,
         )
-        prefs.edit().putStringSet(KEY_LABELS, armedLabels() + label).apply()
+        prefs.edit { putStringSet(KEY_LABELS, armedLabels() + label) }
         return "Timer set: $label in ${durationText(atMs - nowMs)}"
     }
 
@@ -101,7 +103,7 @@ class TimerService(private val context: Context) {
             (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
             pending.cancel()
         }
-        prefs.edit().putStringSet(KEY_LABELS, armedLabels() - label).apply()
+        prefs.edit { putStringSet(KEY_LABELS, armedLabels() - label) }
     }
 
     /**
@@ -126,7 +128,7 @@ class TimerService(private val context: Context) {
                 pending.cancel()
             }
         }
-        prefs.edit().remove(KEY_LABELS).apply()
+        prefs.edit { remove(KEY_LABELS) }
     }
 
     private fun armedLabels(): Set<String> =
@@ -148,7 +150,7 @@ class TimerService(private val context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return
         context.startActivity(
             Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
-                .setData(android.net.Uri.parse("package:${context.packageName}"))
+                .setData("package:${context.packageName}".toUri())
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
     }
@@ -175,6 +177,9 @@ class TimerService(private val context: Context) {
      * so a running timer usually stays there.
      */
     private fun dismissClockTimer(label: String) {
+        // ACTION_DISMISS_TIMER was added in API 28; on older releases there is
+        // no clock-app dismiss action to send.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) return
         fireClockIntent(
             Intent(AlarmClock.ACTION_DISMISS_TIMER).apply {
                 putExtra(AlarmClock.EXTRA_MESSAGE, label)

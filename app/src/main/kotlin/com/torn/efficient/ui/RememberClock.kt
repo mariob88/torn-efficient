@@ -3,7 +3,7 @@ package com.torn.efficient.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
@@ -15,7 +15,7 @@ import androidx.compose.runtime.setValue
  */
 @Composable
 fun rememberClock(active: Boolean): Long {
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
         now = System.currentTimeMillis()
@@ -33,7 +33,7 @@ fun rememberClock(active: Boolean): Long {
  */
 @Composable
 fun rememberMinuteClock(active: Boolean): Long {
-    var now by remember { mutableStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(active) {
         if (!active) return@LaunchedEffect
         now = System.currentTimeMillis()

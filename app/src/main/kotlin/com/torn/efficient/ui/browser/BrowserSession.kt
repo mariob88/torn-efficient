@@ -29,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.net.toUri
 import com.torn.efficient.BuildConfig
 
 /** Why the current page could not be shown (plan §13). */
@@ -393,7 +394,7 @@ class BrowserSession(private val context: Context) {
     /** Hands the page currently on screen to the system browser (error-card escape hatch). */
     fun openInBrowser() {
         val url = webView?.url ?: lastUrl ?: return
-        openExternal(Uri.parse(url))
+        openExternal(url.toUri())
     }
 
     internal fun onPageStarted(url: String?) {
@@ -551,6 +552,10 @@ class BrowserSession(private val context: Context) {
         return view
     }
 
+    // The in-app Torn client is a full web app, so JavaScript is required.
+    // The settings below lock it down: no file/content access, no mixed
+    // content, no geolocation, no JS bridge, and Safe Browsing on API 26+.
+    @Suppress("SetJavaScriptEnabled")
     private fun configure(view: WebView) {
         with(view.settings) {
             javaScriptEnabled = true

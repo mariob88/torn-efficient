@@ -37,6 +37,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -613,11 +614,11 @@ private fun AdvancedSearchSource(
     var results by remember { mutableStateOf<List<UserSearchRowDto>>(emptyList()) }
     var total by remember { mutableStateOf<Long?>(null) }
     var nextCursor by remember { mutableStateOf<String?>(null) }
-    var nextOffset by remember { mutableStateOf(0L) }
+    var nextOffset by remember { mutableLongStateOf(0L) }
     var searched by remember { mutableStateOf(false) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    var cooldownUntil by remember { mutableStateOf(0L) }
+    var cooldownUntil by remember { mutableLongStateOf(0L) }
     val nowTick = rememberClock(cooldownUntil > System.currentTimeMillis())
     val coolingDown = nowTick < cooldownUntil
     var shuffling by remember { mutableStateOf(false) }
