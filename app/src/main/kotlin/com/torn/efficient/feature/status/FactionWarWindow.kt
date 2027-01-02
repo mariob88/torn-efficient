@@ -611,8 +611,8 @@ private fun WarMemberColumns(
     nowMs: Long,
     onMemberClick: (WarMember) -> Unit,
     onRetry: () -> Unit,
-    ffEstimates: Map<Long, PlayerEstimate> = emptyMap(),
     modifier: Modifier = Modifier,
+    ffEstimates: Map<Long, PlayerEstimate> = emptyMap(),
 ) {
     val ourTag = detail.ourSide.tag ?: "Us"
     val enemyTag = detail.war?.opponentTag ?: detail.enemySide?.tag ?: "Enemy"
@@ -656,8 +656,8 @@ private fun SingleMemberColumn(
     detail: WarDetail,
     nowMs: Long,
     onMemberClick: (WarMember) -> Unit,
-    ffEstimates: Map<Long, PlayerEstimate> = emptyMap(),
     modifier: Modifier = Modifier,
+    ffEstimates: Map<Long, PlayerEstimate> = emptyMap(),
 ) {
     val tag = detail.ourSide.tag ?: "Faction"
     MemberColumn(
@@ -681,8 +681,8 @@ private fun MemberColumn(
     accent: Color,
     nowMs: Long,
     onMemberClick: (WarMember) -> Unit,
-    ffEstimates: Map<Long, PlayerEstimate> = emptyMap(),
     modifier: Modifier = Modifier,
+    ffEstimates: Map<Long, PlayerEstimate> = emptyMap(),
 ) {
     // Stats-sort mode (ADR-009): order by the third-party battle-stat
     // estimate instead of the status ranking. Per-column state.

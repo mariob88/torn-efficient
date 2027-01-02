@@ -667,9 +667,9 @@ private fun VitalsCard(
 private fun DetentionBanner(
     detention: DetentionInfo,
     nowMs: Long,
-    scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit = { _, _, _ -> },
     links: GameLinkHandler,
     modifier: Modifier = Modifier,
+    scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit = { _, _, _ -> },
 ) {
     val onDoubleTap = detention.releaseAt?.let { releaseAt ->
         if (releaseAt * 1000L > nowMs) {

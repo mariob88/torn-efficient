@@ -32,9 +32,11 @@ All dependency versions live in one place, `gradle/libs.versions.toml`. The curr
 | Dependency | Version |
 |---|---|
 | Gradle (wrapper) | 9.9.4 |
-| AGP | 9.4.1 |
+| AGP | 9.5.3 |
 | Kotlin (+ serialization, compose plugins) | 2.5.0 |
 | Compose BOM | 2026.12.00 |
+| Activity Compose | 1.13.1 |
+| Lifecycle | 2.11.1 |
 | Room | 2.8.5 (KSP 2.3.16) |
 | Ktor client | 3.6.3 |
 | kotlinx-serialization-json | 1.13.0 |

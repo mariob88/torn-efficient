@@ -82,8 +82,8 @@ internal fun ForumThreadCard(
     nowMs: Long,
     onClick: () -> Unit,
     links: GameLinkHandler,
-    contentAlpha: Float = 1f,
     modifier: Modifier = Modifier,
+    contentAlpha: Float = 1f,
 ) {
     val style = thread.style()
 

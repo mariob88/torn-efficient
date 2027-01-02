@@ -18,7 +18,7 @@ sidebar:
 ## Device / emulator
 
 - **minSdk**: 24 (Android 7.0 Nougat)
-- **targetSdk**: 35
+- **targetSdk**: 37
 - **Arch**: arm64-v8a or x86_64
 - **Recommended**: Waydroid (see below) or physical device with USB debugging
 

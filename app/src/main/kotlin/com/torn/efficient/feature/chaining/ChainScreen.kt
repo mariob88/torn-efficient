@@ -472,10 +472,7 @@ private fun ChainPlayerRow(
     player: ChainPlayer,
     group: ChainGroup,
     nowMs: Long,
-    ffEstimate: PlayerEstimate? = null,
-    modifier: Modifier = Modifier,
     isDragging: Boolean,
-    showDragHandle: Boolean = true,
     onRowClick: () -> Unit,
     onProfile: () -> Unit,
     onDelete: () -> Unit,
@@ -483,6 +480,9 @@ private fun ChainPlayerRow(
     onDragStart: () -> Unit,
     onDrag: (Float) -> Unit,
     onDragEnd: () -> Unit,
+    modifier: Modifier = Modifier,
+    ffEstimate: PlayerEstimate? = null,
+    showDragHandle: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(

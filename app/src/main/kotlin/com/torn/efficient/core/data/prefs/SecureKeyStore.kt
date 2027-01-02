@@ -3,6 +3,7 @@ package com.torn.efficient.core.data.prefs
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.core.content.edit
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import java.security.KeyStore
@@ -60,7 +61,7 @@ class SecureKeyStore(context: Context) {
     fun clear() {
         val current = prefs
         if (current != null) {
-            runCatching { current.edit().clear().apply() }
+            runCatching { current.edit { clear() } }
                 .onFailure { Log.w(TAG, "Could not clear secure prefs", it) }
         }
         memoryApiKey = null
@@ -83,8 +84,9 @@ class SecureKeyStore(context: Context) {
         val current = prefs
         if (current == null) return
         try {
-            if (trimmed == null) current.edit().remove(name).apply()
-            else current.edit().putString(name, trimmed).apply()
+            current.edit {
+                if (trimmed == null) remove(name) else putString(name, trimmed)
+            }
         } catch (e: Exception) {
             Log.w(TAG, "Could not persist API key; keeping it in memory", e)
             resetConnection()
