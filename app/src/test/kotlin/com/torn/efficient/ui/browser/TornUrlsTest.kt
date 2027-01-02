@@ -24,7 +24,7 @@ class TornUrlsTest {
         GameTarget.Education to "https://www.torn.com/education.php",
         GameTarget.JobList to "https://www.torn.com/joblist.php",
         GameTarget.Jobs to "https://www.torn.com/jobs.php",
-        GameTarget.Faction to "https://www.torn.com/factions.php?step=profile",
+        GameTarget.Faction to "https://www.torn.com/factions.php?step=your&type=1",
         GameTarget.FactionChain to "https://www.torn.com/factions.php?step=your#/tab=chain",
         GameTarget.FactionCrimes to "https://www.torn.com/factions.php?step=your#/tab=crimes",
         GameTarget.Forums to "https://www.torn.com/forums.php",

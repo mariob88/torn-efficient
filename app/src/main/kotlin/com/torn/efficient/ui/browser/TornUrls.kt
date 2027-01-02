@@ -37,7 +37,10 @@ object TornUrls {
         GameTarget.Education -> BASE + "education.php"
         GameTarget.JobList -> BASE + "joblist.php"
         GameTarget.Jobs -> BASE + "jobs.php"
-        GameTarget.Faction -> BASE + "factions.php?step=profile"
+        // Torn's sidebar "Faction" link is the *my faction* page
+        // (`step=your&type=1`); `step=profile` alone is the public profile
+        // view. Issue #147: match the web sidebar.
+        GameTarget.Faction -> BASE + "factions.php?step=your&type=1"
         GameTarget.FactionChain -> BASE + "factions.php?step=your#/tab=chain"
         GameTarget.FactionCrimes -> BASE + "factions.php?step=your#/tab=crimes"
         GameTarget.Forums -> BASE + "forums.php"

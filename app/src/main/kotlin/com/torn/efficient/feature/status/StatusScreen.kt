@@ -348,7 +348,7 @@ private fun StatusHeader(
                 ) {
                     status.faction?.let { faction ->
                         faction.tag?.let { tag ->
-                            Pill(tag, FactionColor, { links.open(GameTarget.FactionProfile(faction.id.toInt())) }, "Open faction")
+                            Pill(tag, FactionColor, { links.open(GameTarget.Faction) }, "Open faction")
                         }
                     }
                     if (status.chain > 0) Pill("Chain ×${status.chain}", EnergyColor, { links.open(GameTarget.FactionChain) }, "Open faction chain")
