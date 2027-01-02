@@ -19,5 +19,6 @@ Numerados `ADR-001…`, listados en orden:
 | [ADR-005](../adr-005-destructive-room-migrations/) | Migraciones destructivas de Room | aceptado | 2026-11-30 |
 | [ADR-006](../adr-006-owner-review-required/) | Sin PR fusionado sin revisión del propietario | aceptado | 2026-11-30 |
 | [ADR-007](../adr-007-read-only-api-premise/) | Premisa de API de solo lectura | aceptado | 2026-11-30 |
+| [ADR-010](../adr-010-readonly-market-tab/) | Pestaña Market de solo lectura (gráfica Canvas, coil-svg, watchlist/avisos locales) | aceptado | 2026-12-30 |
 
 Las decisiones sobre ciclo de vida del navegador y navegación (WebView on-demand en primer plano, destino único de overlay) **no** están registradas aún — son preguntas abiertas que se ratificarán cuando se lance la funcionalidad de acciones.

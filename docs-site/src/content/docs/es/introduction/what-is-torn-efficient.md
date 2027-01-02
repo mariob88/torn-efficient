@@ -14,7 +14,7 @@ torn-efficient es una **aplicación Android no oficial** para el RPG de navegado
 - **Cache-friendly**: Planificación inteligente de actualizaciones que respeta los límites de tasa de Torn (30 llamadas/min) y prioriza datos frescos.
 - **100% Kotlin + Compose**: Construida con Material 3 y Jetpack Compose, sin layouts XML.
 - **Sin backend**: Tu clave API nunca sale de tu dispositivo. Almacenada de forma segura usando `EncryptedSharedPreferences` respaldado por Android Keystore.
-- **Ligera**: 74 archivos Kotlin, módulo Gradle único, minSdk 24.
+- **Ligera**: 127 archivos Kotlin, módulo Gradle único, minSdk 24.
 
 ## Qué puedes hacer
 
@@ -22,6 +22,7 @@ torn-efficient es una **aplicación Android no oficial** para el RPG de navegado
 - Explorar **ventanas de guerra de facción** con barras de puntuación en vivo y seguimiento de cadena
 - Leer **eventos y foros** con pestañas de categoría y lector de hilos
 - Gestionar **objetivos de cadena** con orden persistente
+- Explorar el **mercado de acciones** en solo lectura — precios, gráficas, una watchlist local y avisos de precio
 - Configurar **notificaciones** para energía, nervio y viajes
 - Seguir el **tema claro/oscuro del sistema** (la app aún no tiene un interruptor de apariencia en la propia app)
 
@@ -34,7 +35,7 @@ torn-efficient es una **aplicación Android no oficial** para el RPG de navegado
 
 ## Estado
 
-**v0 — núcleo estable**. Las cuatro pestañas principales (Estado, Social, Cadena, Cuenta) son funcionales para uso de solo lectura. **La Cadena ha sido rediseñada** — el watcher, la lista de objetivos y la búsqueda avanzada están completos. La función de **acciones / navegador bajo demanda** (enlaces pulsables que abren un WebView precalentado) está en fase de diseño — ver [Proyecto → Hoja de ruta](/torn-efficient/es/project/roadmap/).
+**v0 — núcleo estable**. Las cinco pestañas principales (Estado, Social, Cadena, Mercado, Cuenta) son funcionales para uso de solo lectura. **La Cadena ha sido rediseñada** — el watcher, la lista de objetivos y la búsqueda avanzada están completos. La función de **acciones / navegador bajo demanda** (enlaces pulsables que abren un WebView precalentado) está en fase de diseño — ver [Proyecto → Hoja de ruta](/torn-efficient/es/project/roadmap/).
 
 ---
 

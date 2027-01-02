@@ -25,7 +25,7 @@ La app solo habla con Torn (y, como máximo, con APIs públicas conocidas de dat
 
 ## Un único almacén Room, con migraciones destructivas
 
-Hay una única base de datos local (`TornDatabase`, v4) — no hay segunda capa de caché. Los cambios de esquema en v0 usan `fallbackToDestructiveMigration()`: ante un aumento de versión sin migrar, las tablas se eliminan y recrean en lugar de migrarse fila a fila. Los datos en caché son descartables (se vuelven a obtener), así que esto cambia una posible limpieza de la caché por una evolución de esquema barata y libre de crashes.
+Hay una única base de datos local (`TornDatabase`, v9) — no hay segunda capa de caché. Los cambios de esquema en v0 usan `fallbackToDestructiveMigration()`: ante un aumento de versión sin migrar, las tablas se eliminan y recrean en lugar de migrarse fila a fila. Los datos en caché son descartables (se vuelven a obtener), así que esto cambia una posible limpieza de la caché por una evolución de esquema barata y libre de crashes.
 → [ADR-005 · Migraciones destructivas de Room](/torn-efficient/es/project/decisions/adr-005-destructive-room-migrations/)
 
 ## Inyección de dependencias manual en v0

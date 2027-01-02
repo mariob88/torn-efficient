@@ -17,6 +17,9 @@ sidebar:
 - Notificaciones: energía, nervio, viaje; canales, gating
 - Apariencia: oscuro/claro, toggle de animaciones
 
+### ✅ Entregado (v0.7.0)
+- Pestaña Mercado (solo lectura): lista de acciones con logotipos SVG, búsqueda/ordenación/filtro de watchlist, gráfica de detalle con píldoras de rango y desplazamiento, watchlist local, avisos de precio solo por transición, vista Portfolio con coste medio estimado (clave Limited) — ver [ADR-010](/torn-efficient/es/project/decisions/adr-010-readonly-market-tab/)
+
 ### 🎯 Siguiente (v1) — Acciones y navegador bajo demanda
 - **Datos pulsables** — energía → gimnasio, nervio → crímenes, salud → hospital, etc.
 - **WebView precalentado** — foreground-warm, <100ms respuesta tap, <1.5s primer paint

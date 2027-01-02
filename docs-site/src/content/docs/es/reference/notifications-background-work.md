@@ -15,7 +15,7 @@ La actividad en segundo plano es deliberadamente mínima: **una red de seguridad
 | `torn_periodic_refresh` | Periódico, único | Cada **15 minutos** (mínimo de WorkManager), `KEEP` — la red de seguridad en reposo. |
 | `torn_refresh_now` | Disparo único, único | Encolado bajo demanda (tras guardar clave, abrir la app), `REPLACE`. |
 
-`RefreshWorker` no hace nada si no hay clave API configurada; en otro caso refresca la instantánea de estado, evalúa las transiciones de notificación, refresca eventos y actualiza el recuento de eventos no vistos para el punto rojo de la pestaña Social — todo a través del [regulador de tasa](/torn-efficient/es/reference/api-client/) con prioridad `BACKGROUND`. `cancel()` (usado por el purgador de datos) limpia ambas piezas de trabajo.
+`RefreshWorker` no hace nada si no hay clave API configurada; en otro caso refresca la instantánea de estado, evalúa las transiciones de notificación, refresca eventos, actualiza el recuento de eventos no vistos para el punto rojo de la pestaña Social, y — solo mientras hay al menos un aviso de precio de acciones activado — evalúa esos avisos contra una llamada a `torn/stocks` con prioridad `BACKGROUND` — todo a través del [regulador de tasa](/torn-efficient/es/reference/api-client/). `cancel()` (usado por el purgador de datos) limpia ambas piezas de trabajo.
 
 Este ritmo es una decisión ratificada: ver [ADR-004 · Ritmo de refresco fijo](/torn-efficient/es/project/decisions/adr-004-fixed-refresh-cadence/).
 
@@ -29,7 +29,11 @@ Las notificaciones disparan en **transiciones**, no en cada refresco — el últ
 | Nervio lleno | `nerve_full` | 1002 | La barra de nervio pasa de no llena a llena. | Crímenes |
 | Viaje iniciado/llegado | `travel_last` | 2001 | El estado del viaje cambia (se registra la última marca de tiempo). | Viaje |
 
-Dos canales para alertas de estado de juego, creados una vez al arrancar (`NotificationChannels.kt`): `status` (ámbar, `IMPORTANCE_DEFAULT`) y `travel` (carmesí, `IMPORTANCE_HIGH`). Dos más sirven al chain watcher: `chain_watch` (turquesa, prioridad baja — la notificación continua del servicio) y `chain_alerts_v1` (morado, por defecto — alertas por umbrales). Los colores coinciden con la paleta de la app para que los canales sean distinguibles de un vistazo.
+Dos canales para alertas de estado de juego, creados una vez al arrancar (`NotificationChannels.kt`): `status` (ámbar, `IMPORTANCE_DEFAULT`) y `travel` (carmesí, `IMPORTANCE_HIGH`). Dos más sirven al chain watcher: `chain_watch` (turquesa, prioridad baja — la notificación continua del servicio) y `chain_alerts_v1` (morado, por defecto — alertas por umbrales). Un quinto, `stock_alerts` (verde, por defecto), sirve a los avisos locales de precio objetivo de las acciones. Los colores coinciden con la paleta de la app para que los canales sean distinguibles de un vistazo.
+
+### Avisos de precio de acciones (`core/data/StockAlertEvaluator.kt`)
+
+Los avisos de acciones son **solo por transición**, como las alertas de estado: el evaluador es una función pura — una notificación se dispara solo en el cruce falso → verdadero del umbral, nunca mientras la condición sigue siendo verdadera, y el aviso se rearma automáticamente cuando el precio vuelve a cruzarlo. Crear, editar o reactivar un aviso siembra su estado de cruce con el precio actual, para que un umbral ya cumplido no se dispare de inmediato. La evaluación se ejecuta en los refrescos en primer plano de la pestaña Market y se monta sobre el worker de 15 minutos (una llamada a `torn/stocks`, solo cuando hay avisos activados) — sin bucle de sondeo. Tocar un aviso de acciones lleva directamente a la pantalla de detalle de esa acción mediante el contrato interno `APP_TARGET` de abajo.
 
 ### Privacidad en la pantalla de bloqueo (SEC-08)
 
@@ -56,6 +60,7 @@ Las tres alertas de estado de juego son enlaces profundos: al tocar una, `MainAc
 | Recepción | `MainActivity` (`launchMode="singleTop"`) | `handleIntent`/`onNewIntent` leen el extra, `GameTarget.fromKey` lo mapea y el host del navegador abre el destino. |
 
 - **Las claves tienen una única fuente.** Los emisores importan `GAME_TARGET_EXTRA` y los valores de `GameTarget.key` (`gym`, `crimes`, `travel`) directamente desde `ui/browser/GameTarget.kt` — una excepción deliberada y solo de texto a la regla de dependencia descendente (ver [Arquitectura → Visión general](/torn-efficient/es/architecture/overview/)), por lo que la deriva de claves entre emisor y receptor es imposible.
+- **Un segundo contrato, interno.** Los avisos de precio de acciones llevan a un destino *dentro de la app*, no a una página de Torn: el emisor (`StockAlertNotifier`) lleva el `APP_TARGET_EXTRA` de `ui/AppTarget.kt` (`com.torn.efficient.extra.APP_TARGET`, p. ej. `stock:1`), y `MainActivity` lo parsea con la misma regla de parseo total — un valor desconocido o caducado mapea a `null` y la app se abre en su pantalla normal. `AppTarget.fromKey` vive en Kotlin puro precisamente para que el parseo sea total y tenga pruebas unitarias.
 - **`fromKey` es total.** Una clave ausente, desconocida o caducada (p. ej. una notificación publicada por una versión anterior de la app cuyo extra sobrevive a la actualización) no mapea a ningún destino: la app se abre en su pantalla normal. Un extra caducado nunca puede bloquear la app.
 - **Los códigos de petición siguen siendo el id de notificación** (1001/1002/2001) con `FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT`, por lo que volver a publicar la misma alerta la reemplaza en lugar de acumularse.
 - **Los recordatorios de temporizador aún no pasan clave** — no están en el inventario de enlaces, así que abren la app en su pantalla normal. El cableado (`TimerReceiver.EXTRA_TARGET` → `Notifier.builder`) ya acepta una clave para cuando se quiera.
@@ -75,6 +80,7 @@ Para las cuentas atrás críticas en tiempo que el usuario ha armado explícitam
 |-----------|----------|
 | Refresco periódico | Presencia de clave API (el worker no hace nada sin ella). |
 | Notificaciones locales | Permiso `POST_NOTIFICATIONS` (Android 13+) + transición que ocurre realmente. |
+| Avisos de precio de acciones | `POST_NOTIFICATIONS` (pedido una vez, al crear el primer aviso) + un aviso activado cuyo umbral se cruza en un refresco. |
 | Temporizadores de la app de reloj | Una app de reloj que resuelva `AlarmClock.ACTION_SET_TIMER` (DeskClock de AOSP/LineageOS y la mayoría de relojes de fabricantes). |
 | Respaldo de alarma exacta | Ninguna app de reloj gestionó el temporizador + permiso `SCHEDULE_EXACT_ALARM` en Android 12+. |
 | Chain watcher | El usuario lo inicia desde la pestaña Cadena (necesita clave API + pertenencia a una facción); las alertas por umbrales necesitan además `POST_NOTIFICATIONS`. |
