@@ -13,6 +13,7 @@ sidebar:
 - Guerra de facción: barras de puntuación, cadenas, columnas de miembros, explorador
 - Eventos y foros: pestañas de categoría, feed, lector de hilos
 - Cadena: lista de objetivos Listos/No disponibles importada desde tus listas de Torn, facciones, búsqueda avanzada de jugadores o ids (tocar para atacar, arrastrar para reordenar), más el chain watcher vía API con alertas de umbral
+- Mercado: lista de acciones en solo lectura con logotipos SVG, búsqueda/ordenación/filtro de watchlist, gráfica de detalle con píldoras de rango y desplazamiento, watchlist local, avisos de precio solo por transición, vista Portfolio con coste medio estimado (clave Limited) — ver [ADR-010](/torn-efficient/es/project/decisions/adr-010-readonly-market-tab/)
 - Cuenta: entrada/validación clave API, Keystore, cerrar sesión
 - Notificaciones: energía, nervio, viaje; canales, gating
 - Apariencia: oscuro/claro, toggle de animaciones

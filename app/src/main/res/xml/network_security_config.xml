@@ -2,10 +2,12 @@
 <!--
   SEC-03: TLS hardening and explicit cleartext policy.
 
-  The app talks to three hosts over TLS:
+  The app talks to four hosts over TLS:
   - https://api.torn.com for Torn data;
   - https://profileimages.torn.com for player pictures (never receives the API
     key — image URLs come from the API response and carry no credentials);
+  - https://www.torn.com for stock-logo SVGs (and the in-app browser; never
+    receives the API key);
   - https://ffscouter.com for opt-in battle-stat estimates (receives the API
     key only after the user enables the preference, see ADR-009).
 
@@ -46,6 +48,14 @@
     <!-- Torn image CDN: profile pictures. No API key is ever sent here. -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="false">profileimages.torn.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
+
+    <!-- Torn web host: stock-logo SVGs and the in-app browser. No API key. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">www.torn.com</domain>
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>

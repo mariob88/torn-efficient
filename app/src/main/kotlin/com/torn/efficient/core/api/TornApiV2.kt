@@ -23,7 +23,10 @@ import com.torn.efficient.core.api.model.JobDto
 import com.torn.efficient.core.api.model.OrganizedCrimeDto
 import com.torn.efficient.core.api.model.ProfileDto
 import com.torn.efficient.core.api.model.RankedWarsDto
+import com.torn.efficient.core.api.model.StockDetailResponseDto
+import com.torn.efficient.core.api.model.StocksResponseDto
 import com.torn.efficient.core.api.model.TravelDto
+import com.torn.efficient.core.api.model.UserStocksResponseDto
 import com.torn.efficient.core.api.model.UserBasicProfileDto
 import com.torn.efficient.core.api.model.UserBasicResponseDto
 import com.torn.efficient.core.api.model.UserListResponseDto
@@ -43,10 +46,16 @@ import com.torn.efficient.core.model.GameRules
 import com.torn.efficient.core.model.HofInfo
 import com.torn.efficient.core.model.JobInfo
 import com.torn.efficient.core.model.OrganizedCrimeInfo
+import com.torn.efficient.core.data.mapper.toDetailDomain
+import com.torn.efficient.core.data.mapper.toDomain
 import com.torn.efficient.core.model.PlayerScout
+import com.torn.efficient.core.model.Stock
+import com.torn.efficient.core.model.StockDetail
+import com.torn.efficient.core.model.StockRange
 import com.torn.efficient.core.model.TornEvent
 import com.torn.efficient.core.model.TravelInfo
 import com.torn.efficient.core.model.UserStatus
+import com.torn.efficient.core.model.UserStock
 import com.torn.efficient.core.model.WarInfo
 import com.torn.efficient.core.model.WorkStats
 import io.ktor.client.HttpClient
@@ -342,6 +351,46 @@ class TornApiV2(
                 parameters = mapOf("comment" to "torn-efficient"),
             )
             TornJson.decodeFromString<UserBasicResponseDto>(json).profile
+        }
+
+    // --- stock market endpoints ---------------------------------------------
+
+    override suspend fun getStocks(priority: ApiPriority): List<Stock> =
+        governor.call(priority, key = "stocks:all") {
+            val json = request(
+                path = "torn/stocks",
+                parameters = mapOf("comment" to "torn-efficient"),
+            )
+            val dto = TornJson.decodeFromString<StocksResponseDto>(json)
+            dto.toDomain(System.currentTimeMillis())
+        }
+
+    override suspend fun getStockDetail(
+        stockId: Int,
+        range: StockRange,
+        priority: ApiPriority,
+    ): StockDetail =
+        governor.call(priority, key = "stock:$stockId:${range.apiValue}") {
+            val json = request(
+                path = "torn/$stockId/stocks",
+                parameters = mapOf(
+                    "cat" to range.apiValue,
+                    "comment" to "torn-efficient",
+                ),
+            )
+            val dto = TornJson.decodeFromString<StockDetailResponseDto>(json)
+            dto.toDomain(System.currentTimeMillis())
+                ?: throw ApiResponseException(0, "Stock $stockId detail response was empty")
+        }
+
+    override suspend fun getUserStocks(): List<UserStock> =
+        governor.call(ApiPriority.USER, key = "stocks:user") {
+            val json = request(
+                path = "user/stocks",
+                parameters = mapOf("comment" to "torn-efficient"),
+            )
+            val dto = TornJson.decodeFromString<UserStocksResponseDto>(json)
+            dto.toDomain(System.currentTimeMillis())
         }
 
     // --- internals ---------------------------------------------------------

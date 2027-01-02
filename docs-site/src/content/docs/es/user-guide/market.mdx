@@ -1,0 +1,71 @@
+---
+title: 'Mercado'
+description: 'La pestaña Market: navegación de solo lectura por las acciones de Torn, la watchlist, los avisos de precios, la gráfica de detalle y la vista Portfolio.'
+sidebar:
+  label: 'Mercado'
+  order: 6
+---
+
+import Screenshot from '../../../../components/Screenshot.astro';
+import marketList from '../../../../assets/screenshots/market-list.webp';
+import marketDetail from '../../../../assets/screenshots/market-detail.webp';
+
+La pestaña **Market** (quinto icono inferior) es una ventana de solo lectura al mercado de acciones de Torn: precios en vivo, una gráfica de detalle, una watchlist local y avisos de precios locales. Nada se compra ni se vende en la app — la negociación ocurre en Torn, y la pestaña puede abrir la página de acciones de Torn en el [navegador integrado](/torn-efficient/es/user-guide/at-a-glance-cards/). La premisa de solo lectura queda intacta ([ADR-007](/torn-efficient/es/project/decisions/adr-007-read-only-api-premise/)); las decisiones de diseño detrás de la pestaña (gráfica Canvas personalizada, logotipos `coil-svg`, watchlist y avisos locales) están registradas en [ADR-010](/torn-efficient/es/project/decisions/adr-010-readonly-market-tab/).
+
+## Vista Market
+
+La vista por defecto lista todas las acciones de Torn:
+
+- **Búsqueda** por nombre y abreviatura; el chip **All / Watchlist** estrecha la lista a tus acciones marcadas; los chips de ordenación reordenan por **precio (por defecto)**, nombre, capitalización de mercado o número de inversores.
+- **Las filas** muestran el logotipo oficial de la acción — Torn sirve los SVG desde su propio host de imágenes y la app los decodifica con `coil-svg` de Coil — además del nombre y la abreviatura, la capitalización de mercado y el número de inversores, el precio actual y una estrella de watchlist. El recuadro del logotipo muestra solo el logotipo; la abreviatura ya aparece a su lado, así que no se dibujan iniciales dentro.
+- Una vez que el detalle de una acción se ha descargado y cacheado, la fila también muestra la variación % y un mini-sparkline. El endpoint de lista no lleva historial, así que las filas permanecen neutras en la primera carga; una **precarga progresiva en segundo plano** rellena después los detalles restantes uno a uno — primero las acciones de la watchlist y luego por precio descendente — a través del gobernador de tasa con prioridad de fondo. Las filas se iluminan con su sparkline según se cachea cada detalle.
+- La lista se refresca al **entrar en la pestaña**, con **pull-to-refresh** y cuando **vuelves del navegador integrado** tras visitar la página de acciones de Torn — no hay ningún bucle de sondeo en segundo plano.
+
+<Screenshot src={marketList} alt="La pestaña Market: buscador, chips All/Watchlist y de ordenación, y filas de acciones con logotipos, precios y sparklines" caption="La vista Market — 35 acciones de Torn, variación % y sparklines cacheadas, estrellas de watchlist." />
+
+## Detalle de la acción
+
+Tocar una fila abre la pantalla de detalle:
+
+- **Cabecera** — logotipo, nombre, abreviatura, precio actual y la variación exacta del rango seleccionado (el único lugar donde se muestra el valor exacto).
+- **Píldoras de rango** `1H 1D 1W 1M 1Y ALL` eligen la ventana de la gráfica; la pantalla abre en **1W**.
+- **Gráfica** — una gráfica de área en Compose Canvas personalizada (sin librería de gráficas, sin velas: Torn no expone OHLC). Arrastra **horizontalmente** para desplazar un tooltip de precio + marca de tiempo; arrastra **verticalmente** y la página se desplaza en su lugar. Las etiquetas de máximo/mínimo se sitúan en los bordes de la gráfica y debajo las filas Start / End / High / Low.
+- Tarjeta de **bono de accionista** — descripción del bono, tipo (activo / pasivo), requisito, coste estimado de desbloqueo y frecuencia.
+- La **estrella** alterna la watchlist; la **campana** gestiona el aviso de precio de esa acción.
+
+<Screenshot src={marketDetail} alt="La pantalla de detalle de la acción: cabecera, píldoras de rango con 1W seleccionada y la gráfica de precios" caption="La pantalla de detalle — las píldoras de rango empiezan en 1W; la gráfica se desplaza horizontalmente y la página verticalmente." />
+
+## Watchlist
+
+La watchlist es **puramente local**: una estrella en una fila o en la pantalla de detalle añade o quita la acción, el chip **Watchlist** filtra a las acciones marcadas, y la selección sobrevive a los reinicios. Vive en Room (`stock_watchlist`) y se borra, como todos los datos cacheados, cuando eliminas tu clave API.
+
+## Avisos de precios
+
+La campana en la pantalla de detalle abre el editor de avisos: elige una dirección (**por encima** / **por debajo** de un umbral) y un precio. Los avisos **cruzan**, no se disparan de forma permanente:
+
+- Una notificación se dispara solo en la transición falso → verdadero — nunca mientras la condición sigue siendo verdadera — y el aviso **se rearma automáticamente** cuando el precio vuelve a cruzarlo.
+- Crear, editar o reactivar un aviso cuyo umbral *ya* está cumplido siembra su estado con el precio actual, así que no se dispara de inmediato.
+- Los avisos se evalúan en los **refreshes de la pestaña Market** mientras la app está en primer plano, y se montan sobre el worker existente de 15 minutos en segundo plano cuando hay algún aviso activo — una llamada extra a `torn/stocks` por cadencia, nunca un bucle.
+- Las notificaciones usan el canal `stock_alerts` de visibilidad privada; tocarlas lleva directamente a la pantalla de detalle de esa acción (el contrato interno `APP_TARGET`, mismas reglas de parseo total que los enlaces de objetivos de juego).
+- En Android 13+ se pide el permiso de notificaciones la primera vez que creas un aviso; si lo deniegas, el aviso se guarda igualmente y el editor ofrece un atajo a los ajustes.
+
+## Vista Portfolio
+
+El conmutador **Portfolio** en la cabecera cambia la pestaña a tus posiciones:
+
+- Las posiciones y las transacciones de compra vienen de `user/stocks`, que requiere una clave **Limited**. Sin una, la vista Portfolio muestra un estado "clave Limited requerida" — la vista Market sigue siendo totalmente utilizable.
+- La tarjeta de resumen muestra el valor de la cartera, el **coste medio estimado** (media ponderada de las transacciones de compra) y el **retorno total estimado** en dinero y porcentaje — todo etiquetado como estimaciones; la app no calcula ningún P&L realizado.
+- Cada fila de posición muestra las acciones, el valor y la variación % cuando existe un detalle cacheado.
+
+## Sin conexión y caché
+
+Todo lo que renderiza la pestaña Market se cachea primero en Room (base de datos v9): la lista de acciones, tus posiciones y transacciones, las cachés de gráfica por rango, la watchlist y los avisos. Las pantallas renderizan la caché al instante y refrescan en segundo plano, así que la pestaña también funciona sin conexión con la última instantánea cacheada ([Offline-first](/torn-efficient/es/architecture/offline-first/)). Eliminar la clave API borra todo esto junto con el resto de los datos locales.
+
+---
+
+**Relacionado**
+
+- [Referencia → Endpoints usados](/torn-efficient/es/reference/endpoints/)
+- [Referencia → Datos y almacenamiento](/torn-efficient/es/reference/data-storage/)
+- [Referencia → Notificaciones y trabajo en segundo plano](/torn-efficient/es/reference/notifications-background-work/)
+- [ADR-010 · Pestaña Market de solo lectura](/torn-efficient/es/project/decisions/adr-010-readonly-market-tab/)

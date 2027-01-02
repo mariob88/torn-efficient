@@ -8,12 +8,16 @@ sidebar:
 
 Todo el tráfico a Torn pasa por un único cliente Ktor endurecido (motor OkHttp) y un único `RateGovernor`. No hay Retrofit — las peticiones se construyen a mano para que la clave, la URL y el manejo de errores permanezcan centralizados. La lista completa de endpoints está en [Endpoints de Torn usados](/torn-efficient/es/reference/endpoints/).
 
+El cliente opcional de FFScouter comparte ese mismo transporte Ktor (User-Agent, timeouts, JSON tolerante) pero **no** el regulador: FFScouter tiene sus propios límites y su propia caché de 4 horas, así que nunca compite con el presupuesto de Torn. Ver [ADR-009](/torn-efficient/es/project/decisions/adr-009-third-party-estimates/).
+
 ## El transporte (`core/api/TornHttp.kt`)
 
 - Un `HttpClient` compartido, creado una vez por `ServiceContainer` y reutilizado por el tráfico de estado y foros.
 - User-Agent: `torn-efficient/<version> (Kotlin)`.
 - Timeouts: 10 s de conexión, 20 s de lectura/escritura.
 - `expectSuccess = false` — el cliente nunca lanza excepciones ante no-2xx, así que el manejo de errores es explícito en `TornRequester.kt` en lugar de estar oculto en Ktor.
+
+Las imágenes de avatar y los logotipos de acciones usan una pila Coil/OkHttp **separada** (`ServiceContainer.imageLoader`), configurada solo para URLs de `profileimages.torn.com` y `www.torn.com` entregadas por la API, con timeouts explícitos de conexión/lectura/escritura/llamada y cachés acotadas de memoria (10 %) y disco (50 MB). Mantenerla separada significa que la clave API nunca puede adjuntarse a una petición de imagen — solo los clientes Ktor (`api.torn.com` y `ffscouter.com` para las llamadas opcionales de FFScouter) la reciben (ver [ADR-008](/torn-efficient/es/project/decisions/adr-008-torn-image-cdn/) y [ADR-010](/torn-efficient/es/project/decisions/adr-010-readonly-market-tab/)).
 
 ## El regulador de tasa (`core/api/RateGovernor.kt`)
 
@@ -41,6 +45,12 @@ Una sola coroutine de worker drena una **cola de prioridad** y regula las llamad
 ### Coalescing
 
 Las llamadas concurrentes que comparten una `key` de coalescing (p. ej. `"status"`, `"rankedwar:<id>"`) se colapsan en una única ejecución: el primer llamador ejecuta y los demás esperan su resultado vía un `CompletableDeferred`. Esto significa que un pull del usuario y el refresco en background disparados en el mismo instante cuestan una llamada a la API, no dos.
+
+### Tráfico del foro
+
+Las lecturas del foro se regulan con el mismo gobernador. `ForumApiV2` asigna una clase de prioridad por llamada: abrir una categoría, un hilo o una página de publicaciones es `USER`, mientras que los feeds ambientales (últimos hilos, hilos suscritos, el feed del foro, hilos/publicaciones propios) son `BACKGROUND`. Las repeticiones probables llevan claves de coalescing (`forum:thread:<id>`, `forum:posts:<id>:<offset>`), así que un hilo abierto dos veces seguidas cuesta igualmente una llamada a la API.
+
+Esto es un cambio deliberado: el tráfico del foro antes construía su propio `TornRequester` sin gobernador y solo lo limitaban los timeouts HTTP. La navegación ahora se regula con el tope global de ~30 llamadas/minuto, y un refresco de estado sigue adelantando al trabajo de foro en cola.
 
 ### Qué pasa con un 429
 

@@ -13,4 +13,5 @@ enum class RefreshScope {
     STATUS,
     EVENTS,
     CHAIN,
+    STOCKS,
 }

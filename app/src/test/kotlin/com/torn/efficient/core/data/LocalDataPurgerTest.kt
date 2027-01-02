@@ -19,6 +19,9 @@ class LocalDataPurgerTest {
             "events" to 3,
             "chain_targets" to 2,
             "chain_state" to 1,
+            "stocks" to 3,
+            "stock_chart_cache" to 2,
+            "stock_alerts" to 1,
             "ffscouter_estimates" to 4,
             "avatar_memory_cache" to 2,
         )
@@ -29,6 +32,11 @@ class LocalDataPurgerTest {
             clearChain = {
                 tables["chain_targets"] = 0
                 tables["chain_state"] = 0
+            },
+            clearStocks = {
+                tables["stocks"] = 0
+                tables["stock_chart_cache"] = 0
+                tables["stock_alerts"] = 0
             },
             clearFfScouter = { tables["ffscouter_estimates"] = 0 },
             clearAvatars = { tables["avatar_memory_cache"] = 0 },
@@ -51,6 +59,7 @@ class LocalDataPurgerTest {
             clearStatus = { calls += "status" },
             clearEvents = { calls += "events" },
             clearChain = { calls += "chain" },
+            clearStocks = { calls += "stocks" },
             clearFfScouter = { calls += "ffscouter" },
             clearAvatars = { calls += "avatars" },
             cancelRefresh = { calls += "refresh" },
@@ -62,7 +71,7 @@ class LocalDataPurgerTest {
         purger.purge()
 
         assertEquals(
-            listOf("watch", "refresh", "timers", "notifications", "status", "events", "chain", "ffscouter", "avatars"),
+            listOf("watch", "refresh", "timers", "notifications", "status", "events", "chain", "stocks", "ffscouter", "avatars"),
             calls,
         )
     }

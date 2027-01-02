@@ -16,14 +16,15 @@ La app es un único módulo Gradle (`app/`) con todo el Kotlin bajo `app/src/mai
 |------|---------|
 | `MainActivity.kt` | Actividad delgada; aloja el tema y `AppRoot`. Sin lógica. |
 | `TornApp.kt` | Composable raíz: aplica el tema, construye el `ServiceContainer`, lanza `AppRoot`. |
-| `ui/AppRoot.kt` | El shell — un enum `Tab` (STATUS / SOCIAL / CHAIN / ACCOUNT), un `Scaffold` con barra superior + `NavigationBar` inferior, y un simple `when(selectedTab)` para cambiar de pantalla. Sin librería de navegación. |
+| `ui/AppRoot.kt` | El shell — un enum `Tab` (STATUS / SOCIAL / CHAIN / MARKET / ACCOUNT), un `Scaffold` con barra superior + `NavigationBar` inferior, y un simple `when(selectedTab)` para cambiar de pantalla. Sin librería de navegación. También aloja el `MarketIcon` en línea y la navegación pendiente a un aviso de acciones. |
+| `ui/AppTarget.kt` | Destinos internos de enlace profundo (detalle de acción), Kotlin puro con parseo total de `fromKey`. |
 
 ## `core/api` — la capa de red
 
 | Archivo | Propósito |
 |------|---------|
 | `TornApi.kt` | La única interfaz de superficie API usada por los repositorios. |
-| `TornApiV2.kt` | Implementación de los endpoints del juego (estado, guerra, perfil, educación, eventos, validación de clave). |
+| `TornApiV2.kt` | Implementación de los endpoints del juego (estado, guerra, perfil, educación, eventos, acciones, validación de clave). |
 | `TornHttp.kt` | Fábrica reforzada de cliente Ktor — User-Agent, timeouts, `expectSuccess = false`. |
 | `TornRequester.kt` | Ruta de petición compartida: cabecera de autenticación, transporte, detección/análisis de errores. Mapea HTTP 429 → `RateLimitException`. |
 | `TornUrl.kt` | Construcción centralizada de URLs + `redact()` para que la clave API nunca filtre a logs o excepciones. |
@@ -40,9 +41,12 @@ La app es un único módulo Gradle (`app/`) con todo el Kotlin bajo `app/src/mai
 
 | Archivo | Propósito |
 |------|---------|
-| `db/TornDatabase.kt` | La base de datos Room (v4) y sus DAOs. Usa `fallbackToDestructiveMigration()`. |
-| `db/Entities.kt`, `EventEntity.kt`, `ChainEntities.kt` + DAOs | Entidades Room para estado, eventos y cadena. |
+| `db/TornDatabase.kt` | La base de datos Room (v9) y sus DAOs. Usa `fallbackToDestructiveMigration()`. |
+| `db/Entities.kt`, `EventEntity.kt`, `ChainEntities.kt`, `StockEntities.kt` + DAOs | Entidades Room para estado, eventos, cadena y el mercado de acciones de solo lectura (lista, posiciones, transacciones, caché de gráficas, watchlist, avisos). |
 | `mapper/Mappers.kt` | Mapeadores entidad ↔ dominio; columnas complejas codificadas en JSON, valores corruptos degradan a vacío. |
+| `mapper/StockMappers.kt` | Mapeadores DTO de acciones ↔ entidad/dominio (tolerantes, degradan a valores por defecto seguros). |
+| `StockAlertEvaluator.kt` | Lógica pura de transición de avisos de precio (semántica de cruce, rearme, siembra). |
+| `PortfolioMath.kt` | Coste medio ponderado y retorno estimado a partir de transacciones de compra. |
 | `prefs/SettingsRepository.kt` | Ajustes no secretos (banderas de validez de clave). |
 | `prefs/SecureKeyStore.kt` | La clave API en EncryptedSharedPreferences con un respaldo en memoria. |
 | `LocalDataPurger.kt` | Borra todos los datos del jugador en caché al eliminar la clave/desconectar. |
@@ -50,13 +54,14 @@ La app es un único módulo Gradle (`app/`) con todo el Kotlin bajo `app/src/mai
 | `repo/EventsRepository.kt` | Deltas de eventos basados en cursor con deduplicación por upsert. |
 | `repo/FactionWarRepository.kt` | Solo en memoria mientras la ventana de guerra está abierta (no se persiste). |
 | `repo/ChainRepository.kt` | Objetivos/posición de cadena puramente locales. |
+| `repo/StockRepository.kt` | Mercado de acciones cache-first: lista, gráficas de detalle, posiciones, watchlist, avisos; TTL por caché; punto de entrada de evaluación de avisos. |
 | `repo/ForumRepository.kt` | Delega a la API de foros; la caché queda aplazada. |
 
 ## `core/model` — dominio y reglas del juego sin Android
 
 | Archivo | Propósito |
 |------|---------|
-| `Models.kt`, `Forum.kt`, `WarDetail.kt` | Tipos de dominio (sin imports de Android → pruebas unitarias posibles). |
+| `Models.kt`, `Forum.kt`, `WarDetail.kt`, `Stock.kt` | Tipos de dominio (sin imports de Android → pruebas unitarias posibles), incluidos los modelos de acciones (`Stock`, `StockDetail`, `StockRange`, `PriceAlert`, resumen de cartera). |
 | `GameRules.kt` | Límites/regeneración de respaldo usados solo cuando la API omite una barra. |
 | `WarRules.kt` | Ayudas puras de guerra de facción (ordenación, fracción de puntuación, recuentos en línea). |
 | `Detention.kt` | Clasificación por palabras clave de hospital/cárcel desde la cadena de estado. |
@@ -66,9 +71,10 @@ La app es un único módulo Gradle (`app/`) con todo el Kotlin bajo `app/src/mai
 | Archivo | Propósito |
 |------|---------|
 | `RefreshScheduler.kt` | WorkManager: red de seguridad periódica cada 15 min + refresco inmediato único. |
-| `RefreshWorker.kt` | Sin efecto sin clave; si no, refrescar estado → evaluar notificaciones → refrescar eventos. |
+| `RefreshWorker.kt` | Sin efecto sin clave; si no, refrescar estado → evaluar notificaciones → refrescar eventos → evaluar avisos de acciones cuando está activado. |
 | `NotificationScheduler.kt` | Notificaciones locales solo de transición desde el estado en caché (energía/nervio al máximo, viaje). |
-| `NotificationChannels.kt` | Los dos canales: `status` y `travel`. |
+| `StockAlertNotifier.kt` | Publica los avisos de precio de acciones solo por transición en el canal `stock_alerts`, con enlace profundo al detalle de la acción. |
+| `NotificationChannels.kt` | Los canales: `status`, `travel`, `chain_watch`, `chain_alerts_v1`, `stock_alerts`. |
 | `Notifier.kt` | Constructor compartido de notificaciones con visibilidad privada + texto público de respaldo. |
 | `core/timer/TimerService.kt` | Crea temporizadores en la app de reloj del sistema (`AlarmClock.ACTION_SET_TIMER`) para barras/viajes/tiempos de espera pulsados dos veces; recurre a alarmas únicas de `AlarmManager.setAlarmClock` cuando ninguna app de reloj los acepta. |
 | `core/timer/TimerReceiver.kt` | BroadcastReceiver solo de respaldo que publica la notificación de alarma exacta. |
@@ -87,6 +93,7 @@ La app es un único módulo Gradle (`app/`) con todo el Kotlin bajo `app/src/mai
 | `feature/events/` | `EventsViewModel.kt`, `EventsScreen.kt`, `EventCard.kt`, `ForumThreadCard.kt`, `ForumThreadReader.kt`, `EventFormatting.kt` | El feed de eventos + lector de hilos de foro paginado. |
 | `feature/chaining/` | `ChainViewModel.kt`, `ChainScreen.kt` | Objetivos de cadena locales y posición actual. |
 | `feature/session/` | `SessionViewModel.kt`, `SessionScreen.kt` | Añadir/eliminar/validar la clave API. |
+| `feature/market/` | `MarketViewModel.kt`, `MarketScreen.kt`, `StockDetailScreen.kt`, `StockChart.kt`, `StockChartGeometry.kt`, `MarketComponents.kt`, `MarketUiState.kt`, `MarketFilters.kt`, `MarketPrefetch.kt`, `MarketFormatting.kt` | La pestaña Market de solo lectura: lista + filtros, precarga progresiva de sparklines (watchlist/precio), detalle con la gráfica de área Canvas personalizada, vista de cartera, formateo. |
 
 ## `ui/*` — UI y tema compartidos
 

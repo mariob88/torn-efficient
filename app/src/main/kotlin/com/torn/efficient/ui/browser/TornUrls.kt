@@ -46,7 +46,9 @@ object TornUrls {
         GameTarget.City -> BASE + "city.php"
         GameTarget.Casino -> BASE + "casino.php"
         GameTarget.Properties -> BASE + "properties.php"
-        GameTarget.StockMarket -> BASE + "stockmarket.php"
+        // Legacy `stockmarket.php` 404s on the Stocks 3.0 engine; the canonical
+        // stock market page is `page.php?sid=stocks` (verified against Torn docs).
+        GameTarget.StockMarket -> BASE + "page.php?sid=stocks"
         GameTarget.Racing -> BASE + "loader.php?sid=racing"
         GameTarget.Awards -> BASE + "awards.php"
         GameTarget.HallOfFame -> BASE + "halloffame.php"

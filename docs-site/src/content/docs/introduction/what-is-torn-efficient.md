@@ -14,7 +14,7 @@ torn-efficient is an **unofficial Android application** for the [Torn](https://w
 - **Cache-friendly**: Smart refresh scheduling respects Torn's rate limits (30 calls/minute) and prioritizes fresh data.
 - **100% Kotlin + Compose**: Built with Material 3 and Jetpack Compose, no XML layouts.
 - **No backend**: Your API key never leaves your device. Stored securely using `EncryptedSharedPreferences` backed by Android Keystore.
-- **Lightweight**: 74 Kotlin files, single Gradle module, minSdk 24.
+- **Lightweight**: 141 Kotlin files, single Gradle module, minSdk 24.
 
 ## What you can do
 
@@ -23,6 +23,7 @@ torn-efficient is an **unofficial Android application** for the [Torn](https://w
 - Read **events & forums** with category tabs and thread reader
 - Browse the **auction house** — ongoing and completed global listings with client-side filters (read-only)
 - Manage **chain** targets with persistent ordering
+- Browse the **stock market** read-only — prices, charts, a local watchlist and price alerts
 - Configure **notifications** for energy, nerve, and travel
 - Follow the system **dark/light theme** (the app has no in-app appearance toggle yet)
 
@@ -35,7 +36,7 @@ torn-efficient is an **unofficial Android application** for the [Torn](https://w
 
 ## Status
 
-**v0 — stable core**. The five main tabs (Status, Social, Auctions, Chain, Account) are functional for read-only use. **Chain has been redesigned** — watcher, target list and advanced search are complete. The **actions / on-demand browser** feature (tappable links opening a warmed WebView) is in design phase — see [Project → Roadmap](/torn-efficient/project/roadmap/).
+**v0 — stable core**. The six main tabs (Status, Social, Auctions, Chain, Market, Account) are functional for read-only use. **Chain has been redesigned** — watcher, target list and advanced search are complete. The **actions / on-demand browser** feature (tappable links opening a warmed WebView) is in design phase — see [Project → Roadmap](/torn-efficient/project/roadmap/).
 
 ---
 

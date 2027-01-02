@@ -1,6 +1,6 @@
 ---
 title: 'Data & storage'
-description: 'The Room database (v6), its tables and migrations, plain prefs keys, the secure key store, the avatar cache, and backup exclusion.'
+description: 'The Room database (v9), its tables and migrations, plain prefs keys, the secure key store, the avatar cache, and backup exclusion.'
 sidebar:
   label: 'Data & storage'
   order: 2
@@ -10,7 +10,7 @@ All local state lives in three places: one Room database (`torn.db`), a couple o
 
 ## The Room database (`core/data/db/TornDatabase.kt`)
 
-Version **6**, `exportSchema = true`, four tables:
+Version **9**, `exportSchema = true`, ten tables:
 
 | Table | Entity / DAO | Contents |
 |-------|--------------|----------|
@@ -18,12 +18,18 @@ Version **6**, `exportSchema = true`, four tables:
 | `events` | `EventEntity` / `EventDao` | The event feed, deduped by the v2 stable string id; cursor deltas upsert into it. |
 | `chain_targets` | `ChainTargetEntity` / part of `ChainDao` | Chain targets. The local fields (name, notes, position, active) are purely local; the watcher adds nullable enrichment columns (`playerId`, `level`, `factionId`, `state`, `statusDescription`, `statusDetails`, `statusUntil`, `lastActionStatus`, `lastActionAt`, `origin`, `originRef`, `lastCheckedAt`) so linked rows can show live status. |
 | `chain_state` | `ChainStateEntity` / part of `ChainDao` | The current position in a chain, advanced locally, plus the chain watcher's snapshot columns (`factionId`, `chainId`, `current`, `max`, `timeout`, `modifier`, `cooldown`, `start`, `end`, `fetchedAtElapsed`, `lastChainId`, `lastDroppedChainId`) — the latest API chain snapshot and the state the alert machine resumes from after a restart. |
+| `stocks` | `StockEntity` / `StockDao` | The cached stock list / latest snapshot per stock (price, cap, shares, investors, bonus metadata, logo URLs) — the Market view renders it cache-first. |
+| `user_stocks` | `UserStockEntity` / part of `StockDao` | Your holdings (`/user/stocks`; needs a Limited key). |
+| `stock_transactions` | `StockTransactionEntity` / part of `StockDao` | Purchase transactions, keyed `(stockId, transactionId)` — the source of the Portfolio view's weighted-average cost basis. |
+| `stock_chart_cache` | `StockChartCacheEntity` / part of `StockDao` | Per `(stockId, range)` chart history + performance, so rows can show change % / sparklines and the detail screen reopens instantly. |
+| `stock_watchlist` | `StockWatchlistEntity` / part of `StockDao` | Purely local starred stocks. |
+| `stock_alerts` | `PriceAlertEntity` / part of `StockDao` | Local price alerts (direction, threshold, enabled, last crossed state) evaluated by the transition-only evaluator. |
 
 The faction-war window is deliberately **not** persisted: its data lives in memory while the window is open and is refetched on reopen (it changes every few seconds; caching it would only show stale scores).
 
 ### Migrations — additive, with a destructive fallback
 
-Explicit `Migration` objects cover v1→v2→v3→v4→v5→v6→v7→v8 (v5 adds the nullable chain watcher columns to `chain_targets` / `chain_state`; v6 adds `status.profileImageUrl`; v7 adds the nullable `status.addictionPercent`; v8 adds `status.points`; all other migrations are additive columns on `status`; events unchanged since v1), so normal upgrades preserve the cache. On top of that, the builder uses `.fallbackToDestructiveMigration()` **unconditionally** — if a version bump ever lacks an explicit migration, Room drops and recreates the tables instead of crashing at launch.
+Explicit `Migration` objects cover v1→v2→v3→v4→v5→v6→v7→v8→v9 (v5 adds the nullable chain watcher columns to `chain_targets` / `chain_state`; v6 adds `status.profileImageUrl`; v7 adds the nullable `status.addictionPercent`; v8 adds `status.points`; v9 adds the six read-only stock-market tables; all other migrations are additive columns on `status`; events unchanged since v1), so normal upgrades preserve the cache. On top of that, the builder uses `.fallbackToDestructiveMigration()` **unconditionally** — if a version bump ever lacks an explicit migration, Room drops and recreates the tables instead of crashing at launch.
 
 > ⚠️ **An app update can wipe cached data.** That is a known, accepted trade-off in v0: the cache is disposable (it refetches from the API), so cheap crash-free schema evolution wins over preserving it. See [ADR-005 · Destructive Room migrations](/torn-efficient/project/decisions/adr-005-destructive-room-migrations/).
 
@@ -40,6 +46,7 @@ Profile pictures are **not** stored in Room — only their public URL is (`statu
 | File | Keys | Purpose |
 |------|------|---------|
 | `torn_settings` | `key_valid` (Boolean), `key_validated_at` (Long) | Last key-validation result. Absent = "never checked". Saving a fresh key *removes* both so an offline save is not mistaken for "rejected by Torn" after a restart. |
+| `torn_settings` | `stock_alert_permission_asked` (Boolean) | One-shot gate for the Android 13+ `POST_NOTIFICATIONS` request when the first stock price alert is created; the request happens once, not on every save. |
 | `torn_settings` | `chain_watch_faction_id` (Long), `chain_watch_interval_ms` (Long), `chain_watch_alert_fired` (Int bitmask), `chain_watch_last_chain_id` (Long) | Chain watcher settings: which faction to watch (0 = my faction), the poll interval, the fired-threshold bitmask, and the last chain id — so a restart mid-chain resumes the alert machine without double-alerting. Wiped by `clearKey()` (SEC-11). |
 | `torn_settings` | `ffscouter_enabled` (Boolean, default `false`), `ffscouter_checked_at` (Long, epoch ms; 0 = never) | Explicit opt-in for the third-party battle-stat estimates ([ADR-009](/torn-efficient/project/decisions/adr-009-third-party-estimates/)); read on every call, so flipping it takes effect immediately. `ffscouter_checked_at` timestamps the last successful check-key behind the Account tab's status line. Both are wiped by `clearKey()` (SEC-11). Explicit **Remove key** clears the FFScouter secure entry, removes `ffscouter_checked_at`, and drops cached estimates while leaving `ffscouter_enabled` and the Torn key/data intact. |
 | `torn_notif` | `energy_full`, `nerve_full`, `travel_last` | Last-seen notification state, so local notifications fire on **transitions** (bar becoming full, travel starting), not every refresh. |

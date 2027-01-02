@@ -21,5 +21,6 @@ Numbered `ADR-001…`, listed in order:
 | [ADR-007](../adr-007-read-only-api-premise/) | Read-only API premise | accepted | 2026-11-30 |
 | [ADR-008](../adr-008-torn-image-cdn/) | Torn image CDN for avatars | accepted | 2026-12-16 |
 | [ADR-009](../adr-009-third-party-estimates/) | Opt-in third-party battle-stat estimates (FFScouter) | proposed | 2026-12-15 |
+| [ADR-010](../adr-010-readonly-market-tab/) | Read-only Market tab (Canvas chart, coil-svg, local watchlist/alerts) | accepted | 2026-12-30 |
 
 The browser-lifecycle and navigation decisions (foreground-warm on-demand WebView, the single overlay destination) are **not** recorded yet — they are still open questions that will be ratified when the actions feature ships.

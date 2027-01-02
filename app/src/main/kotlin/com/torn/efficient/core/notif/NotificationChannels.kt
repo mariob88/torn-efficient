@@ -17,11 +17,13 @@ object NotificationChannels {
     const val TRAVEL = "travel"
     const val CHAIN_ALERTS = "chain_alerts_v1"
     const val CHAIN_WATCH = "chain_watch"
+    const val STOCK_ALERTS = "stock_alerts"
 
     const val STATUS_COLOR = 0xFFE0A100.toInt()
     const val TRAVEL_COLOR = 0xFFB00020.toInt()
     const val CHAIN_ALERTS_COLOR = 0xFF7B1FA2.toInt()
     const val CHAIN_WATCH_COLOR = 0xFF00695C.toInt()
+    const val STOCK_ALERTS_COLOR = 0xFF2E7D32.toInt()
 
     fun ensure(context: Context) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
@@ -73,12 +75,24 @@ object NotificationChannels {
                 setShowBadge(false)
             },
         )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                STOCK_ALERTS,
+                "Stock alerts",
+                NotificationManager.IMPORTANCE_DEFAULT,
+            ).apply {
+                description = "Local stock price-target alerts"
+                setLightColor(STOCK_ALERTS_COLOR)
+                lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+            },
+        )
     }
 
     fun colorFor(channel: String): Int = when (channel) {
         TRAVEL -> TRAVEL_COLOR
         CHAIN_ALERTS -> CHAIN_ALERTS_COLOR
         CHAIN_WATCH -> CHAIN_WATCH_COLOR
+        STOCK_ALERTS -> STOCK_ALERTS_COLOR
         else -> STATUS_COLOR
     }
 }

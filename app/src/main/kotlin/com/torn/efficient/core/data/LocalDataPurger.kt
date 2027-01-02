@@ -17,6 +17,8 @@ class LocalDataPurger(
     private val clearStatus: suspend () -> Unit,
     private val clearEvents: suspend () -> Unit,
     private val clearChain: suspend () -> Unit,
+    /** Wipes cached stocks, portfolio, chart cache, watchlist and price alerts. */
+    private val clearStocks: suspend () -> Unit = {},
     private val clearFfScouter: () -> Unit,
     private val cancelRefresh: () -> Unit,
     private val clearNotifications: () -> Unit,
@@ -41,6 +43,7 @@ class LocalDataPurger(
         clearStatus()
         clearEvents()
         clearChain()
+        clearStocks()
         clearFfScouter()
         clearAvatars()
     }

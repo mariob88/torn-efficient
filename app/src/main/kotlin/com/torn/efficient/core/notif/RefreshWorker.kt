@@ -25,6 +25,9 @@ class RefreshWorker(
         events.refresh()
         // Keeps the Social tab's unread dot current while the process is alive.
         events.unseenCount()
+        // Price alerts piggyback on this existing 15-minute job; it is a no-op
+        // (no network call) when no alert is enabled.
+        container.stockRepository().refreshAlertPrices()
 
         return Result.success()
     }

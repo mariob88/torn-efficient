@@ -25,6 +25,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import com.torn.efficient.feature.auctions.AuctionsScreen
 import com.torn.efficient.feature.chaining.ChainScreen
 import com.torn.efficient.feature.events.EventsScreen
 import com.torn.efficient.feature.events.EventsViewModel
+import com.torn.efficient.feature.market.MarketScreen
 import com.torn.efficient.feature.session.SessionScreen
 import com.torn.efficient.feature.status.StatusScreen
 import com.torn.efficient.core.data.RefreshScope
@@ -56,6 +58,7 @@ private enum class Tab(val label: String, val icon: ImageVector) {
     SOCIAL("Social", SocialIcon),
     AUCTIONS("Auctions", AuctionsIcon),
     CHAIN("Chain", Icons.Filled.Build),
+    MARKET("Market", MarketIcon),
     ACCOUNT("Account", Icons.Filled.AccountCircle),
 }
 
@@ -87,6 +90,31 @@ private val SocialIcon = ImageVector.Builder(
         }.nodes,
         // Solid black, like the generated Material icons: the Icon composable
         // recolors it with the tab tint.
+        fill = SolidColor(Color.Black),
+    )
+}.build()
+
+/** Rising line-chart icon for the Market tab (inline, no extended icons). */
+private val MarketIcon = ImageVector.Builder(
+    name = "MarketIcon",
+    defaultWidth = 24.dp,
+    defaultHeight = 24.dp,
+    viewportWidth = 24f,
+    viewportHeight = 24f,
+).apply {
+    addPath(
+        pathData = PathBuilder().apply {
+            // Material "show_chart" (24dp grid): rising market line.
+            moveTo(3.5f, 18.49f)
+            lineTo(9.5f, 12.48f)
+            lineTo(13.5f, 16.46f)
+            lineTo(21.99f, 6.92f)
+            lineTo(20.58f, 5.51f)
+            lineTo(13.49f, 13.48f)
+            lineTo(9.49f, 9.5f)
+            lineTo(2.09f, 17.08f)
+            close()
+        }.nodes,
         fill = SolidColor(Color.Black),
     )
 }.build()
@@ -142,11 +170,18 @@ fun AppRoot(
     container: ServiceContainer,
     host: BrowserHost,
     modifier: Modifier = Modifier,
+    pendingAppTarget: AppTarget? = null,
+    onAppTargetConsumed: () -> Unit = {},
 ) {
     val links = remember(host) { GameLinkHandler { host.open(it) } }
     CompositionLocalProvider(LocalGameLinks provides links) {
         Box(modifier.fillMaxSize()) {
-            MainShell(container = container, links = links)
+            MainShell(
+                container = container,
+                links = links,
+                pendingAppTarget = pendingAppTarget,
+                onAppTargetConsumed = onAppTargetConsumed,
+            )
             AnimatedVisibility(visible = host.isOpen, enter = fadeIn(), exit = fadeOut()) {
                 GameBrowserScreen(
                     host = host,
@@ -169,15 +204,24 @@ internal fun socialTabContentDescription(unseenEvents: Int): String =
     }
 
 /**
- * The 4-tab shell: a Scaffold with a centered top bar (current tab name) and
+ * The 5-tab shell: a Scaffold with a centered top bar (current tab name) and
  * the bottom-aligned [NavigationBar]. Content fills the remaining space.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MainShell(container: ServiceContainer, links: GameLinkHandler) {
+private fun MainShell(
+    container: ServiceContainer,
+    links: GameLinkHandler,
+    pendingAppTarget: AppTarget? = null,
+    onAppTargetConsumed: () -> Unit = {},
+) {
     val tabs = Tab.values()
     var index by rememberSaveable { mutableIntStateOf(0) }
     val selectedTab = tabs[index.coerceIn(0, tabs.size - 1)]
+    val pendingStockId = (pendingAppTarget as? AppTarget.StockDetail)?.stockId
+    LaunchedEffect(pendingStockId) {
+        if (pendingStockId != null) index = tabs.indexOf(Tab.MARKET)
+    }
 
     // Created here (not only inside EventsScreen) so the unseen-event count is
     // fetched at shell start and shared with the Social tab badge.
@@ -248,6 +292,13 @@ private fun MainShell(container: ServiceContainer, links: GameLinkHandler) {
                     modifier = Modifier.fillMaxSize(),
                 )
                 Tab.CHAIN -> ChainScreen(container = container, modifier = Modifier.fillMaxSize(), links = links)
+                Tab.MARKET -> MarketScreen(
+                    container = container,
+                    modifier = Modifier.fillMaxSize(),
+                    onGoToAccount = { index = tabs.indexOf(Tab.ACCOUNT) },
+                    pendingStockId = pendingStockId,
+                    onPendingStockConsumed = onAppTargetConsumed,
+                )
                 Tab.ACCOUNT -> SessionScreen(container = container, modifier = Modifier.fillMaxSize())
             }
         }

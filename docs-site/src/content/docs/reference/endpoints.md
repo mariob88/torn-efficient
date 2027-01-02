@@ -27,6 +27,9 @@ The app models only the handful of endpoints it actually uses (performance rule 
 | `faction/search?name=` | Faction lookup by name (import helper). | `USER` | `factionsearch:<name>` | Not cached — transient |
 | `user/search?name=&filters=` | Advanced player search. Hard-capped at 25 rows per call and throttled to 20 searches/min per player; search rows carry no status object — enrich via `user/{id}/basic`. | `USER` | `usersearch:<filters>:<name>` | Not cached — transient |
 | `user/{id}/basic` | Single-player status block (`status.state` enum) — the only way to get a status object for an arbitrary player. | `USER` | `userbasic:<id>` | Not cached — transient |
+| `torn/stocks` | Every Torn stock with market metadata (price, cap, shares, investors) and bonus info, plus the SVG logo URLs from Torn's image host. | `USER` | `stocks:all` | Room `stocks` table |
+| `torn/{id}/stocks?cat=<range>` | One stock with its chart history for the selected range (`hour` / `day` / `week` / `month` / `year` / `full`) and current market metadata. | `USER` | `stock:<id>:<range>` | Room `stocks` + `stock_chart_cache` tables |
+| `user/stocks` | Your holdings and purchase transactions — the Portfolio view's cost basis. Needs a **Limited** key. | `USER` | `stocks:user` | Room `user_stocks` + `stock_transactions` tables |
 
 ## Forum endpoints (`ForumApiV2.kt`)
 

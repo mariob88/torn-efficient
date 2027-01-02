@@ -16,14 +16,15 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 |------|---------|
 | `MainActivity.kt` | Thin activity; hosts the theme and `AppRoot`. No logic. |
 | `TornApp.kt` | Root composable: applies the theme, builds the `ServiceContainer`, launches `AppRoot`. |
-| `ui/AppRoot.kt` | The shell — a `Tab` enum (STATUS / SOCIAL / AUCTIONS / CHAIN / ACCOUNT), a `Scaffold` with top bar + bottom `NavigationBar`, and a plain `when(selectedTab)` to swap screens. No navigation library. |
+| `ui/AppRoot.kt` | The shell — a `Tab` enum (STATUS / SOCIAL / AUCTIONS / CHAIN / MARKET / ACCOUNT), a `Scaffold` with top bar + bottom `NavigationBar`, and a plain `when(selectedTab)` to swap screens. No navigation library. Also owns the inline `MarketIcon`/`AuctionsIcon` icons and the pending stock-alert navigation. |
+| `ui/AppTarget.kt` | Internal deep-link destinations (stock detail), pure Kotlin with total `fromKey` parsing. |
 
 ## `core/api` — the network layer
 
 | File | Purpose |
 |------|---------|
 | `TornApi.kt` | The single API surface interface used by repositories. |
-| `TornApiV2.kt` | Implementation of the game endpoints (status, war, profile, education, events, key validation). |
+| `TornApiV2.kt` | Implementation of the game endpoints (status, war, profile, education, events, stocks, key validation). |
 | `TornHttp.kt` | Hardened Ktor client factory — User-Agent, timeouts, `expectSuccess = false`. |
 | `TornRequester.kt` | Shared request path: auth header, transport, error detection/parsing. Maps HTTP 429 → `RateLimitException`. |
 | `TornUrl.kt` | Centralized URL building + `redact()` so the API key never leaks into logs or exceptions. |
@@ -43,10 +44,13 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 
 | File | Purpose |
 |------|---------|
-| `db/TornDatabase.kt` | The Room database (v6) and its DAOs. Uses `fallbackToDestructiveMigration()`. |
-| `db/Entities.kt`, `EventEntity.kt`, `ChainEntities.kt` + DAOs | Room entities for status, events, and chain. |
+| `db/TornDatabase.kt` | The Room database (v9) and its DAOs. Uses `fallbackToDestructiveMigration()`. |
+| `db/Entities.kt`, `EventEntity.kt`, `ChainEntities.kt`, `StockEntities.kt` + DAOs | Room entities for status, events, chain, and the read-only stock market (list, holdings, transactions, chart cache, watchlist, alerts). |
 | `mapper/Mappers.kt` | Entity ↔ domain mappers; complex columns JSON-encoded, corrupt values degrade to empty. |
+| `mapper/StockMappers.kt` | Stock DTO ↔ entity/domain mappers (lenient, degrade to safe defaults). |
 | `mapper/AuctionMappers.kt` | Pure DTO→domain mapping for auction listings (unit-testable). |
+| `StockAlertEvaluator.kt` | Pure price-alert transition logic (crossing semantics, re-arm, seeding). |
+| `PortfolioMath.kt` | Weighted-average cost basis and estimated return from purchase transactions. |
 | `prefs/SettingsRepository.kt` | Non-secret settings (key validity flags, the opt-in FFScouter toggle). |
 | `prefs/SecureKeyStore.kt` | The API key in EncryptedSharedPreferences with an in-memory fallback. |
 | `LocalDataPurger.kt` | Wipes all cached player data on key removal/disconnect. |
@@ -55,6 +59,7 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 | `repo/FactionWarRepository.kt` | In-memory only while the war window is open (not persisted). |
 | `repo/ChainRepository.kt` | Purely local chain targets/position. |
 | `repo/FfScouterRepository.kt` | Opt-in batch estimates: process-wide, 4-hour in-memory cache, 205-id chunks. Nothing persisted. |
+| `repo/StockRepository.kt` | Cache-first stock market: list, detail charts, holdings, watchlist, alerts; TTLs per cache; alert evaluation entry point. |
 | `repo/ForumRepository.kt` | Delegates to the forum API; caching deferred. |
 | `repo/AuctionsRepository.kt` | In-memory auction listings — not persisted (Torn server-caches the ongoing side ~15 min, so a Room cache would mostly store stale rows). |
 
@@ -62,7 +67,7 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 
 | File | Purpose |
 |------|---------|
-| `Models.kt`, `Forum.kt`, `WarDetail.kt`, `FfScouter.kt`, `Auction.kt` | Domain types (no Android imports → unit-testable). |
+| `Models.kt`, `Forum.kt`, `WarDetail.kt`, `FfScouter.kt`, `Auction.kt`, `Stock.kt` | Domain types (no Android imports → unit-testable), including the stock models (`Stock`, `StockDetail`, `StockRange`, `PriceAlert`, portfolio summary). |
 | `GameRules.kt` | Fallback caps/regen + the fixed donator/free energy pace (5 energy / 10 min vs / 15 min). |
 | `WarRules.kt` | Pure faction-war helpers (sorting, score fraction, online counts). |
 | `Detention.kt` | Keyword classification of hospital/jail from the status string. |
@@ -72,9 +77,10 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 | File | Purpose |
 |------|---------|
 | `RefreshScheduler.kt` | WorkManager: 15-min periodic safety net + one-shot immediate refresh. |
-| `RefreshWorker.kt` | No-op without a key; else refresh status → evaluate notifications → refresh events. |
+| `RefreshWorker.kt` | No-op without a key; else refresh status → evaluate notifications → refresh events → evaluate stock alerts when enabled. |
 | `NotificationScheduler.kt` | Transition-only local notifications from cached status (energy/nerve full, travel). |
-| `NotificationChannels.kt` | The two channels: `status` and `travel`. |
+| `StockAlertNotifier.kt` | Posts the transition-only stock price alerts on the `stock_alerts` channel, deep-linking to the stock detail. |
+| `NotificationChannels.kt` | The channels: `status`, `travel`, `chain_watch`, `chain_alerts_v1`, `stock_alerts`. |
 | `Notifier.kt` | Shared notification builder with private visibility + public fallback text. |
 | `core/timer/TimerService.kt` | Creates system clock-app timers (`AlarmClock.ACTION_SET_TIMER`) for double-tapped bars/travel/cooldowns; falls back to one-shot `AlarmManager.setAlarmClock` alarms when no clock app accepts them. |
 | `core/timer/TimerReceiver.kt` | Fallback-only BroadcastReceiver that posts the exact-alarm notification. |
@@ -94,6 +100,7 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 | `feature/auctions/` | `AuctionsViewModel.kt`, `AuctionsScreen.kt`, `AuctionFilters.kt`, `components/AuctionCard.kt`, `components/FilterBar.kt` | The auctions tab: read-only browse of ongoing/complete listings with client-side filters. |
 | `feature/chaining/` | `ChainViewModel.kt`, `ChainScreen.kt` | Local chain targets and current position. |
 | `feature/session/` | `SessionViewModel.kt`, `SessionScreen.kt` | API key add/remove/validation. |
+| `feature/market/` | `MarketViewModel.kt`, `MarketScreen.kt`, `StockDetailScreen.kt`, `StockChart.kt`, `StockChartGeometry.kt`, `MarketComponents.kt`, `MarketUiState.kt`, `MarketFilters.kt`, `MarketPrefetch.kt`, `MarketFormatting.kt` | The read-only Market tab: list + filters, progressive watchlist/price-ordered sparkline prefetch, detail with the custom Canvas area chart, portfolio view, formatting. |
 
 ## `ui/*` — shared UI & theme
 

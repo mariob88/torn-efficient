@@ -27,6 +27,9 @@ La app modela solo el puñado de endpoints que realmente usa (regla de rendimien
 | `faction/search?name=` | Búsqueda de facciones por nombre (ayudante de importación). | `USER` | `factionsearch:<name>` | No se cachea — transitorio |
 | `user/search?name=&filters=` | Búsqueda avanzada de jugadores. Tope duro de 25 filas por llamada y límite de 20 búsquedas/min por jugador; las filas de búsqueda no llevan objeto de estado — enrquézcalas con `user/{id}/basic`. | `USER` | `usersearch:<filters>:<name>` | No se cachea — transitorio |
 | `user/{id}/basic` | Bloque de estado de un solo jugador (enum `status.state`) — la única forma de obtener el estado de un jugador cualquiera. | `USER` | `userbasic:<id>` | No se cachea — transitorio |
+| `torn/stocks` | Cada acción de Torn con sus metadatos de mercado (precio, capitalización, acciones, inversores) e información de bonos, más las URLs del logotipo SVG del host de imágenes de Torn. | `USER` | `stocks:all` | Tabla `stocks` de Room |
+| `torn/{id}/stocks?cat=<range>` | Una acción con su historial de gráfica para el rango seleccionado (`hour` / `day` / `week` / `month` / `year` / `full`) y sus metadatos de mercado actuales. | `USER` | `stock:<id>:<range>` | Tablas `stocks` + `stock_chart_cache` de Room |
+| `user/stocks` | Tus posiciones y transacciones de compra — la base de coste de la vista Portfolio. Necesita una clave **Limited**. | `USER` | `stocks:user` | Tablas `user_stocks` + `stock_transactions` de Room |
 
 ## Endpoints del foro (`ForumApiV2.kt`)
 

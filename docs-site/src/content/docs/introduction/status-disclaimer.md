@@ -9,7 +9,7 @@ sidebar:
 ## Project status
 
 **Version**: 0.x (pre-1.0)
-**State**: Stable core — five tabs working, read-only API consumption
+**State**: Stable core — six tabs working, read-only API consumption
 **Next milestone**: Actions & on-demand browser (v1)
 
 | Area | Status |
@@ -17,7 +17,9 @@ sidebar:
 | Status tab | ✅ Complete |
 | Faction war | ✅ Complete |
 | Events & forums | ✅ Complete |
+| Auctions (read-only) | ✅ Complete |
 | Chain | ✅ Complete |
+| Market (read-only) | ✅ Complete |
 | Account & security | ✅ Complete |
 | Notifications | ✅ Complete |
 | Appearance | ✅ Follows the system theme (no in-app toggle yet) |

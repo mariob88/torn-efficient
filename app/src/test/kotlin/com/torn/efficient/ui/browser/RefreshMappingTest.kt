@@ -29,6 +29,11 @@ class RefreshMappingTest {
     }
 
     @Test
+    fun `stock market page refreshes stocks`() {
+        assertEquals(setOf(RefreshScope.STOCKS), GameTarget.StockMarket.refresh)
+    }
+
+    @Test
     fun `pages that cannot change local data refresh nothing`() {
         assertTrue(GameTarget.Forums.refresh.isEmpty())
         assertTrue(GameTarget.City.refresh.isEmpty())
