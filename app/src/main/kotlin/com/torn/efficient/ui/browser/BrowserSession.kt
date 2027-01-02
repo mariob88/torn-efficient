@@ -542,7 +542,11 @@ class BrowserSession(private val context: Context) {
             TornWebViewClient(this)
         }
         view.webChromeClient = TornChromeClient(this)
-        CookieManager.getInstance().setAcceptThirdPartyCookies(view, true)
+        // The login popup shares the CookieManager jar with this view, so a
+        // session created there still applies here as a first-party cookie.
+        // Denying third-party cookies in the main view limits tracking by
+        // embedded frames; the popup keeps them for OAuth providers.
+        CookieManager.getInstance().setAcceptThirdPartyCookies(view, false)
         webView = view
         return view
     }

@@ -25,6 +25,7 @@ import com.torn.efficient.core.data.ChainWatcher
 import com.torn.efficient.core.data.LocalDataPurger
 import com.torn.efficient.core.data.db.TornDatabase
 import com.torn.efficient.core.data.prefs.SettingsRepository
+import com.torn.efficient.core.data.repo.AuctionsRepository
 import com.torn.efficient.core.data.repo.ChainRepository
 import com.torn.efficient.core.data.repo.EventsRepository
 import com.torn.efficient.core.data.repo.FactionWarRepository
@@ -139,6 +140,11 @@ class ServiceContainer(context: Context) {
         defaultClient = { httpClient },
         governor = governor,
     )
+    private val auctionsRepository = AuctionsRepository.create(
+        keyProvider = { settings.apiKey() },
+        defaultClient = { httpClient },
+        governor = governor,
+    )
 
     /**
      * FFScouter estimates: opt-in third-party data, batched and cached in memory
@@ -239,6 +245,7 @@ class ServiceContainer(context: Context) {
     fun factionWarRepository(): FactionWarRepository = factionWarRepository
     fun eventsRepository(): EventsRepository = eventsRepository
     fun forumRepository(): ForumRepository = forumRepository
+    fun auctionsRepository(): AuctionsRepository = auctionsRepository
     fun chainRepository(): ChainRepository = chainRepository
     fun stockRepository(): StockRepository = stockRepository
     fun api(): TornApi = api

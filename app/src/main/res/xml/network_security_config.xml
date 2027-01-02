@@ -23,10 +23,12 @@
     device-local MITM proxy cannot read the API key. This matches the
     targetSdk 35 default and pins the intent in place.
 
-  Certificate pinning is deliberately not configured yet. OkHttp must be
-  upgraded past CVE-2026-129482 before CertificatePinner can be used safely
-  (see SEC-03/SEC-04); adding a pin without a rotation plan
-  would brick the app when Torn rotates its certificate.
+  Certificate pinning is deliberately not configured yet. OkHttp 5.5.1 is
+  still affected by CVE-2026-129482 (trailing-dot CertificatePinner bypass)
+  and no fixed release is published yet; tracked in
+  https://github.com/mariob88/torn-efficient/issues/135. Once OkHttp is
+  upgraded past the fix, add pins with a rotation plan (adding a pin without
+  one would brick the app when Torn rotates its certificate; see SEC-03/SEC-04).
 -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">

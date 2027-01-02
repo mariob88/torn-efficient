@@ -9,7 +9,7 @@ sidebar:
 ## Estado del proyecto
 
 **Versión**: 0.x (pre-1.0)
-**Estado**: Núcleo estable — cinco pestañas funcionando, consumo de API de solo lectura
+**Estado**: Núcleo estable — seis pestañas funcionando, consumo de API de solo lectura
 **Próximo hito**: Acciones y navegador bajo demanda (v1)
 
 | Área | Estado |
@@ -17,6 +17,7 @@ sidebar:
 | Pestaña Estado | ✅ Completa |
 | Guerra de facción | ✅ Completa |
 | Eventos y foros | ✅ Completa |
+| Subastas (solo lectura) | ✅ Completa |
 | Cadena | ✅ Completa |
 | Mercado (solo lectura) | ✅ Completa |
 | Cuenta y seguridad | ✅ Completa |

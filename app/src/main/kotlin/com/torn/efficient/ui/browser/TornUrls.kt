@@ -54,6 +54,8 @@ object TornUrls {
         GameTarget.HospitalView -> BASE + "hospitalview.php"
         GameTarget.JailView -> BASE + "jailview.php"
         GameTarget.ApiKeyPage -> BASE + "preferences.php#tab=api"
+        // Torn's Auction House lives on the legacy `amarket.php` route.
+        GameTarget.AuctionHouse -> BASE + "amarket.php"
         is GameTarget.Profile -> BASE + "profiles.php?XID=${target.userId}"
         // `loader.php?sid=attack` now returns a deprecation error from Torn
         // ("use the new endpoints instead (page.php)"), verified on-device;
