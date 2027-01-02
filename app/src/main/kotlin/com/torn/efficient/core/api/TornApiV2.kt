@@ -365,8 +365,12 @@ class TornApiV2(
             dto.toDomain(System.currentTimeMillis())
         }
 
-    override suspend fun getStockDetail(stockId: Int, range: StockRange): StockDetail =
-        governor.call(ApiPriority.USER, key = "stock:$stockId:${range.apiValue}") {
+    override suspend fun getStockDetail(
+        stockId: Int,
+        range: StockRange,
+        priority: ApiPriority,
+    ): StockDetail =
+        governor.call(priority, key = "stock:$stockId:${range.apiValue}") {
             val json = request(
                 path = "torn/$stockId/stocks",
                 parameters = mapOf(

@@ -45,6 +45,7 @@ class StockRepositoryTest {
     private class FakeApi : TornApi {
         val stockCalls = mutableListOf<ApiPriority>()
         val detailCalls = mutableListOf<Pair<Int, StockRange>>()
+        val detailPriorities = mutableListOf<ApiPriority>()
         var userStockCalls = 0
         var stocks: List<Stock> = listOf(stock(1, "Torn & Co", "TNC", 100.0))
         var detail: StockDetail = StockDetail(
@@ -72,8 +73,13 @@ class StockRepositoryTest {
             return stocks
         }
 
-        override suspend fun getStockDetail(stockId: Int, range: StockRange): StockDetail {
+        override suspend fun getStockDetail(
+            stockId: Int,
+            range: StockRange,
+            priority: ApiPriority,
+        ): StockDetail {
             detailCalls += stockId to range
+            detailPriorities += priority
             detailError?.let { throw it }
             return detail
         }
@@ -316,6 +322,14 @@ class StockRepositoryTest {
         // Force bypasses TTL.
         repo.refreshDetail(1, StockRange.WEEK, force = true)
         assertEquals(3, api.detailCalls.size)
+        assertEquals(
+            listOf(ApiPriority.USER, ApiPriority.USER, ApiPriority.USER),
+            api.detailPriorities,
+        )
+
+        // Prefetch passes its background priority through to the API layer.
+        repo.refreshDetail(1, StockRange.WEEK, force = true, priority = ApiPriority.BACKGROUND)
+        assertEquals(ApiPriority.BACKGROUND, api.detailPriorities.last())
     }
 
     @Test

@@ -8,8 +8,8 @@ enum class MarketFilter(val label: String) {
 }
 
 enum class MarketSort(val label: String) {
-    NAME("Name"),
     PRICE("Price"),
+    NAME("Name"),
     MARKET_CAP("Market cap"),
     INVESTORS("Investors"),
 }

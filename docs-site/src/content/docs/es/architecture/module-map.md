@@ -93,7 +93,7 @@ La app es un único módulo Gradle (`app/`) con todo el Kotlin bajo `app/src/mai
 | `feature/events/` | `EventsViewModel.kt`, `EventsScreen.kt`, `EventCard.kt`, `ForumThreadCard.kt`, `ForumThreadReader.kt`, `EventFormatting.kt` | El feed de eventos + lector de hilos de foro paginado. |
 | `feature/chaining/` | `ChainViewModel.kt`, `ChainScreen.kt` | Objetivos de cadena locales y posición actual. |
 | `feature/session/` | `SessionViewModel.kt`, `SessionScreen.kt` | Añadir/eliminar/validar la clave API. |
-| `feature/market/` | `MarketViewModel.kt`, `MarketScreen.kt`, `StockDetailScreen.kt`, `StockChart.kt`, `StockChartGeometry.kt`, `MarketComponents.kt`, `MarketUiState.kt`, `MarketFilters.kt`, `MarketFormatting.kt` | La pestaña Market de solo lectura: lista + filtros, detalle con la gráfica de área Canvas personalizada, vista de cartera, formateo. |
+| `feature/market/` | `MarketViewModel.kt`, `MarketScreen.kt`, `StockDetailScreen.kt`, `StockChart.kt`, `StockChartGeometry.kt`, `MarketComponents.kt`, `MarketUiState.kt`, `MarketFilters.kt`, `MarketPrefetch.kt`, `MarketFormatting.kt` | La pestaña Market de solo lectura: lista + filtros, precarga progresiva de sparklines (watchlist/precio), detalle con la gráfica de área Canvas personalizada, vista de cartera, formateo. |
 
 ## `ui/*` — UI y tema compartidos
 

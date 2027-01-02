@@ -3,6 +3,8 @@ package com.torn.efficient.feature.market
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.torn.efficient.core.api.AccessLevelException
+import com.torn.efficient.core.api.ApiPriority
+import com.torn.efficient.core.api.ApiResponseException
 import com.torn.efficient.core.api.ErrorMessages
 import com.torn.efficient.core.data.RefreshScope
 import com.torn.efficient.core.data.repo.StockRepository
@@ -36,6 +38,7 @@ class MarketViewModel(
 
     private var detailJob: Job? = null
     private var refreshJob: Job? = null
+    private var prefetchJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -47,6 +50,7 @@ class MarketViewModel(
                         lastUpdatedAt = stocks.maxOfOrNull { it.updatedAt } ?: cur.lastUpdatedAt,
                     )
                 }
+                if (stocks.isNotEmpty()) startPrefetch()
             }
         }
         viewModelScope.launch {
@@ -110,6 +114,7 @@ class MarketViewModel(
             return
         }
         if (_state.value.refreshing) return
+        startPrefetch()
         _state.update { it.copy(refreshing = true, marketError = null, portfolioError = null) }
         refreshJob = viewModelScope.launch {
             val market = repo.refreshMarket(force)
@@ -131,6 +136,41 @@ class MarketViewModel(
                 }
             }
             _state.update { it.copy(refreshing = false, loading = false) }
+            startPrefetch()
+        }
+    }
+
+    /**
+     * Progressive list-sparkline prefetch: fills missing weekly detail caches
+     * one stock at a time in the background, watchlist first then descending
+     * price. Calls run at [ApiPriority.BACKGROUND] through the rate governor,
+     * so they never exceed the shared call budget and yield to user actions.
+     * Stops on the first non-per-stock failure (offline, invalid key, limits)
+     * and retries on the next Market open/refresh.
+     */
+    private fun startPrefetch() {
+        if (prefetchJob?.isActive == true) return
+        if (!settings.hasKey) return
+        prefetchJob = viewModelScope.launch {
+            val attempted = mutableSetOf<Int>()
+            while (true) {
+                val cur = _state.value
+                if (!cur.hasKey || cur.stocks.isEmpty()) return@launch
+                val next = MarketPrefetch.order(cur.stocks, cur.watchlist)
+                    .firstOrNull { it.id !in cur.cachedDetails && it.id !in attempted }
+                    ?: return@launch
+                attempted += next.id
+                val result = repo.refreshDetail(
+                    stockId = next.id,
+                    range = StockRange.WEEK,
+                    priority = ApiPriority.BACKGROUND,
+                )
+                val error = result.exceptionOrNull()
+                if (error is CancellationException) throw error
+                // A malformed/unknown stock is skipped; anything else (offline,
+                // invalid key, limits) ends this prefetch pass.
+                if (error != null && error !is ApiResponseException) return@launch
+            }
         }
     }
 

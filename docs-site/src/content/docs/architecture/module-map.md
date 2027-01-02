@@ -100,7 +100,7 @@ The app is a single Gradle module (`app/`) with all Kotlin under `app/src/main/k
 | `feature/auctions/` | `AuctionsViewModel.kt`, `AuctionsScreen.kt`, `AuctionFilters.kt`, `components/AuctionCard.kt`, `components/FilterBar.kt` | The auctions tab: read-only browse of ongoing/complete listings with client-side filters. |
 | `feature/chaining/` | `ChainViewModel.kt`, `ChainScreen.kt` | Local chain targets and current position. |
 | `feature/session/` | `SessionViewModel.kt`, `SessionScreen.kt` | API key add/remove/validation. |
-| `feature/market/` | `MarketViewModel.kt`, `MarketScreen.kt`, `StockDetailScreen.kt`, `StockChart.kt`, `StockChartGeometry.kt`, `MarketComponents.kt`, `MarketUiState.kt`, `MarketFilters.kt`, `MarketFormatting.kt` | The read-only Market tab: list + filters, detail with the custom Canvas area chart, portfolio view, formatting. |
+| `feature/market/` | `MarketViewModel.kt`, `MarketScreen.kt`, `StockDetailScreen.kt`, `StockChart.kt`, `StockChartGeometry.kt`, `MarketComponents.kt`, `MarketUiState.kt`, `MarketFilters.kt`, `MarketPrefetch.kt`, `MarketFormatting.kt` | The read-only Market tab: list + filters, progressive watchlist/price-ordered sparkline prefetch, detail with the custom Canvas area chart, portfolio view, formatting. |
 
 ## `ui/*` — shared UI & theme
 

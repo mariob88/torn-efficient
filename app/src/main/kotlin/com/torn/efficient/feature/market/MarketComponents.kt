@@ -55,9 +55,10 @@ import com.torn.efficient.ui.theme.gainColor
 import com.torn.efficient.ui.theme.lossColor
 
 /**
- * Stock brand tile: Torn's SVG logo through Coil (with the monogram drawn
- * behind it as the loading/error/offline fallback). The name is rendered next
- * to the tile, so the image is decorative except for its content description.
+ * Stock brand tile: Torn's SVG logo through Coil on a neutral surface. The
+ * acronym is already rendered next to the tile in the row/detail header, so
+ * the tile never draws it behind the logo; a missing/offline logo leaves a
+ * plain placeholder tile.
  */
 @Composable
 fun StockLogo(
@@ -70,19 +71,7 @@ fun StockLogo(
             .size(size)
             .clip(RoundedCornerShape(12.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
-        contentAlignment = Alignment.Center,
     ) {
-        Text(
-            text = stock.acronym.take(3).uppercase().ifBlank { "?" },
-            style = if (size >= 48.dp) {
-                MaterialTheme.typography.titleMedium
-            } else {
-                MaterialTheme.typography.labelSmall
-            },
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            maxLines = 1,
-        )
         val logoUrl = stock.logoUrl
         if (!logoUrl.isNullOrBlank()) {
             val context = LocalPlatformContext.current

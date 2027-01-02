@@ -146,6 +146,7 @@ class StockRepository(
         stockId: Int,
         range: StockRange,
         force: Boolean = false,
+        priority: ApiPriority = ApiPriority.USER,
     ): Result<StockDetail> = runCatching {
         val now = clock()
         if (!force) {
@@ -154,7 +155,7 @@ class StockRepository(
                 decodeDetail(cached)?.let { return@runCatching it }
             }
         }
-        val detail = api.getStockDetail(stockId, range)
+        val detail = api.getStockDetail(stockId, range, priority)
         dao.upsertStocks(listOf(detail.stock.toEntity()))
         dao.upsertChart(
             StockChartCacheEntity(

@@ -28,7 +28,7 @@ data class MarketUiState(
     val section: MarketSection = MarketSection.MARKET,
     val query: String = "",
     val filter: MarketFilter = MarketFilter.ALL,
-    val sort: MarketSort = MarketSort.NAME,
+    val sort: MarketSort = MarketSort.PRICE,
     val detailStockId: Int? = null,
     val detailRange: StockRange = StockRange.DEFAULT,
     val detail: StockDetail? = null,

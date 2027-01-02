@@ -14,7 +14,7 @@ torn-efficient es una **aplicación Android no oficial** para el RPG de navegado
 - **Cache-friendly**: Planificación inteligente de actualizaciones que respeta los límites de tasa de Torn (30 llamadas/min) y prioriza datos frescos.
 - **100% Kotlin + Compose**: Construida con Material 3 y Jetpack Compose, sin layouts XML.
 - **Sin backend**: Tu clave API nunca sale de tu dispositivo. Almacenada de forma segura usando `EncryptedSharedPreferences` respaldado por Android Keystore.
-- **Ligera**: 140 archivos Kotlin, módulo Gradle único, minSdk 24.
+- **Ligera**: 141 archivos Kotlin, módulo Gradle único, minSdk 24.
 
 ## Qué puedes hacer
 

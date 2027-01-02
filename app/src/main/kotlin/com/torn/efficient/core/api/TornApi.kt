@@ -126,7 +126,11 @@ interface TornApi {
      * The response also carries all six performance periods; history is
      * normalized oldest-first by the mapper.
      */
-    suspend fun getStockDetail(stockId: Int, range: StockRange): StockDetail
+    suspend fun getStockDetail(
+        stockId: Int,
+        range: StockRange,
+        priority: ApiPriority = ApiPriority.USER,
+    ): StockDetail
 
     /**
      * The caller's stock holdings, purchase transactions and bonus progress

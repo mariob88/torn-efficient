@@ -28,14 +28,15 @@ Ship a **read-only Market tab** with these choices:
   actually trading is opening Torn's stock page in the in-app browser (`GameTarget.StockMarket`),
   whose return refreshes the stock cache.
 - **One new dependency: `coil-svg`.** Torn serves the stock logos as SVG from its own image host
-  (`www.torn.com/images/v2/stock-market/logos/*.svg`). Coil with the SVG decoder renders them with a
-  monogram-circle fallback; no other image library, no vendored SVGs, no bundled logo assets.
+  (`www.torn.com/images/v2/stock-market/logos/*.svg`). Coil with the SVG decoder renders them on a
+  neutral tile (no monogram inside it — the acronym is already rendered next to the logo); no other
+  image library, no vendored SVGs, no bundled logo assets.
 - **SVG parser security note.** `coil-svg` decodes with `com.caverock:androidsvg-aar:1.4`, an old,
   effectively unmaintained parser with historical XXE / entity-expansion concerns. Exposure is
   bounded: logo URLs come only from Torn API responses over HTTPS (system trust anchors only,
   cleartext denied in `network_security_config.xml`), never from user input; Coil caps memory (10 %)
   and disk (50 MB) caches, and the image fetcher has explicit connect/read/write/call timeouts; any
-  decode failure falls back to the monogram circle. Revisit the decoder if a maintained alternative
+  decode failure falls back to a plain placeholder tile. Revisit the decoder if a maintained alternative
   appears or Torn stops serving SVG.
 - **Hand-written Compose Canvas chart.** `StockChart` / `StockChartGeometry` draw the area chart
   (line + gradient fill, high/low labels, scrub crosshair) in ~200 lines of pure Kotlin geometry +
@@ -47,6 +48,10 @@ Ship a **read-only Market tab** with these choices:
   energy/nerve notifications. Evaluation piggybacks on foreground Market refreshes and the existing
   15-minute WorkManager cadence (one `torn/stocks` call per cadence, only while alerts are enabled);
   there is no new polling loop.
+- **Progressive sparkline prefetch.** The list endpoint (`torn/stocks`) carries no history, so rows
+  render without change/sparkline until a weekly detail (`cat=week`) is cached; once the list loads,
+  missing details are fetched one at a time at `ApiPriority.BACKGROUND` through the rate governor —
+  watchlist first, then descending price — so the 30/min budget and user actions are never starved.
 - **Portfolio math is an estimate, labelled as such.** Cost basis is the weighted average of purchase
   transactions; the app shows no realized P/L and never claims tax-grade numbers. Holdings need a
   Limited key; without one the Portfolio view degrades to a "Limited key required" state while the
