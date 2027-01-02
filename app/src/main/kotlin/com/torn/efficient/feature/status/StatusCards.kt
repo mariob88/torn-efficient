@@ -579,10 +579,11 @@ private fun FactionCard(
 ) {
     val faction = status.faction
     // Single tap opens the in-app war window; double tap goes to the faction's
-    // profile page in the browser.
+    // page in the browser — the same "My faction" page Torn's sidebar opens
+    // (`factions.php?step=your&type=1`, issue #147).
     val factionClick: (() -> Unit)? = if (faction != null) { onOpenWarMenu } else null
     val factionDoubleTap: (() -> Unit)? =
-        if (faction != null) { { links.open(GameTarget.FactionProfile(faction.id.toInt())) } } else null
+        if (faction != null) { { links.open(GameTarget.Faction) } } else null
     StatusCard(
         title = "Faction",
         icon = Icons.Filled.Person,
