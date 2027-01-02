@@ -227,7 +227,6 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.ktor.client.mock)
-    testImplementation(libs.androidx.room.testing)
 
     // SEC-04: security-crypto 1.1.0 still declares tink-android 1.8.0 at
     // runtime. Force the latest Tink so the AEAD/MAC primitives come from a
