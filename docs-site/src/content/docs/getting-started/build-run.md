@@ -71,6 +71,16 @@ tools/device-lock -- sh -c 'waydroid session stop && waydroid session start'
 
 Per-package operations (`install -r`, `am start`, `pm clear`, `screencap`, `logcat`) are safe to run in parallel without the lock. Override the lockfile with `TORN_DEVICE_LOCK` and the wait timeout with `TORN_LOCK_TIMEOUT` (default 600 s).
 
+Once a verification is finished, remove that agent's test build so the container doesn't accumulate stale packages:
+
+```bash
+tools/test-packages list                 # installed com.torn.efficient.<slug> packages
+tools/test-packages uninstall my-feature # remove one
+tools/test-packages uninstall --all      # remove every suffixed test build
+```
+
+The script never touches the base `com.torn.efficient` install. Point it at a specific device with `TORN_ADB_SERIAL`.
+
 ## Common issues
 
 | Error | Fix |

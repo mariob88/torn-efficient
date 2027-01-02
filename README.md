@@ -35,6 +35,7 @@ Open-source Android application (Kotlin) — an unofficial, offline-first compan
 # Parallel-agent device testing: -PagentId=<slug> (or AGENT_ID=<slug>) installs
 # the debug APK as com.torn.efficient.<slug>, so several agents can test side by
 # side on the one Waydroid instance. Wrap device-wide operations in tools/device-lock.
+# Clean up finished test builds with tools/test-packages (list / uninstall --all).
 ./gradlew assembleDebug -PagentId=my-feature
 ```
 
