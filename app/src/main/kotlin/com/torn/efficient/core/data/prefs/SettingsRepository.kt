@@ -1,6 +1,7 @@
 package com.torn.efficient.core.data.prefs
 
 import android.content.Context
+import androidx.core.content.edit
 import com.torn.efficient.core.api.TornApi
 import com.torn.efficient.core.data.prefs.SecureKeyStore
 
@@ -119,7 +120,7 @@ class SettingsRepository(
     /** True once the Android 13+ notification permission was requested for a stock alert. */
     var stockAlertPermissionAsked: Boolean
         get() = plain.getBoolean(STOCK_ALERT_PERMISSION_ASKED, false)
-        set(value) = plain.edit().putBoolean(STOCK_ALERT_PERMISSION_ASKED, value).apply()
+        set(value) = plain.edit { putBoolean(STOCK_ALERT_PERMISSION_ASKED, value) }
 
     /**
      * Explicitly remove the stored FFScouter key and its check timestamp.
