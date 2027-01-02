@@ -41,6 +41,7 @@ Read this **before** making any change. When in doubt, ask before acting.
   - Give each agent stream its own applicationId: `./gradlew assembleDebug -PagentId=<slug>` (or `AGENT_ID=<slug>`) builds the debug APK as `com.torn.efficient.<slug>`, installing side-by-side with the base package. Release builds are unaffected.
   - Launch suffixed builds with the fully-qualified component: `am start -n com.torn.efficient.<slug>/com.torn.efficient.MainActivity` (the relative `.MainActivity` form resolves against the suffixed package and fails).
   - Reset one agent's state with `pm clear com.torn.efficient.<slug>` — never by restarting the container.
+  - Clean up finished verifications with `tools/test-packages` (`list`, `uninstall <slug>`, `uninstall --all`) so the container doesn't accumulate stale suffixed packages; it never removes the base `com.torn.efficient` install.
   - Serialize device-wide operations (Waydroid session restarts, density/locale/rotation changes) with `tools/device-lock <command>`; per-package operations (install, am start, pm clear, screencap, logcat) stay parallel.
 - Do not disable, weaken, or delete tests, lint, or CI to make a change pass.
 - The CI check (`Build and test`) is **required** for any merge; make it pass, don't bypass it.

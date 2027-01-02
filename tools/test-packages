@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# List and uninstall the per-agent test builds on the shared Waydroid instance.
+#
+# Why: parallel agents install side-by-side suffixed debug builds
+# (com.torn.efficient.<slug>, see AGENTS.md §3) so installs never clobber
+# each other mid-testing. Once a verification is finished its package is just
+# clutter, and across sessions they pile up. This script lists and removes
+# them. The base package com.torn.efficient is never touched.
+#
+# Usage:
+#   tools/test-packages list                 list installed suffixed packages
+#   tools/test-packages uninstall <slug>...  remove com.torn.efficient.<slug>
+#   tools/test-packages uninstall --all      remove every suffixed package
+#
+# Environment:
+#   TORN_ADB_SERIAL   adb serial (passed as `adb -s`); unset = adb's default
+set -euo pipefail
+
+base="com.torn.efficient"
+serial="${TORN_ADB_SERIAL:-}"
+
+adb() {
+    if [ -n "$serial" ]; then
+        command adb -s "$serial" "$@"
+    else
+        command adb "$@"
+    fi
+}
+
+# Installed suffixed packages, one per line, base package excluded.
+list_packages() {
+    adb shell pm list packages \
+        | sed -n 's/^package://p' \
+        | grep -E "^$(printf '%s' "$base" | sed 's/\./\\./g')\." \
+        || true
+}
+
+usage() {
+    cat >&2 <<'EOF'
+usage: tools/test-packages list
+       tools/test-packages uninstall <slug> [slug...]
+       tools/test-packages uninstall --all
+EOF
+    exit 2
+}
+
+cmd="${1:-}"
+case "$cmd" in
+    list)
+        pkgs="$(list_packages)"
+        if [ -z "$pkgs" ]; then
+            echo "no suffixed test packages installed" >&2
+            exit 0
+        fi
+        echo "$pkgs"
+        ;;
+    uninstall)
+        shift
+        [ $# -ge 1 ] || usage
+        if [ "$1" = "--all" ]; then
+            set -- $(list_packages | sed "s/^${base}\.//")
+            [ $# -ge 1 ] || { echo "no suffixed test packages installed" >&2; exit 0; }
+        fi
+        for slug in "$@"; do
+            [ -n "$slug" ] || usage
+            pkg="${base}.${slug}"
+            if [ "$pkg" = "$base" ]; then
+                echo "refusing to remove the base package $base" >&2
+                exit 1
+            fi
+            echo "uninstalling $pkg" >&2
+            adb uninstall "$pkg" >&2
+        done
+        ;;
+    *)
+        usage
+        ;;
+esac
