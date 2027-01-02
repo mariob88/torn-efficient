@@ -33,7 +33,7 @@ class TornUrlsTest {
         GameTarget.City to "https://www.torn.com/city.php",
         GameTarget.Casino to "https://www.torn.com/casino.php",
         GameTarget.Properties to "https://www.torn.com/properties.php",
-        GameTarget.StockMarket to "https://www.torn.com/stockmarket.php",
+        GameTarget.StockMarket to "https://www.torn.com/page.php?sid=stocks",
         GameTarget.Racing to "https://www.torn.com/loader.php?sid=racing",
         GameTarget.Awards to "https://www.torn.com/awards.php",
         GameTarget.HallOfFame to "https://www.torn.com/halloffame.php",
