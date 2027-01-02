@@ -142,9 +142,9 @@ fun SecondaryCards(
     status: UserStatus,
     nowMs: Long,
     links: GameLinkHandler,
+    modifier: Modifier = Modifier,
     scheduleTimer: (label: String, atEpochSeconds: Long, channel: String) -> Unit = { _, _, _ -> },
     onOpenWarMenu: () -> Unit = {},
-    modifier: Modifier = Modifier,
 ) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var targetPage by remember { mutableIntStateOf(page) }

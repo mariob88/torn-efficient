@@ -113,9 +113,9 @@ internal fun highlightAmounts(text: String, color: Color): AnnotatedString =
 internal fun EventCard(
     event: TornEvent,
     nowMs: Long,
+    modifier: Modifier = Modifier,
     interactive: Boolean = true,
     contentAlpha: Float = 1f,
-    modifier: Modifier = Modifier,
 ) {
     val clean = remember(event.id, event.text) { cleanEventText(event.text) }
     val category = remember(clean) { inferCategory(clean) }

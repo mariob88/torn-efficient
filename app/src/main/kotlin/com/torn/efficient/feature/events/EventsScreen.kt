@@ -42,6 +42,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -303,15 +305,15 @@ private fun EventDeck(
     modifier: Modifier = Modifier,
 ) {
     val scope = rememberCoroutineScope()
-    var index by remember { mutableStateOf(0) }
-    var dragPx by remember { mutableStateOf(0f) }
+    var index by remember { mutableIntStateOf(0) }
+    var dragPx by remember { mutableFloatStateOf(0f) }
     var settling by remember { mutableStateOf(false) }
     var commit by remember { mutableStateOf<CommitState?>(null) }
     // The rest-front card's measured height (px). The deck Box pins this as its
     // minimum height: during a drag the front card is drawn without the stack
     // edges, so without the pin the Box (and the forum section below it)
     // would jump by the edges' height mid-gesture.
-    var restHeightPx by remember { mutableStateOf(0) }
+    var restHeightPx by remember { mutableIntStateOf(0) }
 
     // Per-frame progress is carried by Animatables whose snapshot-backed value
     // is read in composition (see StatBar.kt for the established pattern).

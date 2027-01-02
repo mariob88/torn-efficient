@@ -4,6 +4,7 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.content.edit
 import com.torn.efficient.core.model.UserStatus
 import com.torn.efficient.ui.browser.GameTarget
 
@@ -31,7 +32,7 @@ class NotificationScheduler(private val context: Context) {
      * the shade does not keep showing the previous player's energy/nerve/travel.
      */
     fun clearState() {
-        prefs.edit().clear().apply()
+        prefs.edit { clear() }
         manager.cancelAll()
     }
 
@@ -43,7 +44,7 @@ class NotificationScheduler(private val context: Context) {
                 targetKey = GameTarget.Gym.key,
             )
         }
-        prefs.edit().putBoolean(KEY_ENERGY_FULL, full).apply()
+        prefs.edit { putBoolean(KEY_ENERGY_FULL, full) }
     }
 
     private fun maybeNerveFull(s: UserStatus) {
@@ -54,7 +55,7 @@ class NotificationScheduler(private val context: Context) {
                 targetKey = GameTarget.Crimes.key,
             )
         }
-        prefs.edit().putBoolean(KEY_NERVE_FULL, full).apply()
+        prefs.edit { putBoolean(KEY_NERVE_FULL, full) }
     }
 
     private fun maybeTravelArrived(s: UserStatus) {
@@ -73,7 +74,7 @@ class NotificationScheduler(private val context: Context) {
                 bigText = "You have arrived in $where. Tap to open torn-efficient.",
                 targetKey = GameTarget.Travel.key,
             )
-            prefs.edit().putLong(KEY_TRAVEL_LAST, arrived).apply()
+            prefs.edit { putLong(KEY_TRAVEL_LAST, arrived) }
         }
     }
 
