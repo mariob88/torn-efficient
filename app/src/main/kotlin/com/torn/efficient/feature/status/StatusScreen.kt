@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -98,6 +99,10 @@ fun StatusScreen(
 ) {
     val vm = rememberViewModel(container)
     val state by vm.state.collectAsStateWithLifecycle()
+
+    // Re-check sign-in state every time the tab is entered: a ViewModel created
+    // before an API key existed must start observing once a key is added (fixes #148).
+    LaunchedEffect(Unit) { vm.onScreenOpened() }
 
     Box(modifier = modifier.fillMaxSize()) {
         when (val st = state) {

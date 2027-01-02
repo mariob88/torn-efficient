@@ -39,8 +39,21 @@ class StatusViewModel(
     private val _state = MutableStateFlow<StatusUiState>(StatusUiState.Loading)
     val state: StateFlow<StatusUiState> = _state
 
+    private var started = false
+
     init {
+        onScreenOpened()
+    }
+
+    /**
+     * Called every time the Status tab is entered. Also fixes late sign-in: a ViewModel
+     * created before an API key existed starts observing and refreshing here, so the tab
+     * recovers without quitting the app (same pattern as EventsViewModel).
+     */
+    fun onScreenOpened() {
+        if (started) return
         if (container.settingsRepository().hasKey) {
+            started = true
             // Cache-first: render whatever is in Room immediately, refresh behind it.
             viewModelScope.launch {
                 repo.observe().collect { status ->
