@@ -13,61 +13,49 @@ object ErrorMessages {
 
     private const val TAG = "ErrorMessages"
 
-    fun forRefresh(e: Throwable): String = when (e) {
-        is InvalidKeyException -> "API key invalid or expired — check the Account tab."
-        is NetworkException -> "Couldn't reach Torn. Showing cached data."
-        is DailyLimitException -> "Torn daily read limit reached. Try again later."
-        is RateLimitException -> "Too many requests. Please wait a moment."
-        is AccessLevelException -> "Your key lacks the access level for this data."
+    private const val RATE_LIMIT = "Too many requests. Please wait a moment."
+    private const val ACCESS_LEVEL = "Your key lacks the access level for this data."
+    private const val GENERIC = "Something went wrong. Try again later."
+
+    /**
+     * The shared shape of the Torn error map: every screen maps the same
+     * exception types to the same strings, except for the key, network and
+     * daily-limit lines, which vary per screen and so are parameters.
+     */
+    private fun forTorn(
+        e: Throwable,
+        network: String,
+        invalidKey: String = "API key invalid or expired — check the Account tab.",
+        dailyLimit: String = "Torn daily read limit reached. Try again later.",
+    ): String = when (e) {
+        is InvalidKeyException -> invalidKey
+        is NetworkException -> network
+        is DailyLimitException -> dailyLimit
+        is RateLimitException -> RATE_LIMIT
+        is AccessLevelException -> ACCESS_LEVEL
         is ApiResponseException -> "API error [${e.code}]."
         is ApiException -> "API error."
         else -> {
             Log.w(TAG, "Unhandled exception type: ${e::class.simpleName}")
-            "Something went wrong. Try again later."
+            GENERIC
         }
     }
 
-    fun forEvents(e: Throwable): String = when (e) {
-        is InvalidKeyException -> "API key invalid or expired — check the Account tab."
-        is NetworkException -> "Couldn't reach Torn. Showing cached events."
-        is DailyLimitException -> "Torn daily read limit reached. Try again later."
-        is RateLimitException -> "Too many requests. Please wait a moment."
-        is AccessLevelException -> "Your key lacks the access level for this data."
-        is ApiResponseException -> "API error [${e.code}]."
-        is ApiException -> "API error."
-        else -> {
-            Log.w(TAG, "Unhandled exception type: ${e::class.simpleName}")
-            "Something went wrong. Try again later."
-        }
-    }
+    fun forRefresh(e: Throwable): String =
+        forTorn(e, "Couldn't reach Torn. Showing cached data.")
 
-    fun forAuctions(e: Throwable): String = when (e) {
-        is InvalidKeyException -> "API key invalid or expired — check the Account tab."
-        is NetworkException -> "Couldn't reach Torn. Pull down to retry."
-        is DailyLimitException -> "Torn daily read limit reached. Try again later."
-        is RateLimitException -> "Too many requests. Please wait a moment."
-        is AccessLevelException -> "Your key lacks the access level for this data."
-        is ApiResponseException -> "API error [${e.code}]."
-        is ApiException -> "API error."
-        else -> {
-            Log.w(TAG, "Unhandled exception type: ${e::class.simpleName}")
-            "Something went wrong. Try again later."
-        }
-    }
+    fun forEvents(e: Throwable): String =
+        forTorn(e, "Couldn't reach Torn. Showing cached events.")
 
-    fun forFactionWar(e: Throwable): String = when (e) {
-        is InvalidKeyException -> "API key invalid or expired."
-        is NetworkException -> "Couldn't reach Torn."
-        is DailyLimitException -> "Torn daily read limit reached."
-        is RateLimitException -> "Too many requests. Please wait a moment."
-        is AccessLevelException -> "Your key lacks the access level for this data."
-        is ApiResponseException -> "API error [${e.code}]."
-        is ApiException -> "API error."
-        else -> {
-            Log.w(TAG, "Unhandled exception type: ${e::class.simpleName}")
-            "Something went wrong. Try again later."
-        }
-    }
+    fun forAuctions(e: Throwable): String =
+        forTorn(e, "Couldn't reach Torn. Pull down to retry.")
+
+    fun forFactionWar(e: Throwable): String = forTorn(
+        e,
+        "Couldn't reach Torn.",
+        invalidKey = "API key invalid or expired.",
+        dailyLimit = "Torn daily read limit reached.",
+    )
 
     fun forSession(e: Throwable): String = when (e) {
         is NetworkException -> "Couldn't reach Torn. Your key is saved — verify again when you're back online."
